@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 import condition_rows
 import conversation
+import discovery
 import grounded
 import fine_passages
 from product_scope import resolve
@@ -166,7 +167,13 @@ def respond(state, question, docs, lookup, answer):
         if len(previous) <= ordinal:
             return message("앞서 안내한 후보 중 해당 순서를 찾지 못했어요. 상품명을 알려주시겠어요?")
         names, origin = [previous[ordinal]], "ordinal"
+    if not names and previous and state.get("intent") == "목록":
+        pick = re.fullmatch(r"([12])(?:번)?(?:이요|요|으로|할게요|보여줘)?", text)
+        if pick and int(pick[1]) <= len(previous):
+            names, origin = [previous[int(pick[1]) - 1]], "ordinal"
     quantities = scope.remainder
+    if origin == "ordinal" and state.get("intent") == "목록" and re.fullmatch(r"[12]", text):
+        quantities = ""
     if update_conditions(state, quantities):
         if names:
             state.set("active", names[0] if len(names) == 1 else None, origin)
@@ -175,6 +182,9 @@ def respond(state, question, docs, lookup, answer):
             state.last = None
         state.set("pending", "amount_unit", "server")
         return message("금액의 단위를 확인해 주세요. 원 단위로 얼마를 생각하고 계세요?")
+    if state.get("pending") == "monthly_budget" and state.get("monthly") and not state.get("months"):
+        state.set("pending", "term", "server")
+        return message(f"매달 {state.get('monthly'):,}원씩 모으는 계획이군요. 몇 개월 동안 모으실 건가요?")
     slots = state.conditions()
     if slots.get("kind") == "적금":
         slots.pop("lump", None)
@@ -183,13 +193,15 @@ def respond(state, question, docs, lookup, answer):
     compare = len(names) == 2 or has(text, ("비교", "두상품", "차이"))
     if not names and len(previous) > 1 and has(text, ("둘다", "두개", "각각", "둘중", "나란히")):
         compare = True
+    planning = state.get("pending") in ("monthly_budget", "term") and bool(slots.get("monthly") or slots.get("lump"))
     refine = state.get("intent") == "탐색" and has(text, ("원", "개월", "년", "아니", "달"))
     explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
     unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
     if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
         state.reset()
         return message("말씀하신 상품을 정확히 확인하지 못했어요. 공시에 적힌 전체 이름을 알려주세요.")
-    explore = not names and (explicit_search or refine or not previous and (
+    new_plan = has(text, ("매달", "매월", "목돈", "다달이")) and state.get("intent") == "목록"
+    explore = not names and (explicit_search or refine or planning or new_plan or not previous and (
         has(text, ("목돈", "매달", "매월", "모으", "다달이")) or state.get("pending") == "amount_unit"))
     if not names and not explore:
         if compare and previous:
@@ -217,6 +229,8 @@ def respond(state, question, docs, lookup, answer):
     if (state.get("pending") == "single_term" and origin == "context"
             and state.get("months") and labels == ["가입기간"] and state.get("topics")):
         labels = state.get("topics")
+    if origin == "ordinal" and state.get("intent") == "목록" and not labels:
+        labels = ["가입금액", "가입기간"]
     if origin == "ordinal" and not labels:
         labels = state.get("topics", [])
     if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
@@ -281,6 +295,12 @@ def respond(state, question, docs, lookup, answer):
     if limits:
         result = limit_answer(limits, state.bank, result)
     result = grounded.realize(result, result.get("products", names), labels, question)
+    goal = state.get("savings_goal")
+    if explore and goal and slots.get("monthly") and slots.get("months"):
+        total = slots["monthly"] * slots["months"]
+        progress = f"매달 {slots['monthly']:,}원씩 {slots['months']}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
+        progress += f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요."
+        result = dict(result, answer=progress + "\n" + result["answer"])
     return save(state, result, names, labels, docs, origin)
 
 
@@ -350,11 +370,24 @@ def handle(request, fetch, lookup, answer, requested_banks):
         state.turn += 1
         if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
             return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
-        social = direct(state, question)
+        text = plain(question)
+        navigation = discovery.navigation(state, question)
+        if navigation and navigation[0] == "SELECT":
+            question = navigation[1] + " 가입금액과 가입기간"
+            text, navigation = plain(question), None
+        if navigation and navigation[0] != "BROWSE":
+            return message(navigation[1], navigation[0])
+        menu = navigation[1] if navigation else None
+        social = None if menu else direct(state, question)
         if social:
             return message(social[1], social[0])
-        text = plain(question)
-        help_reply = guidance(text, bool(state.facts))
+        help_reply = None if menu else guidance(text, bool(state.last or state.get("pending")))
+        if help_reply and help_reply[0] == "NAVIGATE":
+            action = discovery.unclear(state, question)
+            if action == "browse":
+                menu, help_reply = "both", None
+            else:
+                return message(discovery.guide(state, action if action != "other" else "examples"), "DIRECT")
         if help_reply and boundaries(text):
             return limit_answer(boundaries(text), bank)
         if help_reply:
@@ -368,7 +401,14 @@ def handle(request, fetch, lookup, answer, requested_banks):
         if docs.empty:
             return message("선택한 은행에서 확인할 수 있는 활성 공시가 없어요.", "NO_DOCUMENTS")
         try:
-            result = respond(state, question, docs, lookup, answer)
+            if menu:
+                seen = state.get("seen", []) if menu == "more" else []
+                state.set("intent", "목록", "user")
+                result = discovery.menu(bank, docs, menu, seen)
+                state.set("seen", seen + result["products"], "catalog")
+                result = save(state, result, result["products"], ["상품특징"], docs, "catalog")
+            else:
+                result = respond(state, question, docs, lookup, answer)
         except Exception as exc:
             logging.exception("Local consultation failed (%s)", type(exc).__name__)
             state.reset()

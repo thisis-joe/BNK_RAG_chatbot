@@ -80,7 +80,8 @@ class ConsultationTests(TestCase):
         self.assertIn("|가입금액|최소 100원|매월 100원|", table)
         self.assertEqual(consultation.comparison_table(answer, ["정기적금", "정기예금"]), answer)
 
-    def test_service_messages_do_not_read_catalogue(self):
+    @patch("discovery.unclear", return_value="other")
+    def test_service_messages_do_not_read_catalogue(self, _route):
         for q in ["채팅에 실명을 꼭 입력해야 해요?", "표의 원문을 어디서 보죠?", "안녕하세요, 연락되나요?",
                   "다른 창을 열면 대화를 기억해요?", "짧게 써도 돼요?", "비교하려면 이름을 어떻게 적어요?"]:
             with self.subTest(q=q):
@@ -153,3 +154,33 @@ class ConsultationTests(TestCase):
         self.fetch.assert_not_called()
         self.ask("정기예금 가입금액의 원 단위 한도는 얼마인가요?")
         self.fetch.assert_called_once()
+
+    def test_first_visit_follows_the_example_instead_of_repeating_help(self):
+        first = self.ask("이 앱으로 뭘 할 수 있는지 궁금합니다").answer
+        again = self.ask("어떻게 시작해요").answer
+        self.assertIn("만원", first)
+        self.assertNotEqual(first, again)
+        self.fetch.assert_not_called()
+        menu = self.ask("어떤 상품이 있나요?")
+        self.assertEqual([c.productName for c in menu.citations], ["정기예금", "정기적금"])
+        self.assertIn("정기적금", self.ask("2").answer)
+        self.assertIn("정기적금", self.ask("가입기간은요?").answer)
+        self.assertFalse(self.ask("2", B).citations)
+
+    def test_budget_is_not_the_goal(self):
+        self.assertIn("500,000,000,000원", self.ask("5천억을 모으고 싶어요").answer)
+        self.assertIn("매달", self.ask("앞으로 모을 돈이요").answer)
+        self.assertIn("몇 개월", self.ask("35만원").answer)
+        self.assertIn("4,200,000원", self.ask("12개월").answer)
+        self.ask("새 상담")
+        self.assertNotIn("500,000,000,000", self.ask("1년").answer)
+
+    def test_browse_is_grounded_and_navigation_cannot_invent_a_claim(self):
+        with patch("discovery.unclear", side_effect=["repair", "purpose", "browse"]):
+            self.assertIn("놓쳤", self.ask("아이고 참").answer)
+            self.assertIn("원문", self.ask("무슨 장점이 있죠").answer)
+            self.fetch.assert_not_called()
+            result = self.ask("선택지를 보여 주세요")
+            self.assertTrue(result.citations)
+            self.assertEqual({c.institution for c in result.citations}, {K})
+            self.assertIn("정기예금", self.ask("예금이요").answer)

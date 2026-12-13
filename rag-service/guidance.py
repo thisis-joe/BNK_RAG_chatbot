@@ -48,7 +48,7 @@ def guidance(text, has_context):
         return None
     if mentions(STYLE):
         return "DIRECT", "편한 말로 천천히 적어 주세요. 어려운 용어는 풀어서 짧게 설명해 드릴게요."
-    return "DIRECT", "네, 편하게 말씀해 주세요. 상품 이름이나 저축 목표를 먼저 적고, 궁금한 조건을 하나씩 덧붙여도 돼요."
+    return "NAVIGATE", ""
 
 
 # The answer may contain both a disclosed condition and a request for a live operation.
