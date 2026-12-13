@@ -25,6 +25,13 @@ class IndexTests(unittest.TestCase):
         rows.append(page(body, version="b"))
         self.assertNotIn("정기예금", index(K, pd.DataFrame(rows)))
 
+    def test_same_ids_changed_content_and_mutable_view(self):
+        docs = pd.DataFrame([page("가입대상\n개인")])
+        index(K, docs)["정기예금"].clear()
+        self.assertIn("가입대상", index(K, docs)["정기예금"])
+        docs.loc[0, "content"] = docs.loc[0, "content"].replace("개인", "법인")
+        self.assertEqual(index(K, docs)["정기예금"]["가입대상"].value, "법인")
+
     def test_repeated_table_headers_and_following_page(self):
         first = "계약기간\n6개월 이상\n기본이율\n(연%, 세전)\n계약기간\n기본이율\n6개월 이상\n연 1.25%"
         second = "4 - 2\n※ 12개월은 제외\n우대이율\n만기시만 연 0.2%p"

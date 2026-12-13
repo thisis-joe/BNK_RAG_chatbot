@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import lru_cache
 from dataclasses import dataclass, replace
 import re
 
@@ -455,8 +456,16 @@ def index(bank: str, docs: pd.DataFrame, products=()):
     selected = docs[(docs.institution == bank) & (docs.source == SOURCE)]
     if products:
         selected = selected[selected.product_name.isin(products)]
+    snapshot = _index(tuple(selected.columns), tuple(selected.itertuples(index=False)))
+    return {name: dict(rows) for name, rows in snapshot.items()}
+
+
+@lru_cache(maxsize=2)
+def _index(columns, rows):
+    # Cache public rows only. Schema, content and every source field take
+    # part in equality, even when an import reuses IDs and page numbers.
     files = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    for row in selected.itertuples(index=False):
+    for row in rows:
         if not row.product_name or not isinstance(row.content, str):
             continue
         if "약관" in row.title or "특약" in row.title:
