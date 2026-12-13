@@ -104,7 +104,7 @@ def save(state, result, names, topics, docs, origin):
     if not checked(result, state.bank, docs, names):
         return conversation.insufficient()
     state.set("active", names[0] if len(names) == 1 else None, origin)
-    if len(names) > 1 or origin != "ordinal":
+    if origin not in ("ordinal", "context"):
         state.set("candidates", names, origin)
     state.set("topics", topics, "interpretation")
     state.set("evidence", [c["documentId"] for c in result["citations"]], "disclosure")
@@ -133,10 +133,19 @@ def respond(state, question, docs, lookup, answer):
         if len(previous) <= ordinal:
             return message("앞서 안내한 후보 중 해당 순서를 찾지 못했어요. 상품명을 알려주시겠어요?")
         names, origin = [previous[ordinal]], "ordinal"
-    if update_conditions(state, text):
+    # Keep decimal points and delimiters. Remove confirmed names so digits in
+    # a product title cannot become a customer's age or deposit amount.
+    quantities = question
+    for name in names:
+        quantities = re.sub(r"\s*".join(map(re.escape, "".join(name.split()))), " ", quantities, flags=re.I)
+    if update_conditions(state, quantities):
         state.set("pending", "amount_unit", "server")
         return message("금액의 단위를 확인해 주세요. 원 단위로 얼마를 생각하고 계세요?")
     slots = state.conditions()
+    if slots.get("kind") == "적금":
+        slots.pop("lump", None)
+    elif slots.get("kind") == "예금":
+        slots.pop("monthly", None)
     compare = len(names) == 2 or has(text, ("비교", "둘다", "두개", "두상품", "차이"))
     explore = not names and (has(text, ("추천", "골라", "찾아", "목돈", "매달", "매월", "모으", "적금", "예금")) or
                              (state.get("intent") == "탐색" or state.get("pending") == "amount_unit") and
@@ -190,6 +199,8 @@ def respond(state, question, docs, lookup, answer):
     result = answer(state.bank, docs, names, labels, slots, question)
     if not result:
         return conversation.insufficient()
+    if len(result.get("products", [])) == 2:
+        result["answer"] = comparison_table(result["answer"], result["products"])
     if len(names) == 1 and labels == ["상품특징"] and result["status"] == "OK":
         evidence = plain(result["citations"][0]["snippet"])
         if "여유자금" in evidence and ("거치식" in evidence or "일정기간예치" in evidence):
@@ -198,6 +209,24 @@ def respond(state, question, docs, lookup, answer):
         result = enrollment_reply(state, result, enrollment, alone, age_now)
     result = grounded.realize(result, names, labels, question)
     return save(state, result, names, labels, docs, origin)
+
+
+def comparison_table(answer, names):
+    """Convert complete, explicitly paired clause rows to the UI's table format."""
+    lines = answer.splitlines()
+    start = next((i for i, line in enumerate(lines) if line in TERMS), None)
+    if start is None or "|" in answer:
+        return answer
+    header = ["|조건|" + "|".join(names) + "|", "|---|---|---|"]
+    rows = []
+    i = start
+    while i + 2 < len(lines) and lines[i] in TERMS:
+        left, right = lines[i+1:i+3]
+        if not left.startswith(names[0] + " · ") or not right.startswith(names[1] + " · "):
+            return answer
+        rows.append(f"|{lines[i]}|{left[len(names[0])+3:]}|{right[len(names[1])+3:]}|")
+        i += 3
+    return "\n".join(lines[:start] + header + rows + lines[i:]) if rows else answer
 
 
 def enrollment_reply(state, result, enrollment, alone, age_now):

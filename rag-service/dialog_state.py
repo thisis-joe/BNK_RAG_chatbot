@@ -90,10 +90,10 @@ def direct(state, question):
         return "DIRECT", "안녕하세요! 어떤 점이 궁금하세요?"
     if re.fullmatch(r"(?:네|응|정말|너무|알겠어(?:요)?|덕분에)?(?:고마워|고맙습니다|감사(?:해|합니다)?|도움(?:이)?됐어|수고했어|잘가|안녕히계세요|다음에봐|바이|ㄱㅅ|땡큐|thanks)(?:요|요잘가|ㅎㅎ|용|요수고하세요)?", rest):
         return "DIRECT", "도움이 됐다니 기뻐요. 편안한 하루 보내세요!"
-    if not any(term in rest for term in ("금리", "가입", "해지", "인출", "기간", "얼마", "통장", "비교해", "원씩")):
+    if not any(term in rest for term in ("금리", "가입", "해지", "인출", "기간", "얼마", "통장", "비교해", "원씩", "예금", "적금", "이자", "우대")):
         if any(term in rest for term in ("도움", "도와", "무엇을할", "뭘할", "뭐할", "물어", "쓰는법",
                                           "사용법", "이용방법", "사용방법", "사용해", "기능", "주요질문", "질문예시",
-                                          "뭐하는", "누구", "어떤질문", "어떤상담", "은행변경", "은행바꾸", "출처", "근거보")):
+                                          "뭐하는", "넌누구", "너는누구", "누구세요", "어떤질문", "어떤상담", "은행변경", "은행바꾸", "출처", "근거보")):
             return "DIRECT", ("상품 이름이나 저축 목표를 말씀해 주세요. 예적금 조건을 설명하거나 두 상품을 비교해 드려요. "
                               "원문은 ‘답변근거’에서, 다른 은행은 ‘은행 변경’에서 확인하세요.")
         if any(term in rest for term in ("힘들", "힘드", "어렵", "막막", "걱정", "안모", "속상", "답답", "쉽지않")):
@@ -110,7 +110,7 @@ def update_conditions(state, question):
     text = re.sub(r"(?<=\d),(?=\d)", "", question)
     age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
     if age:
-        state.set("age", age[-1].strip())
+        state.set("age", age[-1].strip().replace("살", "세"))
     durations = re.findall(r"(\d{1,3})\s*(년(?!생|도)|개월|달)", text)
     if durations:
         number, unit = durations[-1]
@@ -119,7 +119,7 @@ def update_conditions(state, question):
             months += int(durations[-2][0]) * 12
         state.set("months", months)
     kind = None
-    if re.search(r"매달|매월|한\s*달에|월\s*\d|적금|다달이|씩\s*모", text):
+    if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):
         kind = "적금"
     elif re.search(r"목돈|한꺼번에|일시금|한\s*번에|거치식", text):
         kind = "예금"
@@ -129,12 +129,12 @@ def update_conditions(state, question):
     if matches:
         for m in matches:
             prefix = text[:m.start()]
-            modes = re.findall(r"매달|매월|월|목돈|일시금|한꺼번에", prefix)
+            modes = re.findall(r"매달|매월|(?<!개)월|목돈|일시금|한꺼번에", prefix)
             monthly = (modes[-1] in ("매달", "매월", "월") if modes else state.get("kind") == "적금")
             amount = Decimal(m[1]) * SCALE[m[2]]
             if amount == int(amount):
                 state.set("monthly" if monthly else "lump", int(amount))
         state.set("uncertain", None)
-    elif re.search(r"(?:매달|매월|월|목돈|아니)\s*\d+(?![\d.]|\s*(?:개월|달|년|세|살|대|%))", text) or re.fullmatch(r"\s*\d+\s*", text):
+    elif re.search(r"(?:매달|매월|(?<!개)월|목돈|아니)\s*\d+(?![\d.]|\s*(?:개월|달|년|세|살|대|%))", text) or re.fullmatch(r"\s*\d+\s*", text):
         state.set("uncertain", True)
     return state.get("uncertain", False)

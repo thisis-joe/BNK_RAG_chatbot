@@ -41,7 +41,7 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(s.get("months"), 18)
         update_conditions(s, "전 10대입니다")
         update_conditions(s, "네 만 17살이에요")
-        self.assertEqual(s.get("age"), "만 17살")
+        self.assertEqual(s.get("age"), "만 17세")
 
     def test_financial_intent_wins(self):
         s = Consultation("K")
