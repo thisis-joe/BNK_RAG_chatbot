@@ -15,7 +15,7 @@ from dialog_state import direct, plain, sessions, update_conditions
 class Intent(BaseModel):
     topic: Literal["가입대상", "가입금액", "가입기간", "기본금리", "우대금리", "이자지급", "중도해지",
                    "일부 인출", "재예치", "휴일 만기", "예금자보호", "상품특징", "가입방법", "수수료",
-                   "서류", "기타"]
+                   "서류", "만기후이율", "기타"]
 
 
 # Public disclosure vocabulary, shared by compound and follow-up questions.
@@ -23,6 +23,7 @@ TERMS = {
     "가입대상": ("가입대상", "가입조건", "가입자격", "누구", "가입할수", "가입가능", "가입하고", "들고싶", "가입하려", "가입제한"),
     "가입금액": ("가입금액", "납입", "불입", "금액", "얼마부터", "얼마씩", "얼마까지", "얼마넣", "최저액", "한도"),
     "가입기간": ("가입기간", "계약기간", "몇달", "몇개월", "몇년", "얼마동안", "얼마나오래", "얼마나길", "기간"),
+    "만기후이율": ("만기후이율", "만기후금리", "만기지나", "만기후에", "만기후이자"),
     "기본금리": ("기본이율", "기본금리", "약정금리"),
     "우대금리": ("우대이율", "우대금리", "우대조건", "추가금리"),
     "이자지급": ("이자지급", "이자는언제", "이자받", "이자를언제", "이자를받"),
@@ -44,11 +45,17 @@ def has(text, words):
 
 def topics(text):
     hits = [t for t, terms in TERMS.items() if has(text, terms)]
+    if has(text, ("늦게", "지연", "늦어", "연체", "미납")) and "납입" in text:
+        if "가입금액" in hits and not has(text, ("금액", "한도")):
+            hits.remove("가입금액")
+        hits.append("납입 지연")
     if len(hits) > 1 and "상품특징" in hits:
         hits.remove("상품특징")
+    if has(text, ("만기후", "만기일이후")) and has(text, ("금리", "이율", "이자")) and "만기후이율" not in hits:
+        hits.append("만기후이율")
     if "보호한도" in text and "가입금액" in hits and "금액" not in text:
         hits.remove("가입금액")
-    if has(text, ("금리", "이율")) and not has(hits, ("우대금리", "중도해지", "기본금리")):
+    if has(text, ("금리", "이율")) and not has(hits, ("우대금리", "중도해지", "만기후이율", "기본금리")):
         hits.append("기본금리")
     return hits
 

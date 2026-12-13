@@ -67,3 +67,15 @@ class ConsultationTests(TestCase):
         catalog = pd.DataFrame(dict(product_name=["정기예금", "외화정기예금"]))
         self.assertEqual(consultation.product_names("정기예금과외화정기예금비교", catalog),
                          ["정기예금", "외화정기예금"])
+
+    def test_maturity_rate_and_late_deposit_are_not_other_rates(self):
+        self.assertEqual(consultation.topics("만기후이율이얼마야"), ["만기후이율"])
+        self.assertEqual(consultation.topics("납입을늦게하면"), ["납입 지연"])
+        self.assertEqual(consultation.topics("누구나들수있어"), ["가입대상"])
+
+    def test_assignment_in_comparison(self):
+        answer = "가입금액\n정기예금 · 최소 100원\n정기적금 · 매월 100원"
+        table = consultation.comparison_table(answer, ["정기예금", "정기적금"])
+        self.assertIn("|조건|정기예금|정기적금|", table)
+        self.assertIn("|가입금액|최소 100원|매월 100원|", table)
+        self.assertEqual(consultation.comparison_table(answer, ["정기적금", "정기예금"]), answer)

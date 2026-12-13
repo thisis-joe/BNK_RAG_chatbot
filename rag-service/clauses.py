@@ -112,6 +112,8 @@ def _render(topic, rows, slots):
                         "세부 조건과 중복 적용 제한은 답변근거를 확인해 주세요.")
             else:
                 text = None
+    elif topic == "만기후이율":
+        text = text.removeprefix("및 산출근거 ").lstrip("/ ")
     elif topic == "중도해지":
         text = _early(row.value)
     elif topic in {"재예치", "일부 인출"}:
@@ -184,13 +186,13 @@ def answer(bank: str, docs: pd.DataFrame, products: list[str], topics: list[str]
     citations = {}
     for topic in fields:
         if len(names) > 1:
-            lines.append(topic if topic in HEADINGS else "기타 조건")
+            lines.append(topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
         for name in names:
             value, evidence, verified = _render(topic, catalog.get(name, {}), slots)
             if topic == "기본금리" and not value and topic in catalog.get(name, {}) and "months" not in slots:
                 value = "확인할 가입기간이 필요해요."
             complete &= verified
-            label = name if len(names) > 1 else (topic if topic in HEADINGS else "기타 조건")
+            label = name if len(names) > 1 else (topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
             lines.append(f"{label} · {value or '공시에서 확인하지 못했어요.'}")
             for clause in evidence:
                 for span in clause.spans:
