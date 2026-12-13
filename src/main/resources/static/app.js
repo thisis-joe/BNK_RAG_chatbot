@@ -199,7 +199,7 @@ function renderCitations(citations) {
 
     const cards = citations.map((citation) => {
         const downloadUrl = citation.documentId
-            ? `/api/documents/${encodeURIComponent(citation.documentId)}/download`
+            ? `/api/documents/${encodeURIComponent(citation.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
             : "";
         const link = downloadUrl
             ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
@@ -248,7 +248,7 @@ function renderEvidencePanel(evidence) {
             ? Number(item.score).toFixed(3)
             : "-";
         const downloadUrl = item.documentId
-            ? `/api/documents/${encodeURIComponent(item.documentId)}/download`
+            ? `/api/documents/${encodeURIComponent(item.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
             : "";
         const link = downloadUrl
             ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
