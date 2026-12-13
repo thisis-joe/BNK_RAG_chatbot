@@ -82,7 +82,7 @@ class Clause:
 def _join_chunks(rows):
     # sync_deposits strips whitespace around 1400-character chunks with 180 overlap.
     text, positions = "", []
-    for number, row in sorted(rows):
+    for number, row in sorted(rows, key=lambda item: item[0]):
         if number != len(positions) + 1:
             return "", []
         body = row.content.split("\n\n", 1)[-1] if row.content.startswith("[출처파일]") else row.content
@@ -169,16 +169,20 @@ def _pdf(pages):
         text, positions = _join_chunks(rows)
         if pending:
             if number == last + 1:
-                prefix = []
-                for line in text.splitlines():
-                    if _heading(line):
+                start = end = None
+                for line in re.finditer(r"(?m)^[^\S\n]*\S[^\n]*", text):
+                    if _heading(line[0]):
                         break
-                    if line.strip() and not re.fullmatch(r"\s*\d+(?:\s*-\s*\d+)?\s*", line):
-                        prefix.append(line)
-                if prefix and (prefix[0].strip().startswith(("※", "단,", "(단", "다만", "주1)", "(주1)"))
-                               or pending.topic in TABLES):
-                    start = text.index(prefix[0])
-                    end = text.index(prefix[-1], start) + len(prefix[-1])
+                    if start is None:
+                        if re.fullmatch(r"(?:페이지)?\d+(?:[-/]\d+)?", key(line[0])):
+                            continue
+                        note = line[0].strip().startswith(("※", "단,", "(단", "다만", "주1)", "(주1)"))
+                        cell = re.match(r"(?:\d+(?:개월|년|[.]|[)])|[①-⑳(]|연\d|구분)", key(line[0]))
+                        if not note and not (pending.topic in TABLES and cell):
+                            break
+                        start = line.start()
+                    end = line.end()
+                if start is not None:
                     pending = Clause(pending.topic, pending.label, pending.value + "\n" + text[start:end],
                                      pending.spans + tuple(_spans(positions, start, end)))
             yield pending
