@@ -26,7 +26,7 @@ LABELS = {"held": "보유금", "lump": "예치할 목돈", "monthly": "매달", 
 ROLES = {
     "held": ("보유", "가진돈", "가지고있", "수중", "모은돈", "모아둔", "모아놓", "모아뒀", "모았", "모아놨",
              "모아둠", "잔고", "모아온", "모여있", "현금", "saved", "ihave", "ivegot", "igot", "balance"),
-    "monthly": ("매달", "매월", "다달이", "월납입", "월저축", "한달에", "달마다", "정기납입", "monthly",
+    "monthly": ("매달", "매월", "다달이", "월납입", "월저축", "amonth", "한달에", "달마다", "정기납입", "monthly",
                 "eachmonth", "permonth", "everymonth", "everypayday"),
     "lump": ("목돈", "맡기", "맡길", "맡겨", "예치", "거치", "묶어", "한꺼번에", "한번에", "넣어두", "deposit", "lumpsum", "park"),
     "savings_goal": ("목표", "목표액", "모으고싶", "모으려", "모을돈", "target", "goal"),
@@ -34,15 +34,34 @@ ROLES = {
 YES = {"ㅇ", "ㅇㅇ", "네", "예", "응", "웅", "넵", "있어", "있어요", "있음", "맞아", "맞아요", "yes", "yeah", "yep", "ido"}
 NO = {"ㄴ", "ㄴㄴ", "아니", "아니요", "아뇨", "없어", "없어요", "없음", "no", "nope"}
 REPAIR = ("답답", "헷갈", "모르겠", "이해가안", "못알아", "말했", "얘기했", "왜또", "다시묻", "또물어", "다니까", "frustrat", "alreadytold")
-UNSAFE = ("부모님", "아버지", "어머니", "친구", "남편", "아내", "동생", "자녀", "다른사람", "직장동료",
-          "가정", "라면", "이라면", "이면", "있다면", "만약", "안돼", "안되", "불가능", "못", "수없", "부담", "아닌", "않아", "아니야",
-          "cant", "cannot", "dont", "would", "friend", "father", "mother")
+OTHER = ("부모님", "아버지", "어머니", "친구", "남편", "아내", "동생", "자녀", "다른사람", "동료",
+         "언니", "누나", "오빠", "형이", "형은", "형제", "여동생", "누님", "엄마", "아빠", "지인",
+         "friend", "father", "mother", "sister", "brother", "coworker", "colleague", "wife", "husband")
+UNSAFE = ("가정", "라면", "이라면", "이면", "있다면", "만약", "안돼", "안되", "불가능", "못", "수없", "부담", "아닌", "않아", "아니야",
+          "cant", "cannot", "dont", "would", "impossible", "unable", "unaffordable")
 CONTRACT = ("가입", "이율", "금리", "이자", "우대", "수수료", "해지", "인출", "한도", "정기예금", "정기적금",
             "계좌", "공시", "설명서", "보호", "서류", "비과세", "특약", "자동이체", "실적", "월급", "연봉", "소득", "근거", "출처", "원문", "쪽수")
 
 
 def has(text, terms):
     return any(t in text for t in terms)
+
+
+def personal_clause(text):
+    """Use an explicit new subject after reported speech, or ask again.
+    Negative alternatives are removed only when a positive amount remains.
+    """
+    if has(plain(text), OTHER):
+        parts = re.split(r"(?<!\S)(?=저는|제가|나는|내가|I\b)", text)
+        if len(parts) == 2 and has(plain(parts[0]), OTHER):
+            text = parts[1]
+    alternatives = re.split(r"\s*(?:말고|아니라|대신)\s*", text)
+    if len(alternatives) == 2 and all(re.search(r"\d", part) for part in alternatives):
+        text = alternatives[1]
+    choice = re.fullmatch(r"(.+\d.+),\s*not\s+(.+\d.*)", text, re.I)
+    if choice and not re.search(r"\b(?:and|or)\b", choice[2], re.I):
+        text = choice[1]
+    return text
 
 
 def role(text):
@@ -73,12 +92,17 @@ def decode(text, expected, amounts):
         change.mode = "적금"
     elif deposit:
         change.mode = "예금"
+    # Bind modifiers on either side of an amount, without borrowing the
+    # next predicate ("... 맡기고 매달 ...", "... and save ... monthly").
+    start = 0
     for i, m in enumerate(amounts):
-        left = plain(text[amounts[i-1].end if i else 0:m.start])
-        right = plain(text[m.end:amounts[i+1].start if i+1 < len(amounts) else None])
-        label = role(left)
-        if label is None and len(amounts) == 1:
-            label = role(right)
+        end = len(text)
+        if i + 1 < len(amounts):
+            gap = text[m.end:amounts[i+1].start]
+            boundary = re.search(r"고|과|와|이랑|랑|[,;]|\band\b", gap, re.I)
+            end = m.end + (boundary.start() if boundary else 0)
+        label = role(plain(text[start:m.start])) or role(plain(text[m.end:end]))
+        start = end
         if label is None and expected in LABELS:
             label = expected
         if not m.currency_known or label is None or label in change.amounts:
@@ -125,14 +149,16 @@ def prompt(state, step, lead=""):
 
 def advance(state, question):
     """Return None to hand a product or non-planning turn back to the normal router."""
+    original = question
+    question = personal_clause(question)
     q = plain(question)
     pending = state.get("pending") or ""
     step = pending[5:] if pending.startswith("plan.") else None
     choose = has(q, ("추천", "골라", "맞는걸", "helpmechoose", "helpmepick", "recommend"))
     confused = has(q, REPAIR)
     held = has(q, ROLES["held"])
-    mixed = has(q, ROLES["lump"]) and has(q, ROLES["monthly"] + ("모으기", "새로모", "저축도", "적금"))
-    if has(q, CONTRACT) or has(q, ("추천이유", "왜추천", "선정이유", "어떻게추천", "대출", "주식", "펀드")):
+    mixed = has(q, ROLES["lump"]) and has(q, ROLES["monthly"] + ("모으기", "새로모", "저축도"))
+    if has(plain(original), CONTRACT) or has(q, ("추천이유", "왜추천", "선정이유", "어떻게추천", "대출", "주식", "펀드", "청약", "채권", "부금", "증권", "주택", "저금통")):
         return None
     if has(q, ("상품보기", "목록", "종류", "어떤상품", "사용법", "다시설명", "고마", "감사", "그만", "처음부터")):
         return None
@@ -140,20 +166,29 @@ def advance(state, question):
     menu = state.get("intent") == "목록"
     general = not has(q, ("적금", "예금", "통장", "상품명", "계좌", "비교"))
     money = any(c.isdigit() for c in q)
-    complex_units = money and ("조" in q or re.search(r"억\s*\d", question) or has(q, ("million", "billion", "krw", "trillion")))
-    guarded = money and (has(q, UNSAFE) or FOREIGN.search(question))
+    complex_units = money and (re.search(r"\d\s*(?:[천백십]?조|[천백십억]\s*\d)", question) or has(q, ("million", "billion", "krw", "trillion")))
+    unsafe = has(q, OTHER + UNSAFE) or re.search(r"\b(?:not|if|unless|without)\b", question, re.I)
+    guarded = money and (unsafe or FOREIGN.search(question))
+    if confused and pending in ("monthly_budget", "lump_budget", "term") and not money:
+        return prompt(state, pending.removesuffix("_budget"))
+    if pending == "term" and re.search(r"\b(?:months?|years?)\b", question, re.I):
+        step = "term"
     if pending == "saving_method" and q in YES | NO:
         step = "assets" if state.get("last_prompt", "").endswith("있으세요?") else "method"
     if pending == "goal_type" and not money and held and state.get("savings_goal"):
         state.set("held", state.get("savings_goal"))
         state.set("savings_goal", None)
         return prompt(state, "method")
-    if state.get("active") and not (step or held or mixed or choose or guarded or complex_units):
-        return None
+    product = not menu and (state.get("active") or state.get("intent") == "비교")
+    if product and not step:
+        personal = held and "잔고" not in q or mixed or guarded and (
+            has(q, ROLES["monthly"] + ROLES["lump"] + OTHER) or re.search(r"월\d", q))
+        if not personal or "?" in question:
+            return None
     if not (step or mixed or general and (held or complex_units or guarded or
             (not money and (choose or menu and confused)))):
         return None
-    if not general and not mixed and not (step and q in ("적금", "예금", "예금과적금", "예금이랑적금")):
+    if not general and not (step and q.rstrip("요") in ("적금", "예금", "예금과적금", "예금이랑적금", "예금이랑적금둘다")):
         return None
     if step == "lump" and q in ("전액", "전부", "다", "모두", "all", "allofit") and state.get("held"):
         change = Change(amounts={"lump": state.get("held")})
@@ -168,9 +203,10 @@ def advance(state, question):
         change = Change(amounts={role(q): state.get("plan_unresolved")["value"]})
     elif FOREIGN.search(question):
         state.set("plan_unresolved", None)
-        state.set("pending", None)
+        if step in ("role", "currency"):
+            state.set("pending", None)
         return "CLARIFY", "외화 금액은 원화로 환산하지 않았어요. 원화로 계획 중인 금액을 알려 주시겠어요?"
-    elif money and (has(q, UNSAFE) or re.search(r"\b(?:not|if|unless|without)\b", question, re.I)):
+    elif money and unsafe:
         return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
     elif q in YES | NO:
         if step == "assets":
@@ -182,7 +218,7 @@ def advance(state, question):
             return prompt(state, step)
         return None
     else:
-        text = question
+        text = re.sub(r"\bone\s+(?=month|year)", "1 ", question, flags=re.I)
         text = re.sub(r"(\d+)\s*months?\b", r"\1개월", text, flags=re.I)
         text = re.sub(r"(\d+)\s*years?\b", r"\1년", text, flags=re.I)
         try:

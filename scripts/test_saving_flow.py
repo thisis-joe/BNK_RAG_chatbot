@@ -157,3 +157,22 @@ class SavingFlowTests(TestCase):
         self.ask("정기예금 가입기간은?")
         self.assertFalse((self.state.get("pending") or "").startswith("plan."))
         self.assertTrue(self.ask("근거 보여줘").citations)
+
+    def test_reported_or_impossible_amounts_cannot_replace_my_budget(self):
+        self.ask("매월 13만 원이요")
+        for phrase in ("제 누나는 2천만원을 모았어요", "My brother has saved KRW 3 million",
+                       "KRW 900000 per month is impossible"):
+            self.ask(phrase)
+            self.assertIsNone(self.state.get("held"))
+            self.assertEqual(self.state.get("monthly"), 130000)
+        self.ask("친구는 9억을 모았는데 저는 2천 520만원을 모아 놨어요")
+        self.assertEqual(self.state.get("held"), 25200000)
+
+    def test_amount_modifiers_may_precede_or_follow_the_number(self):
+        for text in ("420만원은 맡기고 매월 25만원씩 모을게요",
+                     "Deposit KRW 4.2 million and save 250000 won each month"):
+            self.token = ""
+            self.ask(text)
+            self.assertEqual(self.state.conditions(), dict(kind="병행", lump=4200000, monthly=250000))
+            self.ask("I also have 400 dollars")
+            self.assertTrue(self.ask("one year").citations)
