@@ -37,6 +37,8 @@ def _candidates(catalog, slots, topics):
             continue
         if any(word in name for word in ("외화", "특판", "전용", "퇴직", "폐지", "지수연동")):
             continue
+        if "판매기간" in key(rows["가입대상"].spans[0].row.content):
+            continue
         if not _eligible(rows["가입대상"].value, slots.get("age")):
             continue
         periods = available_periods(rows)
@@ -45,8 +47,12 @@ def _candidates(catalog, slots, topics):
         if amount is not None and not amount_fits(rows["가입금액"].value, amount, term):
             continue
         choices.append(name)
-    return sorted(choices, key=lambda n: (-sum(t in catalog[n] for t in topics),
-                                          n not in {"정기예금", "정기적금"}, len(n), n))[:2]
+    def rank(name):
+        rows = catalog[name]
+        verified = sum(_render(t, rows, slots)[2] for t in topics)
+        return -verified, name not in {"정기예금", "정기적금"}, len(name), name
+
+    return sorted(choices, key=rank)[:2]
 
 
 def _clean(value):
@@ -67,6 +73,7 @@ def _early(value):
         if len(factors) == 4:
             text = re.sub(r"기본이율 x (\d+%) x 경과일수/계약일수", r"\1", text)
             text = text.replace("예치기간 이 율", "기본이율 × 적용률 × 경과일수/계약일수. 예치기간별 적용률")
+    text = text.replace("※ 적용율 가입기간 적용율", "가입기간별 적용률").replace("중도 해지이율", "중도해지이율")
     return text if len(text) <= 330 else None
 
 
@@ -98,7 +105,7 @@ def _render(topic, rows, slots):
             # Prefer a complete conditional ceiling over a truncated list of
             # bonuses. Never turn a combined maximum into a basic rate.
             ceiling = re.search(r"최고우대(?:금리|이율)(\d+(?:\.\d+)?%p?)", key(row.value))
-            if ceiling and "중도해지시에는제공하지않습니다" in key(row.value):
+            if ceiling and "만기해지시제공되며,중도해지시에는제공하지않습니다" in key(row.value):
                 text = (f"조건 충족 시 최고 {ceiling[1]}로, 만기 해지 시 제공되며 중도해지 시에는 제공되지 않아요. "
                         "세부 조건과 중복 적용 제한은 답변근거를 확인해 주세요.")
             else:
@@ -115,7 +122,7 @@ def _render(topic, rows, slots):
         text = text.removeprefix("신규 : ") if text.startswith("신규") else None
     elif topic == "가입대상" and text == "제한없음":
         text = "제한 없음"
-    elif topic == "가입금액" and row.product.endswith("적금") and "월" not in text:
+    elif topic == "가입금액" and row.product.endswith("적금") and "월" not in text and "매회" not in text:
         feature = rows.get("상품특징")
         if feature and "매월" in feature.value and "적립" in feature.value:
             text = "매월 " + text

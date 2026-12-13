@@ -38,6 +38,13 @@ class IndexTests(unittest.TestCase):
         gap = index(K, pd.DataFrame([page(first), page(second, 3)]))
         self.assertNotIn("제외", gap["정기예금"]["기본금리"].value)
 
+    def test_unrelated_page_is_not_a_rate_note(self):
+        first = page("기본금리\n연 2.1%")
+        second = page("페이지 2/4\n이벤트\n우대금리\n등록시 0.2%p", 2)
+        rate = index(K, pd.DataFrame([first, second]))["정기예금"]["기본금리"]
+        self.assertEqual(rate.value, "연 2.1%")
+        self.assertEqual(len(rate.spans), 1)
+
     def test_overlap_and_contiguous_snippets(self):
         value = "".join(f"{i}번째 조건\n" for i in range(60)) + "단, 만기 전은 제외"
         body = "가입대상\n" + value + "\n가입금액\n100원"
@@ -130,3 +137,12 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(len(self.ask(docs, [], [], monthly=200000, months=6, age="만 17세", explore=True)["products"]), 2)
         for slots in [dict(monthly=2000), dict(monthly=200000, months=7), dict(lump=1, monthly=200000)]:
             self.assertFalse(self.ask(docs, [], [], explore=True, **slots)["products"])
+
+    def test_conditional_rate_does_not_imply_guaranteed_interest(self):
+        body = ("우대이율\n우대이율은 만기해지 시 제공되며, 중도해지 시에는 제공하지 않습니다.\n"
+                + "쿠폰 등록 조건 " * 22 + "\n최고 우대이율\n0.50%\n최고이율\n연 3.00%")
+        out = self.ask([page(body)], ["우대금리"])
+        self.assertIn("0.50%", out["answer"])
+        self.assertIn("중도해지 시에는 제공되지", out["answer"])
+        self.assertNotIn("3.00%", out["answer"])
+        self.assertIn("쿠폰", out["citations"][0]["snippet"])
