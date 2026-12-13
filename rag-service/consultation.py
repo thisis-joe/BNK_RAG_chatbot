@@ -167,6 +167,8 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = topics(text)
+    if state.get("topics") and not labels and has(text, ("정정", "말고", "바꿔", "아니", "수정")):
+        labels = state.get("topics")
     if origin == "ordinal" and not labels:
         labels = state.get("topics", [])
     if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
@@ -180,6 +182,11 @@ def respond(state, question, docs, lookup, answer):
     age_now = age_now and age_now.turn == state.turn
     alone = has(text, ("혼자", "단독", "대리", "보호자", "법정대리", "부모", "동의", "미성년"))
     enrollment = has(text, ("가입하고", "들고싶", "가입하려", "가입할래", "가입희망", "가입할거"))
+    if state.get("pending") and text in ("네", "예", "응", "맞아", "맞아요", "그래", "그렇습니다"):
+        if "단독" in state.get("pending"):
+            alone = True
+        elif "본인 명의" in state.get("pending"):
+            labels = ["가입방법"]
     if alone or age_now and not labels or enrollment and not labels:
         if "가입대상" not in labels:
             labels.append("가입대상")
@@ -207,7 +214,7 @@ def respond(state, question, docs, lookup, answer):
             result["answer"] = f"{names[0]}은 목돈을 정해진 기간 동안 은행에 맡겨 두는 상품이에요."
     if len(names) == 1 and "가입대상" in labels:
         result = enrollment_reply(state, result, enrollment, alone, age_now)
-    result = grounded.realize(result, names, labels, question)
+    result = grounded.realize(result, result.get("products", names), labels, question)
     return save(state, result, names, labels, docs, origin)
 
 
@@ -230,7 +237,7 @@ def comparison_table(answer, names):
 
 
 def enrollment_reply(state, result, enrollment, alone, age_now):
-    if result["status"] == "OK" and result["answer"].endswith("\n가입대상 · 제한 없음"):
+    if (enrollment or alone or age_now) and result["status"] == "OK" and result["answer"].endswith("\n가입대상 · 제한 없음"):
         name = result["products"][0]
         result["answer"] = f"{name} 설명서에는 가입 대상에 제한이 없다고 나와요."
     age = state.get("age", "")

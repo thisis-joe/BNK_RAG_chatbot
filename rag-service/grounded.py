@@ -40,19 +40,40 @@ def generate(product, topic, value, question):
 
 
 def realize(result, names, labels, question):
-    if (os.getenv("RAG_REALIZE", "1") == "0" or len(names) != 1 or len(labels) != 1
-            or not result["citations"] or result["status"] != "OK"):
+    """Generate a complete short claim while preserving all other verified rows."""
+    if (os.getenv("RAG_REALIZE", "1") == "0" or not names or not labels
+            or not result["citations"] or result["status"] not in ("OK", "INSUFFICIENT_EVIDENCE")):
         return result
-    prefix = f"{names[0]}\n{labels[0]} · "
-    if not result["answer"].startswith(prefix):
-        return result
-    value = result["answer"][len(prefix):]
-    if len(value) > 78 or "\n" in value or value.endswith(("요.", "다.")):
-        return result
-    try:
-        text = generate(names[0], labels[0], value, question)
-    except Exception as exc:
-        logging.warning("Local generation failed (%s)", type(exc).__name__)
-        return dict(result, status="LLM_FALLBACK")
-    # A rejected generation is never counted as a successful generation.
-    return dict(result, answer=text) if text else result
+    lines = result["answer"].splitlines()
+    for i, line in enumerate(lines):
+        # Each emitted sentence has one exact (product, topic, value) binding.
+        # For comparisons use the first complete pair to introduce the table.
+        if len(names) == 2 and line.startswith("|") and line.count("|") == 4:
+            topic, left, right = line[1:-1].split("|")
+            if topic not in labels or left != right:
+                continue
+            product, value = "두 상품 모두", left
+        elif len(names) == 1 and i > 0 and " · " in line:
+            topic, value = line.split(" · ", 1)
+            if topic not in labels:
+                continue
+            product = names[0]
+        else:
+            continue
+        if not value or len(value) > 70 or value.endswith(("요.", "다.")) or "확인" in value:
+            continue
+        try:
+            text = generate(product, topic, value, question)
+        except Exception as exc:
+            logging.warning("Local generation failed (%s)", type(exc).__name__)
+            return dict(result, status="LLM_FALLBACK")
+        if not text:
+            return result
+        if len(names) == 2:
+            lines.insert(0, text)
+        else:
+            lines[i] = text
+            if lines[0] == product:
+                lines.pop(0)
+        return dict(result, answer="\n".join(lines))
+    return result
