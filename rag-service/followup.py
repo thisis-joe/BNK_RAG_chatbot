@@ -44,6 +44,10 @@ def contextual_topics(text, question, labels, state, comparison):
     for heading in HEADINGS:
         if heading not in ("부분인출", "적용이율") and plain(heading) in text:
             add(heading)
+    if not labels and len(previous) == 1 and mentioned(text, ("몇번", "횟수", "그날", "그때", "어떻게돼")):
+        labels = previous.copy()
+    if mentioned(text, ("밀렸", "밀리", "미뤄", "연체")) and not labels:
+        add("납입 지연")
     interest = mentioned(text, ("금리", "이율", "이자", "우대", "세전", "연몇", "퍼센트"))
     if mentioned(text, ("기본이자", "기본연", "연이율", "기본으로", "기본은", "기본만", "기본얼마", "기본몇")) or (
             comparison and "기본" in text and "기본금리" not in labels):

@@ -184,3 +184,19 @@ class ConsultationTests(TestCase):
             self.assertTrue(result.citations)
             self.assertEqual({c.institution for c in result.citations}, {K})
             self.assertIn("정기예금", self.ask("예금이요").answer)
+
+    def test_unit_only_and_earlier_term(self):
+        self.assertIn("단위", self.ask("한 달에 45 정도").answer)
+        self.assertIn("450,000", self.ask("만원 단위예요").answer)
+        self.ask("12개월")
+        self.assertIn("12개월", self.ask("내 조건이 뭐였지?").answer)
+        self.ask("반년으로 해줘")
+        self.ask("원래 기간으로 해줘")
+        self.assertIn("12개월", self.ask("내 조건 알려줘").answer)
+
+    def test_locate_last_source_without_changing_subject(self):
+        self.ask("정기예금 일부 인출")
+        reply = self.ask("몇 페이지예요?")
+        self.assertIn("1쪽", reply.answer)
+        self.assertTrue(reply.citations)
+        self.assertFalse(self.ask("몇 페이지예요?", B).citations)

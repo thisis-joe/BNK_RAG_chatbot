@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 import conversation
+import intake
 from dialog_state import AMOUNT, SCALE, normalized_units, plain
 
 
@@ -80,12 +81,9 @@ def navigation(state, question):
         selected = [name for name in state.get("candidates") if name.endswith(text[:2])]
         if len(selected) == 1:
             return "SELECT", selected[0]
-    if state.get("intent") == "탐색" and any(k in text for k in ("내조건", "몇달로", "얼마로", "기억해", "기준이뭐", "아까얼마")):
-        values = [(f"매달 {state.get('monthly'):,}원" if state.get("kind") == "적금" and state.get("monthly") else ""),
-                  (f"목돈 {state.get('lump'):,}원" if state.get("kind") == "예금" and state.get("lump") else ""),
-                  (f"{state.get('months')}개월" if state.get("months") else "")]
-        if any(values):
-            return "DIRECT", "말씀하신 조건은 " + ", ".join(filter(None, values)) + "이에요."
+    if any(k in text for k in ("서비스가", "봇이", "이걸쓰", "왜써", "왜필요", "어떤장점", "직접읽", "내가직접설명서")) and any(
+            k in text for k in ("장점", "편해", "달라", "다른", "쓸모", "왜", "도움")):
+        return "DIRECT", guide(state, "purpose")
     goal = target(question)
     if goal:
         for field in ("active", "candidates", "months", "evidence", "topics", "intent"):
@@ -107,10 +105,17 @@ def navigation(state, question):
             state.set("kind", "예금")
             state.set("pending", "term", "server")
             return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"
-    if state.get("pending") == "monthly_budget" and re.search(r"\d", text):
+    step = intake.next_step(state, question)
+    if step:
+        return step
+    if state.get("pending") in ("monthly_budget", "term", "lump_budget") and re.search(r"\d", normalized_units(question)):
         return None
     general = not any(k in text for k in ("금리", "가입", "이자", "해지", "기간", "한도", "납입", "인출", "우대", "통장", "정기", "대출"))
+    if "예적금" in text and ("할수" in text or "물어" in text):
+        return "DIRECT", guide(state, "examples")
     if general and not re.search(r"\d", text):
+        if any(k in text for k in ("같은얘기", "같은대답", "추상적", "안통하", "불친절")):
+            return "DIRECT", guide(state, "repair")
         if any(k in text for k in ("못알아", "도움이안", "같은말", "반복", "모르네", "답답하네", "틀렸", "엉뚱", "못쓰", "불만")):
             return "DIRECT", guide(state, "repair")
         if any(k in text for k in ("예시", "예를들", "예컨대", "예좀")) and "상품" not in text:
@@ -139,6 +144,11 @@ def menu(bank, docs, kind, exclude=()):
     catalog = clause_index.index(bank, docs)
     if kind == "both":
         picks = ["정기예금", "정기적금"]
+    elif kind in ("foreign", "flexible", "liquid"):
+        picks = [name for name, rows in catalog.items() if "상품특징" in rows and
+                 ("외화" in name if kind == "foreign" else
+                  "입출금" in plain(rows["상품특징"].value) and "자유" in plain(rows["상품특징"].value) if kind == "liquid" else
+                  "자유적립" in plain(rows["상품특징"].value) and "적금" in name and "외화" not in name)][:2]
     elif kind == "more":
         remaining = {name: rows for name, rows in catalog.items() if name not in exclude and "상품특징" in rows}
         picks = clauses._candidates(remaining, {}, ["상품특징"])
@@ -162,9 +172,13 @@ def menu(bank, docs, kind, exclude=()):
         names.append(name)
         citations.extend(span.citation() for span in row.spans)
     if not names:
-        return dict(answer="상품의 특징을 확인할 수 있는 설명서를 찾지 못했어요.", products=[],
+        return dict(answer="이 조건으로 안내할 상품의 특징을 확인하지 못했어요. 다른 상품이나 조건을 살펴볼까요?", products=[],
                     status="INSUFFICIENT_EVIDENCE", citations=[])
     lead = f"{bank} 설명서에서 예를 들어 볼게요."
+    if kind == "liquid":
+        lead = "입출금이 자유롭다고 소개된 상품을 찾았어요. 거래 한도와 제한은 따로 확인해 주세요."
+    if kind == "flexible":
+        lead = "매달 여유가 다르다면 자유적립 방식부터 살펴보세요. 납입을 건너뛸 수 있는지는 각 상품의 조건을 확인해야 해요."
     if kind == "both" and len(names) == 2 and all(
             k in d for k, d in zip(("한 번에 맡기는", "매달 일정한"), descriptions)):
         lead = "가장 큰 차이는 돈을 한 번에 맡길지, 매달 나눠 넣을지예요."

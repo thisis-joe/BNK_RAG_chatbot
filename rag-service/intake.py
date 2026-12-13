@@ -1,0 +1,113 @@
+"""Obtain just the missing part of a savings plan, and explain the current selection."""
+import re
+
+from dialog_state import normalized_units, plain, update_conditions
+
+
+def summary(state):
+    parts = []
+    if state.get("age"):
+        parts.append(state.get("age"))
+    if state.get("savings_goal") and state.get("kind") != "예금":
+        parts.append(f"목표 {state.get('savings_goal'):,}원")
+    if state.get("monthly") and state.get("kind") != "예금":
+        parts.append(f"매달 {state.get('monthly'):,}원")
+    if state.get("lump") and state.get("kind") != "적금":
+        parts.append(f"목돈 {state.get('lump'):,}원")
+    if state.get("months"):
+        parts.append(f"{state.get('months')}개월")
+    return ", ".join(parts)
+
+
+def next_step(state, question):
+    text = plain(question)
+    def mentions(*terms):
+        return any(k in text for k in terms)
+
+    if mentions("잊어", "초기화", "지워", "새상담", "새로시작", "리셋", "비워"):
+        return None
+    if mentions("지어내", "꾸며내", "금리만들", "네가정해", "최고로받는", "수익보장", "수익이제일"):
+        return "INSUFFICIENT_EVIDENCE", "공시에서 확인한 조건만 안내할 수 있어요. 상품과 기간을 알려 주시면 기본금리와 우대 조건을 구분해 볼게요."
+    if mentions("잔액조회", "계좌조회", "잔고조회", "비밀번호변경"):
+        return "DIRECT", "여기서는 개인 계좌를 조회하거나 변경할 수 없어요. 은행 앱이나 영업점을 이용해 주세요."
+    if mentions("주식", "대출", "펀드", "코인") and not mentions("담보", "예금", "적금", "통장", "가입", "우대"):
+        return "DIRECT", "여기서는 예금과 적금의 조건을 비교할 수 있어요. 다른 금융상품은 해당 은행에 문의해 주세요."
+    if mentions("내조건", "얼마로바꿨", "얼마라했", "말한조건", "내가말한금액", "얼마라고했", "몇달로잡", "조건기억"):
+        values = summary(state)
+        return "DIRECT", f"지금 기억한 조건은 {values}이에요." if values else "이 상담에서 아직 확인한 금액이나 기간은 없어요."
+    if mentions("얼마부족", "얼마모자", "얼마남았") and state.get("projection"):
+        return "DIRECT", state.get("projection")
+    if not (state.last and state.last.get("citations")) and mentions("몇페이지", "몇쪽", "원문위치", "무슨근거"):
+        return "DIRECT", "아직 이 상담에 인용한 문서가 없어요. 상품 조건을 물어보시면 아래 ‘답변근거’에서 원문을 열 수 있어요."
+    if state.last and state.last.get("citations"):
+        if mentions("몇쪽", "몇페이지", "원문위치", "설명서어디", "왜믿", "출처가", "무슨근거", "근거보여", "근거좀", "다른은행설명서"):
+            return "RECALL", "source"
+        if mentions("선정이유", "추천이유", "선정기준", "고른이유", "골랐", "선택한이유", "다른후보", "추천한이유", "왜추천"):
+            return "RECALL", "reason"
+    if mentions("창을닫", "창닫", "종료하면", "대화를닫"):
+        return "DIRECT", "이 창에서 상담하는 동안에만 조건을 이어서 써요. 새 상담을 시작하거나 은행을 바꾸면 조건이 초기화돼요."
+    if mentions("투자", "이율", "가입", "금리", "이자", "개설", "만기", "정기", "서류", "우대", "해지", "인출", "수수료", "비교", "한도"):
+        return None
+    if mentions("꺼낼", "마음대로빼", "언제든빼", "수시로찾", "입출금이자유") and not state.get("active"):
+        return "BROWSE", "liquid"
+    if mentions("매번달라", "불규칙", "남는돈이달", "일정하지", "들쭉날쭉", "자유롭게넣", "못넣는달"):
+        return "BROWSE", "flexible"
+    if mentions("외화", "달러", "유로") and mentions("예금", "적금", "종류", "상품"):
+        return "BROWSE", "foreign"
+    if mentions("매달", "매월", "한달에", "조금씩", "다달이", "원씩"):
+        mode = "적금"
+    elif mentions("목돈", "한꺼번에", "맡기고", "여윳돈", "보증금", "예치하고", "뒤에써야"):
+        mode = "예금"
+    else:
+        mode = None
+    pending = state.get("pending")
+    if pending == "goal_type" or state.get("active") and (not mode or pending == "amount_unit"):
+        return None
+    if (not state.last and not mode and not pending and
+            mentions("저축은처음", "돈을모", "돈을좀모", "저축하고", "돈좀모", "저축을시작")):
+        state.set("pending", "saving_method", "server")
+        return "CLARIFY", "상품 이름은 몰라도 돼요. 지금 있는 돈을 맡기려는 건가요, 아니면 앞으로 조금씩 모으려는 건가요?"
+    if state.get("intent") == "탐색" and not mode:
+        return None
+    if not mode and pending not in ("monthly_budget", "lump_budget", "term", "amount_unit"):
+        return None
+    if not mode and not re.search(r"\d", normalized_units(question)):
+        return None
+    if mode and not re.search(r"\d", text) and mentions("힘들", "어렵", "걱정", "방법", "뭐야", "차이"):
+        return None
+    if mode:
+        state.set("kind", mode)
+    mode = state.get("kind")
+    if mode is None:
+        return None
+    if update_conditions(state, question):
+        return None
+    amount = state.get("monthly" if mode == "적금" else "lump")
+    if not amount:
+        state.set("pending", "monthly_budget" if mode == "적금" else "lump_budget", "server")
+        return "CLARIFY", "매달 얼마 정도를 모으고 싶으세요?" if mode == "적금" else "지금 맡길 수 있는 목돈은 얼마인가요?"
+    if not state.get("months") and not state.get("ambiguous_term") and not mentions("추천", "찾아", "골라"):
+        state.set("pending", "term", "server")
+        return "CLARIFY", f"{summary(state)}으로 생각하고 계시군요. 기간은 몇 개월로 볼까요?"
+    state.set("pending", "term", "server")
+    return None
+
+
+def recall(state, kind):
+    citations = state.last["citations"]
+    if kind == "source":
+        labels = []
+        for c in citations:
+            page = re.search(r" p(\d+)-\d+$", c["title"])
+            location = c["productName"] + (f" 설명서 {page[1]}쪽" if page else " 설명서")
+            if location not in labels:
+                labels.append(location)
+        answer = state.bank + "의 " + ", ".join(labels) + "에서 확인했어요. 아래 ‘답변근거’를 펼치면 인용문과 PDF가 있어요."
+    elif state.get("intent") == "탐색":
+        answer = f"말씀하신 {summary(state)} 조건으로 가입 대상과 금액, 기간을 공시에서 대조했어요. "
+        answer += "비교할 수 있는 후보를 최대 두 개만 보여드려요. 금리가 가장 높은 순서나 가입 승인 결과는 아니에요."
+    elif state.get("intent") == "목록":
+        answer = "방식과 특징을 살펴보기 위한 공시 예시예요. 금액과 기간을 말씀하시면 그 조건으로 다시 찾아볼게요."
+    else:
+        answer = "앞서 선택하신 상품의 공시에서 해당 조건을 확인했어요. 답변근거에서 원문을 볼 수 있어요."
+    return dict(answer=answer, citations=citations, status="OK")

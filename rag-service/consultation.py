@@ -9,6 +9,7 @@ from pydantic import BaseModel
 import condition_rows
 import conversation
 import discovery
+import intake
 import tab_state
 import grounded
 import fine_passages
@@ -16,7 +17,7 @@ from product_scope import resolve
 from guidance import boundaries, guidance, limit_answer
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
-from dialog_state import direct, plain, sessions, update_conditions
+from dialog_state import direct, plain, sessions, update_conditions, normalized_units
 
 
 class Intent(BaseModel):
@@ -39,10 +40,10 @@ TERMS = {
     "기본금리": ("기본이율", "기본금리", "약정금리"),
     "우대금리": ("우대이율", "우대금리", "우대조건", "추가금리"),
     "이자지급": ("이자지급", "이자는언제", "이자받", "이자를언제", "이자를받"),
-    "중도해지": ("중도해지", "중간에깨", "중간에해지", "미리해지", "만기전해지", "중도에깨"),
+    "중도해지": ("중도해지", "중간에깨", "중간에해지", "미리해지", "만기전해지", "중도에깨", "다깨", "전부깨"),
     "일부 인출": ("일부", "분할", "나눠", "조금만", "부분인출", "부분해지"),
-    "재예치": ("재예치", "자동연장", "다시가입", "자동갱신"),
-    "휴일 만기": ("공휴일", "휴일", "빨간날", "주말"),
+    "재예치": ("재예치", "자동연장", "다시가입", "자동갱신", "알아서다시"),
+    "휴일 만기": ("공휴일", "휴일", "빨간날", "주말", "일요일", "토요일"),
     "예금자보호": ("예금자보호", "예금보호", "원금보호", "망하", "보호한도", "보호되"),
     "상품특징": ("상품특징", "뭔가", "뭐야", "뭐예", "뭔지", "무슨상품", "어떤상품", "설명해", "무슨뜻"),
     "가입방법": ("가입방법", "어디서", "모바일", "비대면", "인터넷", "영업점", "앱으로", "가입채널"),
@@ -117,7 +118,10 @@ def save(state, result, names, topics, docs, origin):
         state.set("candidates", names, origin)
     state.set("topics", topics, "interpretation")
     state.set("evidence", [c["documentId"] for c in result["citations"]], "disclosure")
-    state.set("pending", result["answer"].splitlines()[-1] if result["status"] == "CLARIFY" else None, "server")
+    pending = result["answer"].splitlines()[-1] if result["status"] == "CLARIFY" else None
+    if "기본금리" in topics and not state.get("months") and "가입기간이 필요" in result["answer"]:
+        pending = "rate_term"
+    state.set("pending", pending, "server")
     state.last = result
     return result
 
@@ -149,7 +153,7 @@ def respond(state, question, docs, lookup, answer):
     if len(names) > 2:
         return message("한 번에 두 상품까지 비교할 수 있어요. 어떤 두 상품을 살펴볼까요?")
     limits = boundaries(text)
-    if limits and not names and not topics(text):
+    if limits and not names and (not topics(text) or has(text, ("실시간", "잔여", "남은한도"))):
         return limit_answer(limits, state.bank)
     if len(names) == 1 and state.get("active") and names[0] != state.get("active") and has(
             text, ("그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑")):
@@ -175,6 +179,9 @@ def respond(state, question, docs, lookup, answer):
     quantities = scope.remainder
     if origin == "ordinal" and state.get("intent") == "목록" and re.fullmatch(r"[12]", text):
         quantities = ""
+    if state.get("prior_months") and has(text, ("처음기간", "전기간", "이전기간", "원래기간")):
+        quantities = str(state.get("prior_months")) + "개월"
+        text = quantities
     if update_conditions(state, quantities):
         if names:
             state.set("active", names[0] if len(names) == 1 else None, origin)
@@ -195,7 +202,8 @@ def respond(state, question, docs, lookup, answer):
     if not names and len(previous) > 1 and has(text, ("둘다", "두개", "각각", "둘중", "나란히")):
         compare = True
     planning = state.get("pending") in ("monthly_budget", "term") and bool(slots.get("monthly") or slots.get("lump"))
-    refine = state.get("intent") == "탐색" and has(text, ("원", "개월", "년", "아니", "달"))
+    refine = state.get("intent") == "탐색" and any(
+        state.facts.get(f) and state.facts[f].turn == state.turn for f in ("months", "monthly", "lump"))
     explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
     unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
     if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
@@ -214,7 +222,9 @@ def respond(state, question, docs, lookup, answer):
             compare = True
         origin = "context"
     if not names and not (explore or compare):
-        return message("어떤 상품의 조건을 확인할까요? 상품명을 알려주세요.")
+        if len(previous) > 1:
+            return message(f"첫 번째 {previous[0]}과 두 번째 {previous[1]} 중 어느 쪽을 말씀하셨나요?")
+        return message("어떤 상품의 조건을 확인할까요? 이름을 모르시면 ‘상품 보기’라고 해 주세요.")
     if not names and not slots.get("kind") and not (slots.get("monthly") or slots.get("lump")):
         return message("매달 나눠서 모으실 건가요, 목돈을 한 번에 맡기실 건가요?")
     if explore:
@@ -227,7 +237,7 @@ def respond(state, question, docs, lookup, answer):
                     names, labels, docs, origin)
         state.set("pending", "single_term", "server")
         return clarification
-    if (state.get("pending") == "single_term" and origin == "context"
+    if (state.get("pending") in ("single_term", "rate_term") and origin == "context"
             and state.get("months") and labels == ["가입기간"] and state.get("topics")):
         labels = state.get("topics")
     if origin == "ordinal" and state.get("intent") == "목록" and not labels:
@@ -301,6 +311,7 @@ def respond(state, question, docs, lookup, answer):
         total = slots["monthly"] * slots["months"]
         progress = f"매달 {slots['monthly']:,}원씩 {slots['months']}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
         progress += f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요."
+        state.set("projection", progress, "calculation")
         result = dict(result, answer=progress + "\n" + result["answer"])
     return save(state, result, names, labels, docs, origin)
 
@@ -383,23 +394,32 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
     if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
         return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
     text = plain(question)
+    if state.get("pending") == "amount_unit" and state.get("unitless") and re.fullmatch(
+            r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
+        question = str(state.get("unitless")) + question
+        text = plain(question)
     navigation = discovery.navigation(state, question)
     if navigation and navigation[0] == "SELECT":
         question = navigation[1] + " 가입금액과 가입기간"
         text, navigation = plain(question), None
+    if navigation and navigation[0] == "RECALL":
+        docs = fetch(bank)
+        if not docs.empty and checked(state.last, bank, docs, state.get("candidates", [])):
+            return intake.recall(state, navigation[1])
+        return conversation.insufficient()
     if navigation and navigation[0] != "BROWSE":
         return message(navigation[1], navigation[0])
     menu = navigation[1] if navigation else None
-    social = None if menu else direct(state, question)
+    social = None if menu or state.get("pending") == "term" and "원" in text else direct(state, question)
     if social:
         return message(social[1], social[0])
-    help_reply = None if menu else guidance(text, bool(state.last or state.get("pending")))
+    help_reply = None if menu or state.get("pending") and re.search(r"\d", normalized_units(question)) else guidance(text, bool(state.last or state.get("pending")))
     if help_reply and help_reply[0] == "NAVIGATE":
         action = discovery.unclear(state, question)
-        if action == "browse":
+        if action == "browse" and has(text, ("상품", "선택지", "목록", "종류", "둘러", "구경")):
             menu, help_reply = "both", None
         else:
-            return message(discovery.guide(state, action if action != "other" else "examples"), "DIRECT")
+            return message(discovery.guide(state, action if action in ("repair", "purpose") else "examples"), "DIRECT")
     if help_reply and boundaries(text):
         return limit_answer(boundaries(text), bank)
     if help_reply:
@@ -417,6 +437,8 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             seen = state.get("seen", []) if menu == "more" else []
             state.set("intent", "목록", "user")
             result = discovery.menu(bank, docs, menu, seen)
+            if boundaries(text):
+                result = limit_answer(boundaries(text), bank, result)
             state.set("seen", seen + result["products"], "catalog")
             result = save(state, result, result["products"], ["상품특징"], docs, "catalog")
         else:
