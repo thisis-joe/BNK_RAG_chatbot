@@ -59,20 +59,39 @@ python scripts/soak_dialog.py "$PY_PID" "$SPRING_PID" "$MYSQL_PID" > "$RUN/soak.
 
 ## 비공개 평가와 판정
 
-[평가 도구](../scripts/holdout/README.md)의 입력 규격과 CSV 검수 지침을 따른다. 두 번의 사용 이력이 있는 세트를 새 버전의 최종 성적으로 재사용하지 않는다. 회귀 재현과 최종 검증은 구분한다. 최초 세트는 `BNK_EVAL_CORPUS=first`, 두 번째는 `BNK_EVAL_CORPUS=replacement`로 설정한다. 같은 값을 실행·추적·판정·화면 생성에 계속 사용한다. `$RUN/meta.json`에 제품 커밋과 모델 해시, 양자화, 프롬프트 버전을 고정한다. 결과 경로가 이미 있으면 중단된다.
+[평가 도구](../scripts/holdout/README.md)의 입력 규격과 CSV 검수 지침을 따른다. 사용 이력이 있는 세트를 새 버전의 최종 성적으로 재사용하지 않는다. 회귀 재현과 최종 검증은 구분한다. 최초 세트는 `BNK_EVAL_CORPUS=first`, 두 번째는 `BNK_EVAL_CORPUS=replacement`, 안전성 수정 후 세 번째는 `BNK_EVAL_CORPUS=safety`로 설정한다. 같은 값을 실행·추적·판정·화면 생성에 계속 사용한다. `$RUN/meta.json`에 제품 커밋과 모델 해시, 양자화, 프롬프트 버전을 고정한다. 결과 경로가 이미 있으면 중단된다.
 
 ```bash
-export BNK_EVAL_CORPUS=replacement
+export BNK_EVAL_CORPUS=safety
 python scripts/holdout/corpus.py --raw data/raw
+START=$((1 + $(wc -l < "$EVAL_TRACE")))
 python scripts/holdout/run.py --execute --raw data/raw --meta "$RUN/meta.json" \
   --url http://127.0.0.1:18283/api/ask --fault-url http://127.0.0.1:18284/api/ask --out "$RUN/result"
-python scripts/holdout/traces.py "$RUN/result" "$EVAL_TRACE"
+tail -n +"$START" "$EVAL_TRACE" > "$RUN/result/stages.jsonl"
+python scripts/holdout/traces.py "$RUN/result" "$RUN/result/stages.jsonl"
 python scripts/holdout/score.py "$RUN/result" --trace "$RUN/result/trace.jsonl"
 python scripts/replay_ui.py --revision "$(git rev-parse HEAD)" --holdout "$RUN/result"
+python scripts/holdout/review_ui.py "$RUN/result"
 python scripts/holdout/report.py "$RUN/result"
+python scripts/holdout/diagnose.py "$RUN/result"
+python scripts/verify_citations.py "$RUN/result/results.jsonl"
 ```
 
 `review.csv`는 사람의 검수용이다. 완성한 후 같은 `score.py` 명령에 `--review "$RUN/result/review.csv"`를 덧붙인다. API를 다시 호출할 필요가 없다. 자동 실패와 격리 위반은 검수 칸으로 없앨 수 없다. PDF 자체와 인용 범위, 가능·불가와 예외, 재질문, 후보 순서 및 본문 가독성을 대조한다. `screens.html`은 현행 HTML과 렌더러에 응답을 넣은 오프라인 재생본이다. 실제 PDF 응답과 대화 전환은 실서버에서 확인한다.
+
+## 기존 결과만 대조할 때
+
+아래 명령은 새 상담을 보내지 않는다. 앞의 두 명령은 같은 제품과 활성 공시가 있어야 비교할 수 있다. 회귀 시험은 모델 분류와 문장 생성을 모두 끄고 고객 입력만 순서대로 연결한다. 장애용 Spring 네 턴은 제외한다. `measurements.py`는 기본 실행에서 1·2차를, `--safety`에서 3차를 읽는다.
+
+```bash
+BNK_EVAL_CORPUS=replacement python scripts/holdout/regression.py
+BNK_EVAL_CORPUS=safety python scripts/holdout/diagnose.py scripts/holdout/private/safety
+python scripts/measurements.py
+python scripts/measurements.py --safety
+python scripts/holdout/report.py scripts/holdout/private/safety
+```
+
+실제 검수는 원래 위치의 `scripts/holdout/private/safety/review.html`을 브라우저로 연다. PDF가 상대 경로로 연결되어 있다. 검수표를 별도 CSV로 내려받은 뒤 `BNK_EVAL_CORPUS=safety`를 유지하고 해당 폴더와 `trace.jsonl`을 사용해 다시 채점한다. 로컬 검수 파일과 평가 로그는 Git에 포함하지 않는다.
 
 ## 복구와 정리
 
