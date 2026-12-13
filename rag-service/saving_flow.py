@@ -15,7 +15,7 @@ QUESTIONS = {
     "assets": "지금 따로 모아 둔 돈이 있으세요?",
     "method": "목돈을 맡길까요, 매달 모을까요? 두 가지를 함께 하셔도 돼요.",
     "held": "이미 모아 둔 돈은 얼마인가요? 실제 맡길 금액과 구분해서 볼게요.",
-    "lump": "그중 실제로 맡길 목돈은 얼마인가요?",
+    "lump": "실제로 맡길 목돈은 얼마인가요?",
     "monthly": "매달 얼마씩 더 모으실 수 있으세요?",
     "term": "어느 정도 기간으로 볼까요? 개월이나 연 단위로 알려 주세요.",
     "currency": "어떤 통화인가요? 원화라면 ‘원’ 또는 ‘KRW’라고 알려 주세요.",
@@ -28,7 +28,7 @@ ROLES = {
              "모아둠", "잔고", "모아온", "모여있", "현금", "saved", "ihave", "ivegot", "igot", "balance"),
     "monthly": ("매달", "매월", "다달이", "월납입", "월저축", "한달에", "달마다", "정기납입", "monthly",
                 "eachmonth", "permonth", "everymonth", "everypayday"),
-    "lump": ("목돈", "맡기", "맡길", "맡겨", "예치", "거치", "묶어", "한꺼번에", "한번에", "deposit", "lumpsum", "park"),
+    "lump": ("목돈", "맡기", "맡길", "맡겨", "예치", "거치", "묶어", "한꺼번에", "한번에", "넣어두", "deposit", "lumpsum", "park"),
     "savings_goal": ("목표", "목표액", "모으고싶", "모으려", "모을돈", "target", "goal"),
 }
 YES = {"ㅇ", "ㅇㅇ", "네", "예", "응", "웅", "넵", "있어", "있어요", "있음", "맞아", "맞아요", "yes", "yeah", "yep", "ido"}
@@ -101,12 +101,26 @@ def prompt(state, step, lead=""):
     known = intake.summary(state)
     if known and not lead:
         lead = f"지금까지 말씀하신 조건은 {known}이에요."
+    if step == "lump" and state.get("held"):
+        lead = f"보유금 {state.get('held'):,}원 중 일부만 맡기셔도 돼요."
+    if state.get("kind") == "병행" and step in ("lump", "monthly", "term"):
+        lead = "목돈 예치와 매달 저축을 함께 볼게요. " + lead
     if count:
         if count % 2:
             lead = ("말씀하신 내용부터 확인할게요. " + known + "." if known else "질문을 바꿔 볼게요.")
         else:
             lead = ("제가 놓친 부분이 있네요. " + known + "." if known else "한 번에 하나씩 볼게요.")
-    return "CLARIFY", (lead + " " + QUESTIONS[step]).strip()
+    follow = QUESTIONS[step]
+    if count % 2:
+        follow = {
+            "lump": "보유금 전부를 맡길 계획이면 ‘전액’, 일부라면 그 금액을 알려 주세요.",
+            "monthly": "한 달에 넣을 수 있는 금액을 ‘월 20만원’처럼 적어 주세요.",
+            "term": "예를 들어 반년과 1년 중 어느 쪽이 가까우세요?",
+            "method": "‘목돈’, ‘매달’, ‘둘 다’ 중에 골라 주세요.",
+            "assets": "목돈이 없다면 ‘없어요’라고 하셔도 돼요.",
+            "held": "현재 가지고 있는 금액을 말씀해 주세요. 예치금으로 확정하지 않아요.",
+        }.get(step, follow)
+    return "CLARIFY", (lead + " " + follow).strip()
 
 
 def advance(state, question):
@@ -122,20 +136,28 @@ def advance(state, question):
         return None
     if has(q, ("상품보기", "목록", "종류", "어떤상품", "사용법", "다시설명", "고마", "감사", "그만", "처음부터")):
         return None
-    if state.get("active") and not (step or held or mixed or choose):
-        return None
     # Limit ownership of ambiguous follow-ups to planning, never to product comparisons.
     menu = state.get("intent") == "목록"
     general = not has(q, ("적금", "예금", "통장", "상품명", "계좌", "비교"))
     money = any(c.isdigit() for c in q)
     complex_units = money and ("조" in q or re.search(r"억\s*\d", question) or has(q, ("million", "billion", "krw", "trillion")))
     guarded = money and (has(q, UNSAFE) or FOREIGN.search(question))
+    if pending == "saving_method" and q in YES | NO:
+        step = "assets" if state.get("last_prompt", "").endswith("있으세요?") else "method"
+    if pending == "goal_type" and not money and held and state.get("savings_goal"):
+        state.set("held", state.get("savings_goal"))
+        state.set("savings_goal", None)
+        return prompt(state, "method")
+    if state.get("active") and not (step or held or mixed or choose or guarded or complex_units):
+        return None
     if not (step or mixed or general and (held or complex_units or guarded or
             (not money and (choose or menu and confused)))):
         return None
     if not general and not mixed and not (step and q in ("적금", "예금", "예금과적금", "예금이랑적금")):
         return None
-    if step == "currency" and q in ("원", "원화", "원화야", "원화요", "원화입니다", "krw", "won"):
+    if step == "lump" and q in ("전액", "전부", "다", "모두", "all", "allofit") and state.get("held"):
+        change = Change(amounts={"lump": state.get("held")})
+    elif step == "currency" and q in ("원", "원화", "원화야", "원화요", "원화입니다", "krw", "won"):
         item = state.get("plan_unresolved")
         if not item:
             return prompt(state, "role")
@@ -148,7 +170,7 @@ def advance(state, question):
         state.set("plan_unresolved", None)
         state.set("pending", None)
         return "CLARIFY", "외화 금액은 원화로 환산하지 않았어요. 원화로 계획 중인 금액을 알려 주시겠어요?"
-    elif money and has(q, UNSAFE):
+    elif money and (has(q, UNSAFE) or re.search(r"\b(?:not|if|unless|without)\b", question, re.I)):
         return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
     elif q in YES | NO:
         if step == "assets":
@@ -161,6 +183,8 @@ def advance(state, question):
         return None
     else:
         text = normalized_units(question)
+        text = re.sub(r"(\d+)\s*months?\b", r"\1개월", text, flags=re.I)
+        text = re.sub(r"(\d+)\s*years?\b", r"\1년", text, flags=re.I)
         try:
             amounts = extract(text)
         except ValueError:
@@ -171,10 +195,15 @@ def advance(state, question):
             if choose:
                 return prompt(state, "method")
             return None
-        change = decode(text, step, amounts)
+        change = decode(text, "held" if step == "assets" else step, amounts)
+        if step == "lump" and state.get("held") and state.get("held") == change.amounts.get("lump") and not role(q):
+            # A repeated balance isn't consent to deposit the whole balance.
+            return prompt(state, "lump")
         if change.ask:
             state.set("plan_unresolved", change.unresolved, "server")
             return prompt(state, change.ask)
+        if not amounts and money and not TERM.search(text):
+            return "CLARIFY", "숫자만으로는 단위를 정하기 어려워요. 금액은 원 단위로, 기간은 개월로 알려 주세요."
         if not amounts and not change.mode and not TERM.search(text):
             if confused or step:
                 return prompt(state, step or "method")
@@ -191,6 +220,8 @@ def advance(state, question):
         elif "monthly" in change.amounts:
             state.set("kind", "적금")
     mode = state.get("kind")
+    if "held" in change.amounts and len(change.amounts) == 1 and not step and not change.mode:
+        return prompt(state, "method")
     if not mode:
         return prompt(state, "method")
     if mode in ("병행", "예금") and not state.get("lump"):

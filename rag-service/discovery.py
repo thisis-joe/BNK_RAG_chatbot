@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 import conversation
 import intake
+import saving_flow
 from dialog_state import AMOUNT, SCALE, TERM, normalized_units, plain, update_term
 
 
@@ -127,13 +128,9 @@ def navigation(state, question):
             state.set("kind", "적금")
             return intake.goal_step(state)
         if any(k in text for k in ("지금", "현재", "이미", "목돈", "있는돈", "후자")) and not re.search(r"\d", text):
-            state.set("lump", state.get("savings_goal"))
+            state.set("held", state.get("savings_goal"))
             state.set("savings_goal", None)
-            state.set("kind", "예금")
-            state.set("pending", "term", "server")
-            if not state.get("months"):
-                return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"
-            return None
+            return saving_flow.prompt(state, "method")
     if state.get("intent") == "비교" and not generic and not any(k in text for k in (
             "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
         return None

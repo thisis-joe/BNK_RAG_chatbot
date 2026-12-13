@@ -117,3 +117,26 @@ class SavingFlowTests(TestCase):
                      "매월 60만원은 부담할 수 없어요"):
             self.ask(text)
             self.assertEqual((self.state.get("monthly"), self.state.get("held")), (170000, 6100000))
+
+    def test_reclassifying_a_target_needs_a_deposit_decision(self):
+        self.ask("목표는 930만원입니다")
+        self.ask("이미 가진 돈이에요")
+        self.assertEqual(self.state.get("held"), 9300000)
+        self.assertIsNone(self.state.get("lump"))
+        self.assertIsNone(self.state.get("savings_goal"))
+
+    def test_same_input_roles_in_two_languages(self):
+        for turns in (("수중에 850만원 있어요", "일부는 맡기고 매달 저축할래요", "500만원", "월 24만원", "1년"),
+                      ("I have 8.5 million won", "Deposit some and save monthly", "KRW 5000000",
+                       "240000 won per month", "12 months")):
+            self.token = ""
+            for text in turns:
+                result = self.ask(text)
+            self.assertEqual(self.state.get("held"), 8500000)
+            self.assertEqual(self.state.conditions(), dict(lump=5000000, monthly=240000, kind="병행", months=12))
+            self.assertEqual({c.productName for c in result.citations}, {"정기예금", "정기적금"})
+
+    def test_a_refused_payment_does_not_replace_a_single_candidate_budget(self):
+        self.ask("매달 17만원씩 1년")
+        self.ask("월 70만원은 못 내겠어요")
+        self.assertEqual(self.state.get("monthly"), 170000)
