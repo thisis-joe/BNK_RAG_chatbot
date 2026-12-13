@@ -14,6 +14,8 @@ import urllib.request
 from typing import Any, Dict, List, Literal, Optional, Tuple, TypedDict
 
 import conversation
+import consultation
+import clauses
 import condition_rows
 import local_models
 from deposit_answer import answer_from_page
@@ -44,8 +46,8 @@ Bank = Literal["BNK부산은행", "BNK경남은행"]
 
 class AskRequest(BaseModel):
     bank: Bank
-    question: str = Field(min_length=1)
-    sessionId: Optional[str] = None
+    question: str = Field(min_length=1, max_length=1200)
+    sessionId: Optional[str] = Field(default=None, max_length=128)
     history: List[ChatMessage] = Field(default_factory=list)
 
 
@@ -486,11 +488,11 @@ def lookup_conditions(state, docs, question, history):
         doc_id = int(row.id)
         title = source_file_title(row, str(row.content))
         if row.source == LIVE_SOURCE:
-            title = f"{row.institution} {title}"
+            title = row.title
         citation = citations.setdefault(doc_id, dict(documentId=doc_id, title=title, category=row.category,
             institution=row.institution, productName=product, productType=none_if_nan(row.get("product_type")),
             source=row.source, sourceUrl=none_if_nan(row.get("source_url")), score=1.0, snippet=""))
-        citation["snippet"] = (citation["snippet"] + " " + value).strip()
+        citation["snippet"] = (citation["snippet"] + "\n" + value).strip()
         answers.append(f"{topic} · {value}")
     return {"status": "OK" if complete else "INSUFFICIENT_EVIDENCE",
             "answer": product + "\n" + "\n".join(answers), "citations": list(citations.values())}
@@ -3520,6 +3522,13 @@ def health():
 
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest):
+    if local_models.generation_mode() == "local" and os.getenv("RAG_DIALOG_VERSION", "08") == "08":
+        result = consultation.handle(request, fetch_documents, lookup_conditions, clauses.answer, requested_banks)
+        return AskResponse(question=request.question.strip(), **result)
+    return legacy_ask(request)
+
+
+def legacy_ask(request: AskRequest):
     original_question = request.question.strip()
     bank = request.bank
     banks = requested_banks(original_question)

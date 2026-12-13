@@ -1,0 +1,69 @@
+from unittest import TestCase
+from unittest.mock import patch
+from uuid import uuid4
+
+import pandas as pd
+import app
+import consultation
+
+K = "BNK경남은행"
+B = "BNK부산은행"
+
+
+def pages(bank):
+    body = ("▶ 상품특징 : 여유자금을 일정기간 예치하는 상품\n가입대상\n제한없음\n가입기간\n1개월 이상 5년 이내\n"
+            "분할해지\n" + ("만기일 전일까지 2회 이내 가능" if bank == K else "불가") + "\n계약의 해지")
+    return pd.DataFrame([dict(id=i, title=n + " 상품설명서 p1-1", product_name=n, institution=bank, content=body,
+                              source=app.LIVE_SOURCE, category="예금") for i, n in enumerate(("정기예금", "정기적금"), 1)])
+
+
+class ConsultationTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict("os.environ", RAG_GENERATION_MODE="local", RAG_DIALOG_VERSION="08",
+                                     RAG_REALIZE="0"))
+        self.fetch = self.enterContext(patch.object(app, "fetch_documents", side_effect=pages))
+        self.key = str(uuid4())
+
+    def ask(self, text, bank=K, history=()):
+        return app.ask(app.AskRequest(bank=bank, question=text, sessionId=self.key, history=history))
+
+    def test_no_search_and_no_client_memory(self):
+        for q in ("안녕", "고마워", "사용법", "안녕하세요! 어떤 도움을 받을 수 있나요?", "돈 모으기 너무 힘들다"):
+            result = self.ask(q)
+            self.assertEqual((result.status, result.citations), ("DIRECT", []))
+        self.fetch.assert_not_called()
+        result = self.ask("그거 일부만 뺄 수 있어?", history=[dict(role="user", content="정기예금")])
+        self.assertEqual(result.status, "CLARIFY")
+
+    def test_financial_context_and_topic_switch(self):
+        self.assertIn("목돈", self.ask("안녕, 정기예금이 뭔가요?").answer)
+        self.assertIn("본인 명의", self.ask("가입하고 싶어요").answer)
+        self.assertEqual(self.ask("전 10대입니다").status, "CLARIFY")
+        result = self.ask("만 17살 혼자 가도 돼요?")
+        self.assertEqual(result.status, "INSUFFICIENT_EVIDENCE")
+        self.assertNotIn("몇 세", result.answer)
+        self.assertIn("2회", self.ask("그건 됐고 중간에 조금만 꺼내면요?").answer)
+        self.assertEqual(self.ask("그거 일부만 뺄 수 있어?", B).citations, [])
+        self.assertIn("불가", self.ask("정기예금 분할해지 가능한가요?", B).answer)
+        self.assertEqual(self.ask("다시 시작하자", B).status, "RESET")
+        self.assertEqual(self.ask("그거 일부만 뺄 수 있어?", B).citations, [])
+
+    def test_ordinal_and_rephrase_validate_active_evidence(self):
+        self.ask("정기적금과 정기예금 가입기간 비교해줘")
+        result = self.ask("그거 말고 두 번째 거")
+        self.assertEqual([c.productName for c in result.citations], ["정기예금"])
+        next_turn = self.ask("쉽게 다시 말해줘")
+        self.assertEqual(next_turn.citations, result.citations)
+        self.assertNotEqual(next_turn.answer, result.answer)
+        self.fetch.side_effect = lambda bank: pages(bank).assign(content="새 문서")
+        self.assertEqual(self.ask("쉽게 다시 말해줘").citations, [])
+
+    def test_no_direct_extraction_mode(self):
+        with patch.dict("os.environ", RAG_DIRECT_ROWS="0"), patch.object(app, "lookup_conditions") as direct:
+            self.assertIn("2회", self.ask("정기예금 분할해지 가능한가요?").answer)
+            direct.assert_not_called()
+
+    def test_longer_product_and_separate_occurrence(self):
+        catalog = pd.DataFrame(dict(product_name=["정기예금", "외화정기예금"]))
+        self.assertEqual(consultation.product_names("정기예금과외화정기예금비교", catalog),
+                         ["정기예금", "외화정기예금"])

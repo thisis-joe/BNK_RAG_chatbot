@@ -1,0 +1,258 @@
+"""Bank-scoped local consultation. The model cannot write session facts or citation text."""
+import logging
+import os
+import re
+from typing import Literal
+
+from pydantic import BaseModel
+
+import condition_rows
+import conversation
+from dialog_state import direct, plain, sessions, update_conditions
+
+
+class Intent(BaseModel):
+    topic: Literal["가입대상", "가입금액", "가입기간", "기본금리", "우대금리", "이자지급", "중도해지",
+                   "일부 인출", "재예치", "휴일 만기", "예금자보호", "상품특징", "가입방법", "수수료",
+                   "서류", "기타"]
+
+
+# Public disclosure vocabulary, shared by compound and follow-up questions.
+TERMS = {
+    "가입대상": ("가입대상", "가입조건", "가입자격", "누구", "가입할수", "가입가능", "가입하고", "들고싶", "가입하려", "가입제한"),
+    "가입금액": ("가입금액", "납입", "불입", "금액", "얼마부터", "얼마씩", "얼마까지", "얼마넣", "최저액", "한도"),
+    "가입기간": ("가입기간", "계약기간", "몇달", "몇개월", "몇년", "얼마동안", "얼마나오래", "얼마나길", "기간"),
+    "기본금리": ("기본이율", "기본금리", "약정금리"),
+    "우대금리": ("우대이율", "우대금리", "우대조건", "추가금리"),
+    "이자지급": ("이자지급", "이자는언제", "이자받", "이자를언제", "이자를받"),
+    "중도해지": ("중도해지", "중간에깨", "중간에해지", "미리해지", "만기전해지", "중도에깨"),
+    "일부 인출": ("일부", "분할", "나눠", "조금만", "부분인출", "부분해지"),
+    "재예치": ("재예치", "자동연장", "다시가입", "자동갱신"),
+    "휴일 만기": ("공휴일", "휴일", "빨간날", "주말"),
+    "예금자보호": ("예금자보호", "예금보호", "원금보호", "망하", "보호한도", "보호되"),
+    "상품특징": ("상품특징", "뭔가", "뭐야", "뭐예", "뭔지", "무슨상품", "어떤상품", "설명해", "무슨뜻"),
+    "가입방법": ("가입방법", "어디서", "모바일", "비대면", "인터넷", "영업점", "앱으로", "가입채널"),
+    "수수료": ("수수료", "비용"),
+    "서류": ("서류", "준비물", "신분증", "증빙"),
+}
+
+
+def has(text, words):
+    return any(word in text for word in words)
+
+
+def topics(text):
+    hits = [t for t, terms in TERMS.items() if has(text, terms)]
+    if len(hits) > 1 and "상품특징" in hits:
+        hits.remove("상품특징")
+    if "보호한도" in text and "가입금액" in hits and "금액" not in text:
+        hits.remove("가입금액")
+    if has(text, ("금리", "이율")) and not has(hits, ("우대금리", "중도해지", "기본금리")):
+        hits.append("기본금리")
+    return hits
+
+
+def classify(question):
+    result = conversation.infer(Intent, """예적금 질문의 핵심 공시 조항을 하나 고르세요. 무관하거나 절차를 확정할 수 없으면 기타.
+부분적으로 돈을 빼면 일부 인출, 전부 깨면 중도해지. 선택지: """ + ", ".join(TERMS), question, 28)
+    return [] if result.topic == "기타" else [result.topic]
+
+
+def message(answer, status="CLARIFY"):
+    return dict(answer=answer, status=status, citations=[])
+
+
+def product_names(text, docs):
+    """Scan left to right, consuming nested names only at their actual position."""
+    spans = []
+    for name in docs.product_name.dropna().unique():
+        key = plain(name)
+        if not key:
+            continue
+        for match in re.finditer(re.escape(key), text):
+            spans.append((match.start(), -len(key), name))
+    end, result = 0, []
+    for start, length, name in sorted(spans):
+        if start >= end:
+            if name not in result:
+                result.append(name)
+            end = start - length
+    return result
+
+
+def checked(result, bank, docs, products):
+    if result["status"] == "OK" and not result["citations"]:
+        return False
+    for item in result["citations"]:
+        match = docs[docs.id == item["documentId"]]
+        if len(match) != 1:
+            return False
+        row = match.iloc[0]
+        if not (item["institution"] == row.institution == bank and item["productName"] == row.product_name
+                and row.product_name in products and item["title"] == row.title and item["source"] == row.source):
+            return False
+        body = "".join(row.content.split())
+        if not item["snippet"].strip() or not all("".join(span.split()) in body
+                                                 for span in item["snippet"].split("\n")):
+            return False
+    return True
+
+
+def save(state, result, names, topics, docs, origin):
+    names = result.pop("products", names)
+    if not checked(result, state.bank, docs, names):
+        return conversation.insufficient()
+    state.set("active", names[0] if len(names) == 1 else None, origin)
+    if len(names) > 1 or origin != "ordinal":
+        state.set("candidates", names, origin)
+    state.set("topics", topics, "interpretation")
+    state.set("evidence", [c["documentId"] for c in result["citations"]], "disclosure")
+    state.set("pending", result["answer"].splitlines()[-1] if result["status"] == "CLARIFY" else None, "server")
+    state.last = result
+    return result
+
+
+def respond(state, question, docs, lookup, answer):
+    text = plain(question)
+    names = product_names(text, docs)
+    if len(names) > 2:
+        return message("한 번에 두 상품까지 비교할 수 있어요. 어떤 두 상품을 살펴볼까요?")
+    for name in names:
+        text = text.replace(plain(name), "", 1)
+    previous = state.get("candidates", [])
+    if not names and has(text, ("다시말", "쉽게", "풀어서", "재설명", "다시설명", "요약", "간단히")) and not topics(text):
+        if not state.last or not checked(state.last, state.bank, docs, previous):
+            return message("어떤 상품의 조건을 다시 설명해 드릴까요?")
+        return explain(state.last, state.get("topics", []))
+    ordinal = next((i for i, words in enumerate((("첫번째", "첫째", "처음거", "1번", "앞에거"),
+                                                ("두번째", "둘째", "2번", "뒤에거", "두번쨰")))
+                    if has(text, words)), None)
+    origin = "user"
+    if ordinal is not None and not names:
+        if len(previous) <= ordinal:
+            return message("앞서 안내한 후보 중 해당 순서를 찾지 못했어요. 상품명을 알려주시겠어요?")
+        names, origin = [previous[ordinal]], "ordinal"
+    if update_conditions(state, text):
+        state.set("pending", "amount_unit", "server")
+        return message("금액의 단위를 확인해 주세요. 원 단위로 얼마를 생각하고 계세요?")
+    slots = state.conditions()
+    compare = len(names) == 2 or has(text, ("비교", "둘다", "두개", "두상품", "차이"))
+    explore = not names and (has(text, ("추천", "골라", "찾아", "목돈", "매달", "매월", "모으", "적금", "예금")) or
+                             (state.get("intent") == "탐색" or state.get("pending") == "amount_unit") and
+                             has(text, ("원", "개월", "년", "아니", "달")))
+    if not names and not explore:
+        if compare and previous:
+            names = previous
+        elif state.get("active"):
+            names = [state.get("active")]
+        elif len(previous) > 1 and not has(text, ("그거", "그것", "그상품", "이거")):
+            names = previous
+            compare = True
+        origin = "context"
+    if not names and not (explore or compare):
+        return message("어떤 상품의 조건을 확인할까요? 상품명을 알려주세요.")
+    if not names and not slots.get("kind") and not (slots.get("monthly") or slots.get("lump")):
+        return message("매달 나눠서 모으실 건가요, 목돈을 한 번에 맡기실 건가요?")
+    if explore:
+        origin = "suggestion"
+    slots.update(compare=compare, explore=explore)
+    labels = topics(text)
+    if origin == "ordinal" and not labels:
+        labels = state.get("topics", [])
+    if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
+        result = lookup({"bank": state.bank}, docs[docs.product_name == names[0]], question,
+                        [dict(role="user", content=names[0])])
+        if result:
+            direct_labels = condition_rows.topics(text.lstrip("은는의에")) or labels
+            state.set("intent", "조건조회", "interpretation")
+            return save(state, result, names, direct_labels, docs, origin)
+    age_now = state.facts.get("age")
+    age_now = age_now and age_now.turn == state.turn
+    alone = has(text, ("혼자", "단독", "대리", "보호자", "법정대리", "부모", "동의", "미성년"))
+    enrollment = has(text, ("가입하고", "들고싶", "가입하려", "가입할래", "가입희망", "가입할거"))
+    if alone or age_now and not labels or enrollment and not labels:
+        if "가입대상" not in labels:
+            labels.append("가입대상")
+    if not labels:
+        if compare or explore:
+            labels = ["가입금액", "가입기간", "가입대상"]
+        elif has(text, ("원", "개월", "년")) and state.get("topics"):
+            labels = state.get("topics")
+        elif not text or text in ("은요", "는요", "알려줘", "알려주세요", "소개", "소개해줘"):
+            labels = ["상품특징"]
+        else:
+            labels = classify(question)
+    if not labels:
+        return conversation.insufficient()
+    state.set("intent", "탐색" if explore else "비교" if compare else "가입상담" if enrollment or alone or age_now
+              else "조건조회", "interpretation")
+    result = answer(state.bank, docs, names, labels, slots, question)
+    if not result:
+        return conversation.insufficient()
+    if len(names) == 1 and labels == ["상품특징"] and result["status"] == "OK":
+        evidence = plain(result["citations"][0]["snippet"])
+        if "여유자금" in evidence and ("거치식" in evidence or "일정기간예치" in evidence):
+            result["answer"] = f"{names[0]}은 목돈을 정해진 기간 동안 은행에 맡겨 두는 상품이에요."
+    if len(names) == 1 and "가입대상" in labels:
+        result = enrollment_reply(state, result, enrollment, alone, age_now)
+    return save(state, result, names, labels, docs, origin)
+
+
+def enrollment_reply(state, result, enrollment, alone, age_now):
+    if result["status"] == "OK" and result["answer"].endswith("\n가입대상 · 제한 없음"):
+        name = result["products"][0]
+        result["answer"] = f"{name} 설명서에는 가입 대상에 제한이 없다고 나와요."
+    age = state.get("age", "")
+    if alone or age_now:
+        if age_now and ("대" in age or "미성년" in age) and not alone:
+            return dict(result, status="CLARIFY", answer=result["answer"] +
+                        "\n가입 대상만으로는 혼자 개설할 수 있는지 알 수 없어요. 단독 개설이 궁금하신가요?")
+        return dict(result, status="INSUFFICIENT_EVIDENCE", answer=result["answer"] +
+                    f"\n가입 대상만으로는 단독·대리 개설 절차를 확인할 수 없어요. 방문 전 {state.bank}에 개설 방법과 필요한 서류를 확인해 주세요.")
+    if enrollment and result["status"] == "OK" and not age:
+        return dict(result, status="CLARIFY", answer=result["answer"] + "\n본인 명의로 직접 가입하실 계획인가요?")
+    return result
+
+
+def explain(result, labels):
+    text = result["answer"]
+    if "최소 기간은 은행 확인" in text:
+        lead = "설명서 안에서도 가장 짧게 맡길 수 있는 기간이 달라요."
+    else:
+        lead = ""
+    glossary = {"가입금액": "넣을 수 있는 돈", "가입기간": "돈을 맡기는 기간", "가입대상": "가입할 수 있는 분",
+                "중도해지": "만기 전에 전부 해지할 때", "일부 인출": "일부만 먼저 찾을 때", "재예치": "만기에 다시 맡길 때",
+                "기본금리": "우대 조건을 빼고 적용하는 금리", "이자지급": "이자를 받는 때", "상품특징": "어떤 상품인가요?"}
+    for key, simple in glossary.items():
+        text = text.replace("\n" + key + " · ", "\n" + simple + " · ")
+    return dict(result, answer=(lead + "\n" + text).strip())
+
+
+def handle(request, fetch, lookup, answer, requested_banks):
+    question = request.question.strip()
+    bank = request.bank
+    with sessions.open(request.sessionId, bank) as state:
+        state.turn += 1
+        if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
+            return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
+        social = direct(state, question)
+        if social:
+            return message(social[1], social[0])
+        if has(plain(question), ("세후수령", "세후이자확정", "잔액조회", "계좌이체", "실시간", "가입승인", "지금판매", "현재판매")):
+            return message("공시만으로는 실시간 판매 조건이나 개인별 거래 결과를 확인할 수 없어요. 은행에 직접 확인해 주세요.",
+                           "INSUFFICIENT_EVIDENCE")
+        docs = fetch(bank)
+        if not docs.empty:
+            docs = docs[(docs.institution == bank) & (docs.source == "BNK 예적금 공시 PDF")]
+        if docs.empty:
+            return message("선택한 은행에서 확인할 수 있는 활성 공시가 없어요.", "NO_DOCUMENTS")
+        try:
+            result = respond(state, question, docs, lookup, answer)
+        except Exception as exc:
+            logging.exception("Local consultation failed (%s)", type(exc).__name__)
+            state.reset()
+            return message("지금은 공시 내용을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", "LLM_FALLBACK")
+        if any(b != bank for b in requested_banks(result["answer"])):
+            state.reset()
+            return conversation.insufficient()
+        return result

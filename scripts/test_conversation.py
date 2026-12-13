@@ -21,7 +21,8 @@ TARGET = "가입대상 제한없음"
 
 class DialogTest(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict("os.environ", RAG_RETRIEVAL_MODE="tfidf", RAG_GENERATION_MODE="local"))
+        self.enterContext(patch.dict("os.environ", RAG_RETRIEVAL_MODE="tfidf", RAG_GENERATION_MODE="local",
+                                     RAG_DIALOG_VERSION="07"))
         self.enterContext(patch.object(app, "fetch_documents", return_value=pd.DataFrame([
             page(BANK, "정기예금", "상품특징 " + FEATURE + "\n" + TARGET, 1),
             page(BANK, "정기적금", "매월 납입하는 적금", 2),
