@@ -722,7 +722,7 @@ main {
     height: 76px;
     flex: 0 0 auto;
     display: grid;
-    grid-template-columns: 38px 1fr 42px;
+    grid-template-columns: auto minmax(0, 1fr) 42px;
     gap: 6px;
     align-items: center;
     padding: 10px 16px 16px;
@@ -731,12 +731,14 @@ main {
     z-index: 2;
 }
 
-.chat-plus {
+.chat-new {
+    min-height: 44px;
     border: 0;
+    padding: 0 6px;
     background: transparent;
-    color: #777;
-    font-size: 34px;
-    line-height: 1;
+    color: #374056;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .chat-form input {
@@ -844,7 +846,6 @@ main {
     .chat-form {
         height: auto;
         min-height: 74px;
-        grid-template-columns: 38px minmax(0, 1fr) 42px;
         padding: 9px 18px calc(10px + env(safe-area-inset-bottom));
         background: rgba(248, 248, 248, 0.98);
         box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.04);
@@ -856,10 +857,6 @@ main {
         font-size: 16px;
     }
 
-    .chat-plus,
-    .chat-send {
-        flex: 0 0 auto;
-    }
 }
 
 @media (max-width: 380px) {
@@ -877,12 +874,13 @@ main {
     }
 
     .chat-form {
-        grid-template-columns: 32px minmax(0, 1fr) 36px;
+        grid-template-columns: auto minmax(0, 1fr) 36px;
         padding-inline: 12px;
     }
 
-    .chat-plus {
-        font-size: 30px;
+    .chat-new {
+        font-size: 13px;
+        padding-inline: 2px;
     }
 
     .chat-send {

@@ -2,6 +2,7 @@ const picker = document.querySelector("#bank-picker");
 const bankTitle = document.querySelector("#bank-title");
 const panel = document.querySelector("#chatbot-panel");
 const closeButton = document.querySelector("#chatbot-close");
+const newButton = document.querySelector("#chat-new");
 const chatDate = document.querySelector("#chat-date");
 const messages = document.querySelector("#chat-messages");
 const form = document.querySelector("#chat-form");
@@ -9,6 +10,7 @@ const input = document.querySelector("#chat-input");
 const mobileMedia = window.matchMedia("(max-width: 640px)");
 let pending = false;
 let chatSessionId = null;
+let sessionController = null;
 let selectedBank = null;
 let chatHistory = [];
 
@@ -199,7 +201,7 @@ function renderCitations(citations) {
 
     const cards = citations.map((citation) => {
         const downloadUrl = citation.documentId
-            ? `/api/documents/${encodeURIComponent(citation.documentId)}/download`
+            ? `/api/documents/${encodeURIComponent(citation.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
             : "";
         const link = downloadUrl
             ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
@@ -248,7 +250,7 @@ function renderEvidencePanel(evidence) {
             ? Number(item.score).toFixed(3)
             : "-";
         const downloadUrl = item.documentId
-            ? `/api/documents/${encodeURIComponent(item.documentId)}/download`
+            ? `/api/documents/${encodeURIComponent(item.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
             : "";
         const link = downloadUrl
             ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
@@ -325,21 +327,52 @@ function showRepresentativeQuestions() {
     });
 }
 
-async function submitFeedback(historyId, rating, statusElement) {
+async function submitFeedback(historyId, rating) {
     await requestJson(`/api/histories/${historyId}/feedback`, {
         method: "POST",
+        signal: sessionController.signal,
         body: JSON.stringify({rating})
     });
-    statusElement.textContent = "저장됨";
 }
 
-function welcome() {
-    messages.innerHTML = "";
-    appendBot(`
+function newSessionId() {
+    if (window.crypto.randomUUID) return window.crypto.randomUUID();
+    // randomUUID requires a secure context. LAN previews can still use getRandomValues.
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    return Array.from(bytes, (byte, i) =>
+        ([4, 6, 8, 10].includes(i) ? "-" : "") + byte.toString(16).padStart(2, "0")
+    ).join("");
+}
+
+function changeSession(bank, resetAnswer) {
+    sessionController?.abort();
+    sessionController = bank ? new AbortController() : null;
+    chatSessionId = bank ? newSessionId() : null;
+    selectedBank = bank;
+    chatHistory = [];
+    pending = false;
+    form.querySelector(".chat-send").disabled = false;
+    input.value = "";
+    messages.replaceChildren();
+    picker.hidden = Boolean(bank);
+    panel.hidden = !bank;
+    setChatOpen(Boolean(bank));
+    if (bank) {
+        bankTitle.textContent = bank;
+        chatDate.textContent = todayText();
+        welcome(resetAnswer);
+        if (!isMobileChat()) focusChatInput();
+    }
+}
+
+function welcome(resetAnswer) {
+    appendBot(resetAnswer ? renderAnswer(resetAnswer) : `
         <div class="welcome-card">
             <p><strong>안녕하세요.</strong></p>
-            <p><strong>${selectedBank}</strong> 예적금 공시에서만 답변을 찾아드려요.</p>
-            <p>상품명과 궁금한 조건을 입력해 주세요.</p>
+            <p><strong>${escapeHtml(selectedBank)}</strong> 예적금 공시를 바탕으로 답해 드려요.</p>
+            <p>궁금한 상품이나 저축 계획을 편하게 말씀해 주세요.</p>
         </div>
     `);
 
@@ -369,22 +402,25 @@ async function ask(question) {
     const sessionId = chatSessionId;
     appendUser(question);
     const loading = appendBot(`<span class="loading">답변을 찾고 있습니다...</span>`);
-    const requestHistory = chatHistory.slice(-10);
-    rememberChatTurn("user", question);
 
     try {
         const result = await requestJson("/api/ask", {
+            signal: sessionController.signal,
             method: "POST",
             body: JSON.stringify({
                 question,
                 bank: selectedBank,
                 sessionId,
-                history: requestHistory
+                history: chatHistory.slice(-10)
             })
         });
         if (sessionId !== chatSessionId) return;
         if (result.citations?.some(citation => citation.institution !== selectedBank)) {
             loading.querySelector(".bot-bubble").textContent = "선택한 은행의 근거를 확인할 수 없어 답변을 표시하지 않았습니다.";
+            return;
+        }
+        if (result.status === "RESET") {
+            changeSession(selectedBank, result.answer);
             return;
         }
         loading.querySelector(".bot-bubble").innerHTML = `
@@ -393,11 +429,14 @@ async function ask(question) {
             ${renderEvidenceAction(result.historyId, result.citations)}
             ${renderFeedbackActions(result.historyId)}
         `;
-        rememberChatTurn("assistant", result.answer);
+        if (result.status !== "FALLBACK") {
+            rememberChatTurn("user", question);
+            rememberChatTurn("assistant", result.answer);
+        }
         loading.querySelectorAll(".evidence-actions").forEach((actions) => {
             actions.querySelector(".evidence-toggle").addEventListener("click", async () => {
                 await toggleEvidence(actions);
-                scrollMessagesToBottom();
+                if (sessionId === chatSessionId) scrollMessagesToBottom();
             });
         });
         loading.querySelectorAll(".feedback-actions button").forEach((button) => {
@@ -408,8 +447,10 @@ async function ask(question) {
                     item.disabled = true;
                 });
                 try {
-                    await submitFeedback(actions.dataset.historyId, button.dataset.rating, status);
+                    await submitFeedback(actions.dataset.historyId, button.dataset.rating);
+                    if (sessionId === chatSessionId) status.textContent = "저장됨";
                 } catch (error) {
+                    if (sessionId !== chatSessionId) return;
                     status.textContent = "실패";
                     actions.querySelectorAll("button").forEach((item) => {
                         item.disabled = false;
@@ -448,32 +489,16 @@ if (window.visualViewport) {
 picker.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-bank]");
     if (!button) return;
-    selectedBank = button.dataset.bank;
-    chatSessionId = window.crypto?.randomUUID?.() ?? `session-${Date.now()}-${Math.random()}`;
-    bankTitle.textContent = selectedBank;
-    picker.hidden = true;
-    panel.hidden = false;
-    setChatOpen(true);
-    chatDate.textContent = todayText();
-    welcome();
-    if (!isMobileChat()) {
-        focusChatInput();
-    }
+    changeSession(button.dataset.bank);
 });
+
+newButton.addEventListener("click", () => changeSession(selectedBank));
 
 closeButton.addEventListener("click", () => {
     input.blur();
-    panel.hidden = true;
-    picker.hidden = false;
-    picker.querySelector(`[data-bank="${selectedBank}"]`).focus();
-    selectedBank = null;
-    chatSessionId = null;
-    chatHistory = [];
-    pending = false;
-    form.querySelector(".chat-send").disabled = false;
-    input.value = "";
-    messages.replaceChildren();
-    setChatOpen(false);
+    const previous = picker.querySelector(`[data-bank="${selectedBank}"]`);
+    changeSession(null);
+    previous.focus();
 });
 
 input.addEventListener("focus", () => {

@@ -60,6 +60,12 @@ class RagEvidenceApiControllerTest {
                 "OK"
         ));
 
+        mockMvc.perform(get("/api/histories/{historyId}/evidence", history.getId()).param("bank", "BNK경남은행"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/histories/{historyId}/evidence", history.getId()).param("bank", "BNK부산은행"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evidences[0].institution").value("BNK부산은행"));
+
         mockMvc.perform(get("/api/histories/{historyId}/evidence", history.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.historyId").value(history.getId()))

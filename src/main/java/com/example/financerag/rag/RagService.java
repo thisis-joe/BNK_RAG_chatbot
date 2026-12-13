@@ -55,10 +55,13 @@ public class RagService {
     }
 
     @Transactional(readOnly = true)
-    public RagEvidenceResponse evidence(Long historyId) {
+    public RagEvidenceResponse evidence(Long historyId, String bank) {
         QueryHistory history = historyRepository.findById(historyId)
                 .orElseThrow(() -> new ResourceNotFoundException("질문 이력을 찾을 수 없습니다. historyId=" + historyId));
         List<RagAnswerResponse.Citation> citations = parseCitations(history.getCitationsJson());
+        if (bank != null && (citations.isEmpty() || citations.stream().anyMatch(c -> c == null || !bank.equals(c.institution())))) {
+            throw new ResourceNotFoundException("선택한 은행의 답변 근거를 찾을 수 없습니다.");
+        }
         List<RagEvidenceResponse.Evidence> evidences = IntStream.range(0, citations.size())
                 .mapToObj(index -> toEvidence(index + 1, citations.get(index)))
                 .toList();
@@ -119,7 +122,7 @@ public class RagService {
             }
             return "저장된 검색 근거 문서가 없습니다.";
         }
-        return "답변 생성에 사용한 검색 근거 문서 " + evidenceCount + "개입니다. 점수와 발췌문은 검색 순위를 이해하기 위한 디버그 정보입니다.";
+        return "답변 생성에 사용한 검색 근거 문서 " + evidenceCount + "개입니다.";
     }
 
     private void logAnswerEvidence(QueryHistory history, List<RagAnswerResponse.Citation> citations) {
