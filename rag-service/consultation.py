@@ -9,6 +9,7 @@ from pydantic import BaseModel
 import condition_rows
 import conversation
 import discovery
+import tab_state
 import grounded
 import fine_passages
 from product_scope import resolve
@@ -364,56 +365,67 @@ def explain(result, labels):
 
 
 def handle(request, fetch, lookup, answer, requested_banks):
-    question = request.question.strip()
-    bank = request.bank
-    with sessions.open(request.sessionId, bank) as state:
-        state.turn += 1
-        if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
-            return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
-        text = plain(question)
-        navigation = discovery.navigation(state, question)
-        if navigation and navigation[0] == "SELECT":
-            question = navigation[1] + " 가입금액과 가입기간"
-            text, navigation = plain(question), None
-        if navigation and navigation[0] != "BROWSE":
-            return message(navigation[1], navigation[0])
-        menu = navigation[1] if navigation else None
-        social = None if menu else direct(state, question)
-        if social:
-            return message(social[1], social[0])
-        help_reply = None if menu else guidance(text, bool(state.last or state.get("pending")))
-        if help_reply and help_reply[0] == "NAVIGATE":
-            action = discovery.unclear(state, question)
-            if action == "browse":
-                menu, help_reply = "both", None
-            else:
-                return message(discovery.guide(state, action if action != "other" else "examples"), "DIRECT")
-        if help_reply and boundaries(text):
-            return limit_answer(boundaries(text), bank)
-        if help_reply:
-            if help_reply[0] == "RESET":
-                state.reset()
-                return message(f"이전 상담 내용을 지웠어요. {bank}에서 새 상담을 시작할게요.", "RESET")
-            return message(help_reply[1], help_reply[0])
-        docs = fetch(bank)
-        if not docs.empty:
-            docs = docs[(docs.institution == bank) & (docs.source == "BNK 예적금 공시 PDF")]
-        if docs.empty:
-            return message("선택한 은행에서 확인할 수 있는 활성 공시가 없어요.", "NO_DOCUMENTS")
-        try:
-            if menu:
-                seen = state.get("seen", []) if menu == "more" else []
-                state.set("intent", "목록", "user")
-                result = discovery.menu(bank, docs, menu, seen)
-                state.set("seen", seen + result["products"], "catalog")
-                result = save(state, result, result["products"], ["상품특징"], docs, "catalog")
-            else:
-                result = respond(state, question, docs, lookup, answer)
-        except Exception as exc:
-            logging.exception("Local consultation failed (%s)", type(exc).__name__)
+    token = getattr(request, "tabState", None)
+    if token is None:
+        with sessions.open(request.sessionId, request.bank) as state:
+            return turn(state, request.question.strip(), fetch, lookup, answer, requested_banks)
+    try:
+        state = tab_state.restore(token, request.sessionId, request.bank)
+    except ValueError:
+        return dict(message("이전 상담을 이어갈 수 없어 새 상담을 시작했어요. 다시 질문해 주세요.", "RESET"), tabState="")
+    response = turn(state, request.question.strip(), fetch, lookup, answer, requested_banks)
+    return dict(response, tabState=tab_state.seal(state, request.sessionId))
+
+
+def turn(state, question, fetch, lookup, answer, requested_banks):
+    bank = state.bank
+    state.turn += 1
+    if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
+        return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
+    text = plain(question)
+    navigation = discovery.navigation(state, question)
+    if navigation and navigation[0] == "SELECT":
+        question = navigation[1] + " 가입금액과 가입기간"
+        text, navigation = plain(question), None
+    if navigation and navigation[0] != "BROWSE":
+        return message(navigation[1], navigation[0])
+    menu = navigation[1] if navigation else None
+    social = None if menu else direct(state, question)
+    if social:
+        return message(social[1], social[0])
+    help_reply = None if menu else guidance(text, bool(state.last or state.get("pending")))
+    if help_reply and help_reply[0] == "NAVIGATE":
+        action = discovery.unclear(state, question)
+        if action == "browse":
+            menu, help_reply = "both", None
+        else:
+            return message(discovery.guide(state, action if action != "other" else "examples"), "DIRECT")
+    if help_reply and boundaries(text):
+        return limit_answer(boundaries(text), bank)
+    if help_reply:
+        if help_reply[0] == "RESET":
             state.reset()
-            return message("지금은 공시 내용을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", "LLM_FALLBACK")
-        if any(b != bank for b in requested_banks(result["answer"])):
-            state.reset()
-            return conversation.insufficient()
-        return result
+            return message(f"이전 상담 내용을 지웠어요. {bank}에서 새 상담을 시작할게요.", "RESET")
+        return message(help_reply[1], help_reply[0])
+    docs = fetch(bank)
+    if not docs.empty:
+        docs = docs[(docs.institution == bank) & (docs.source == "BNK 예적금 공시 PDF")]
+    if docs.empty:
+        return message("선택한 은행에서 확인할 수 있는 활성 공시가 없어요.", "NO_DOCUMENTS")
+    try:
+        if menu:
+            seen = state.get("seen", []) if menu == "more" else []
+            state.set("intent", "목록", "user")
+            result = discovery.menu(bank, docs, menu, seen)
+            state.set("seen", seen + result["products"], "catalog")
+            result = save(state, result, result["products"], ["상품특징"], docs, "catalog")
+        else:
+            result = respond(state, question, docs, lookup, answer)
+    except Exception as exc:
+        logging.exception("Local consultation failed (%s)", type(exc).__name__)
+        state.reset()
+        return message("지금은 공시 내용을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", "LLM_FALLBACK")
+    if any(b != bank for b in requested_banks(result["answer"])):
+        state.reset()
+        return conversation.insufficient()
+    return result

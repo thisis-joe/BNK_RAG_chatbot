@@ -48,6 +48,7 @@ class AskRequest(BaseModel):
     bank: Bank
     question: str = Field(min_length=1, max_length=1200)
     sessionId: Optional[str] = Field(default=None, max_length=128)
+    tabState: Optional[str] = Field(default=None, max_length=524288)
     history: List[ChatMessage] = Field(default_factory=list)
 
 
@@ -65,6 +66,7 @@ class Citation(BaseModel):
 
 
 class AskResponse(BaseModel):
+    tabState: Optional[str] = None
     question: str
     answer: str
     citations: List[Citation]
