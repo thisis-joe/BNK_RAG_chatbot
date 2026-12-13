@@ -135,3 +135,13 @@ class ConsultationTests(TestCase):
             classifier.assert_not_called()
             other = self.ask("정기적금 관련 상세 유의사항은요?")
             self.assertFalse(other.citations)
+
+    def test_rate_requires_a_single_term_then_reuses_the_confirmed_product(self):
+        with patch.object(app.clauses, "answer", return_value=None) as lookup:
+            response = self.ask("정기예금 4년 중 처음 3년의 기본금리는요?")
+            self.assertEqual(response.status, "CLARIFY")
+            self.assertFalse(response.citations)
+            lookup.assert_not_called()
+            self.ask("1년 반")
+            self.assertEqual(lookup.call_args.args[2:4], (["정기예금"], ["기본금리"]))
+            self.assertEqual(lookup.call_args.args[4]["months"], 18)

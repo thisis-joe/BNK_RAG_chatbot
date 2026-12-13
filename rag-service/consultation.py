@@ -208,6 +208,15 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = contextual_topics(text, quantities, topics(text), state, compare)
+    if state.get("ambiguous_term") and (has(text, ("금리", "이자", "이율", "연몇", "세전"))
+                                         or "기본금리" in labels or explore):
+        clarification = save(state, message("기간이 여러 개여서 한 가지로 정하기 어려워요. 먼저 확인할 가입 기간을 하나만 알려주세요."),
+                    names, labels, docs, origin)
+        state.set("pending", "single_term", "server")
+        return clarification
+    if (state.get("pending") == "single_term" and origin == "context"
+            and state.get("months") and labels == ["가입기간"] and state.get("topics")):
+        labels = state.get("topics")
     if origin == "ordinal" and not labels:
         labels = state.get("topics", [])
     if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":

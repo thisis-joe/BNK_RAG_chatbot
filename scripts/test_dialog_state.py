@@ -65,3 +65,16 @@ class SessionTest(unittest.TestCase):
         state = Consultation("K", turn=1)
         update_conditions(state, "매달 12만 3천원, 일 년 반")
         self.assertEqual(state.conditions(), dict(monthly=123000, kind="적금", months=18))
+
+    def test_different_terms_do_not_silently_select_a_rate(self):
+        s = Consultation("K", turn=1)
+        update_conditions(s, "3년 6개월")
+        self.assertEqual(s.get("months"), 42)
+        update_conditions(s, "5년 중 처음 2년 금리")
+        self.assertIsNone(s.get("months"))
+        self.assertTrue(s.get("ambiguous_term"))
+        update_conditions(s, "2년 대신 6개월")
+        self.assertEqual(s.get("months"), 6)
+        self.assertFalse(s.get("ambiguous_term"))
+        update_conditions(s, "1년 즉 12개월")
+        self.assertEqual(s.get("months"), 12)

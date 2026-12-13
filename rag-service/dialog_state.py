@@ -132,14 +132,17 @@ def update_conditions(state, question):
     age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
     if age:
         state.set("age", age[-1].strip().replace("살", "세"))
-    durations = list(re.finditer(r"(?<![\d.])(\d{1,3})\s*(년(?!생|도)|개월|달)", text))
-    if durations:
-        number, unit = durations[-1].groups()
-        months = int(number) * (12 if unit.startswith("년") else 1)
-        if (len(durations) > 1 and durations[-2][2] == "년" and unit != "년"
-                and not text[durations[-2].end():durations[-1].start()].strip()):
-            months += int(durations[-2][1]) * 12
-        state.set("months", months)
+    terms = []
+    last_end = 0
+    for match in re.finditer(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))", text):
+        if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
+            terms.clear()
+        last_end = match.end()
+        terms.append(int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0))
+    if terms:
+        ambiguous = len(set(terms)) > 1
+        state.set("months", None if ambiguous else terms[0])
+        state.set("ambiguous_term", True if ambiguous else None)
     kind = None
     if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):
         kind = "적금"
