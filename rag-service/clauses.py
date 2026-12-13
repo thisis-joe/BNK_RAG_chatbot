@@ -47,6 +47,7 @@ def _candidates(catalog, slots, topics):
         if amount is not None and not amount_fits(rows["가입금액"].value, amount, term):
             continue
         choices.append(name)
+
     def rank(name):
         rows = catalog[name]
         verified = sum(_render(t, rows, slots)[2] for t in topics)
@@ -70,7 +71,7 @@ def _early(value):
         text = text.split("※ 위 그림은")[0].replace("(중도해지 이율 계산 예시)", "").strip()
         text = text.replace(" / 긴급 자금수요 등으로 중도해지할 경우 정기예금 중도해지이자율에 비해 회전식 정기예금이 유리할 수 있음", "")
         factors = re.findall(r"기본이율 x (\d+%) x 경과일수/계약일수", text)
-        if len(factors) == 4:
+        if len(factors) == 4 and "예치기간 이 율" in text:
             text = re.sub(r"기본이율 x (\d+%) x 경과일수/계약일수", r"\1", text)
             text = text.replace("예치기간 이 율", "기본이율 × 적용률 × 경과일수/계약일수. 예치기간별 적용률")
     text = text.replace("※ 적용율 가입기간 적용율", "가입기간별 적용률").replace("중도 해지이율", "중도해지이율")
@@ -84,11 +85,12 @@ def _render(topic, rows, slots):
     term = slots.get("months")
     evidence = [row]
     text = _clean(row.value)
-    if topic in {"가입기간", "상품특징", "기본금리"} and feature_minimum(rows):
-        if topic != "기본금리" or term is None or term < feature_minimum(rows):
+    minimum = feature_minimum(rows)
+    if topic in {"가입기간", "상품특징", "기본금리"} and minimum:
+        if topic != "기본금리" or term is None or term < minimum:
             period, feature = rows["가입기간"], rows["상품특징"]
             message = (f"설명서의 가입기간 표에는 {_clean(period.value)}, 상품특징에는 "
-                       f"{feature_minimum(rows)}개월 이상으로 적혀 있어 최소 기간은 은행 확인이 필요해요.")
+                       f"{minimum}개월 이상으로 적혀 있어 최소 기간은 은행 확인이 필요해요.")
             if topic == "상품특징":
                 message = _clean(feature.value) + ". " + message
             if topic == "기본금리":
@@ -114,10 +116,15 @@ def _render(topic, rows, slots):
         text = _early(row.value)
     elif topic in {"재예치", "일부 인출"}:
         text = text.removeprefix("X ").removeprefix("O ")
+        if (text.startswith("불가 ") and "가능" in text or text.startswith("가능 ") and "불가" in text):
+            if not any(marker in text for marker in ("단,", "다만", "제외", "경우", "한해", "시에는")):
+                return None, [], False
         if text.startswith("불가 이 ") and "불가합니다" in text:
             text = text[3:]
         if not any(word in text for word in ("불가", "가능", "없습니다", "있습니다")):
             text = None
+    elif topic == "수수료" and row.label == "수수료우대":
+        text = "우대 조건 · " + text
     elif topic == "가입방법" and row.label == "거래방법":
         text = text.removeprefix("신규 : ") if text.startswith("신규") else None
     elif topic == "가입대상" and text == "제한없음":
@@ -127,6 +134,8 @@ def _render(topic, rows, slots):
         if feature and "매월" in feature.value and "적립" in feature.value:
             text = "매월 " + text
             evidence.append(feature)
+    if text and text.count("(") > text.count(")"):
+        return None, [], False
     if not text or len(text) > 330 or text.endswith(("단,", "다만,", "※", "~", "및", "(", "주1)")):
         return None, [], False
     return text, evidence, True
