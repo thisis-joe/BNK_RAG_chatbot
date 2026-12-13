@@ -159,6 +159,16 @@ def respond(state, question, docs, lookup, answer):
     partner = state.get("pending") == "compare_partner"
     comparing = has(text, ("비교", "차이", "그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑"))
     added = False
+    example = None
+    if partner and not names and state.get("active") and ("적금" in text) != ("예금" in text):
+        family = "적금" if "적금" in text else "예금"
+        if re.fullmatch(rf"(?:아|그럼|그냥)?{family}(?:이랑|하고|과|랑|으로|이요|요)?(?:비교.*)?", text):
+            example = "정기" + family
+            if example == state.get("active") or example not in set(docs.product_name):
+                return message("비교하려는 다른 상품의 정확한 이름을 알려 주세요.")
+            names = [example]
+        else:
+            return message("다른 상품의 정확한 이름을 확인하기 어려워요. 상품명 전체를 알려 주세요.")
     if len(names) == 1 and (comparing or partner) and not has(text, ("말고", "대신", "비교하지")):
         active = state.get("active")
         if active and active != names[0] and plain(question).count(plain(names[0])) < 2:
@@ -277,8 +287,14 @@ def respond(state, question, docs, lookup, answer):
     if origin == "ordinal" and state.get("intent") == "목록" and not labels:
         labels = ["가입금액", "가입기간"]
     if origin == "ordinal" and not labels:
-        labels = state.get("topics", [])
-    if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
+        labels = ["가입대상"] if has(text, ("가입할래", "가입하고", "들고싶")) else state.get("topics", [])
+    holiday_interest = (origin == "context" and "휴일 만기" in state.get("topics", [])
+                        and has(text, ("그날", "그때", "당일", "휴일", "전날")) and "이자" in text)
+    holiday_date = origin == "context" and state.get("pending") == "holiday_date" and has(
+        text, ("전영업일", "전날", "앞당", "전이요", "전자", "지나", "지난", "다음", "후자", "뒤에", "후에"))
+    if holiday_date or holiday_interest:
+        labels = ["휴일 만기"]
+    if len(names) == 1 and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
         result = lookup({"bank": state.bank}, docs[docs.product_name == names[0]], question,
                         [dict(role="user", content=names[0])])
         if result:
@@ -287,7 +303,8 @@ def respond(state, question, docs, lookup, answer):
             return save(state, result, names, direct_labels, docs, origin)
     age_now = state.facts.get("age")
     age_now = age_now and age_now.turn == state.turn
-    alone = has(text, ("혼자", "단독", "대리", "보호자", "법정대리", "부모", "동의", "미성년"))
+    alone = has(text, ("혼자", "단독", "대리", "보호자", "법정대리", "부모", "동의", "미성년",
+                       "아이이름", "아이명의", "자녀이름", "자녀명의", "아들이름", "딸이름"))
     enrollment = has(text, ("가입하고", "들고싶", "가입하려", "가입할래", "가입희망", "가입할거"))
     if state.get("pending") and text in ("네", "예", "응", "맞아", "맞아요", "그래", "그렇습니다"):
         if "단독" in state.get("pending"):
@@ -337,6 +354,17 @@ def respond(state, question, docs, lookup, answer):
             result["answer"] = f"{names[0]}은 목돈을 정해진 기간 동안 은행에 맡겨 두는 상품이에요."
     if len(names) == 1 and "가입대상" in labels:
         result = enrollment_reply(state, result, enrollment, alone, age_now)
+    if holiday_date:
+        result = dict(result, status="INSUFFICIENT_EVIDENCE",
+                      answer="실제 이자에 어느 날짜까지 포함되는지는 은행에 확인해 주세요. 공시에서 확인한 휴일 만기 조건이에요.\n" + result["answer"])
+    elif holiday_interest:
+        result = dict(result, status="CLARIFY",
+                      answer="휴일 전 영업일에 찾는 경우인가요, 휴일이 지난 뒤인가요?\n" + result["answer"])
+        saved = save(state, result, names, labels, docs, origin)
+        state.set("pending", "holiday_date", "server")
+        return saved
+    if example and result["citations"]:
+        result = dict(result, answer=f"비교 예시로 {example}을 골랐어요. 다른 상품이면 이름을 알려 주세요.\n" + result["answer"])
     if skipped_deposit:
         result = dict(result, status="INSUFFICIENT_EVIDENCE",
                       answer="납입을 한 달 건너뛰어도 되는지는 금액 조건만으로 확인하기 어려워요.\n" + result["answer"])
