@@ -13,7 +13,13 @@
     "exact_evidence_turns": 67,
     "missing_numbers": 50,
     "social_search": 0,
-    "error": 0
+    "error": 0,
+    "bank_top5": 133,
+    "ranked_not_cited": 4,
+    "cited_outside_top5": 3,
+    "unranked": 78,
+    "direct_refs": 0,
+    "restricted_refs": 5
   },
   "banks": {
     "BNK부산은행": {
@@ -28,7 +34,13 @@
       "exact_evidence_turns": 37,
       "missing_numbers": 34,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 64,
+      "ranked_not_cited": 3,
+      "cited_outside_top5": 3,
+      "unranked": 42,
+      "direct_refs": 0,
+      "restricted_refs": 4
     },
     "BNK경남은행": {
       "turns": 119,
@@ -42,7 +54,13 @@
       "exact_evidence_turns": 30,
       "missing_numbers": 16,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 69,
+      "ranked_not_cited": 1,
+      "cited_outside_top5": 0,
+      "unranked": 36,
+      "direct_refs": 0,
+      "restricted_refs": 1
     }
   },
   "groups": {
@@ -58,7 +76,13 @@
       "exact_evidence_turns": 0,
       "missing_numbers": 0,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 0,
+      "ranked_not_cited": 0,
+      "cited_outside_top5": 0,
+      "unranked": 0,
+      "direct_refs": 0,
+      "restricted_refs": 0
     },
     "revise": {
       "turns": 69,
@@ -72,7 +96,13 @@
       "exact_evidence_turns": 21,
       "missing_numbers": 17,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 52,
+      "ranked_not_cited": 2,
+      "cited_outside_top5": 0,
+      "unranked": 28,
+      "direct_refs": 0,
+      "restricted_refs": 1
     },
     "terms": {
       "turns": 24,
@@ -86,7 +116,13 @@
       "exact_evidence_turns": 5,
       "missing_numbers": 5,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 9,
+      "ranked_not_cited": 0,
+      "cited_outside_top5": 0,
+      "unranked": 13,
+      "direct_refs": 0,
+      "restricted_refs": 0
     },
     "compare": {
       "turns": 67,
@@ -100,7 +136,13 @@
       "exact_evidence_turns": 22,
       "missing_numbers": 18,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 39,
+      "ranked_not_cited": 1,
+      "cited_outside_top5": 1,
+      "unranked": 28,
+      "direct_refs": 0,
+      "restricted_refs": 1
     },
     "limits": {
       "turns": 20,
@@ -114,7 +156,13 @@
       "exact_evidence_turns": 7,
       "missing_numbers": 5,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 17,
+      "ranked_not_cited": 0,
+      "cited_outside_top5": 0,
+      "unranked": 1,
+      "direct_refs": 0,
+      "restricted_refs": 0
     },
     "isolation": {
       "turns": 36,
@@ -128,7 +176,25 @@
       "exact_evidence_turns": 12,
       "missing_numbers": 5,
       "social_search": 0,
-      "error": 0
+      "error": 0,
+      "bank_top5": 16,
+      "ranked_not_cited": 1,
+      "cited_outside_top5": 2,
+      "unranked": 8,
+      "direct_refs": 0,
+      "restricted_refs": 3
     }
+  },
+  "direct_rows": true,
+  "pdf": {
+    "citations": 257,
+    "banks": {
+      "BNK부산은행": 129,
+      "BNK경남은행": 128
+    },
+    "download_checks": 0,
+    "pdfs": 49,
+    "pages": 85,
+    "errors": []
   }
 }
