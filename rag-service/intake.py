@@ -1,7 +1,7 @@
 """Obtain just the missing part of a savings plan, and explain the current selection."""
 import re
 
-from dialog_state import normalized_units, plain, update_conditions
+from dialog_state import AMOUNT_ROLES, normalized_units, plain, update_conditions
 
 
 def summary(state):
@@ -10,6 +10,9 @@ def summary(state):
         parts.append(state.get("purpose"))
     if state.get("age"):
         parts.append(state.get("age"))
+    for label in dict.fromkeys(AMOUNT_ROLES.values()):
+        if state.get(label) is not None:
+            parts.append(f"{label} {state.get(label):,}원")
     if state.get("savings_goal") and state.get("kind") != "예금":
         parts.append(f"목표 {state.get('savings_goal'):,}원")
     if state.get("monthly") and state.get("kind") != "예금":
