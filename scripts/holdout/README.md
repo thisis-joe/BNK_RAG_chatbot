@@ -19,7 +19,7 @@ cd scripts/holdout
 - `evidence.json`의 각 참조는 한 세부 질문의 공시 ID, 상품, 제목, PDF SHA-256, 1부터 세는 쪽과 공백을 제거한 정확한 핵심 구절이다. `snapshot.json`은 전체 활성 공시의 ID별 은행과 버전 지문이다. 스냅샷이 달라지면 실행 전에 중단한다.
 - 생성 필수 상담 40개의 `generation_turn`은 1부터 센다. 해당 턴에서 실제 답변 생성이 필요하며 전 턴이 통과해야 한다. 화면 표본은 미리 지정한 `screen` 20개다.
 
-## 최종 검증이 승인된 후 한 번만 실행
+## 제품 버전 고정 후 최종 검증 한 번 실행
 
 먼저 제품 자동 테스트, 개발 검증, 추적 데이터 수집 준비와 서버 예열을 마친다. 실행기는 Spring에 POST하므로 해당 서비스의 이력 저장이 발생할 수 있다. 검증이 허용된 환경에서만 실행한다. 실행기는 DB 기록이나 대화 이력 API를 읽지 않는다.
 
@@ -35,7 +35,7 @@ OUT=private/final
 포트는 예시다. 장애용은 Python 장애가 준비된 별도 Spring 주소로 지정한다. 생략하면 해당 턴은 미실행 실패로 남고 종료 코드는 2다. 정상 URL로 대체하지 않는다. 로컬 HTTP만 허용하며 리디렉션과 환경 프록시를 사용하지 않는다. 직렬로 한 번씩 요청하며 자동 재시도가 없다. `--timeout`은 소켓 대기 초 단위로 기본 120이다. 기존 결과 디렉터리를 덮어쓰지 않는다.
 
 - 요청 JSON은 `question, bank, sessionId, history` 네 필드다. 상담마다 UUID를 생성하고 이전 user/assistant 쌍을 실제 응답 그대로 전송한다. switch와 new에서 UUID와 history를 바꾼다. reset은 같은 UUID와 실제 이력을 유지해 말로 지운 조건의 재사용을 점검한다. 응답이 끊기면 새 세션 전까지 후속 발화를 꾸며 보내지 않는다.
-- `run.json`에는 버전, 시작 시각과 실행 설정을 남긴다. `results.jsonl`은 `id, turn, bank, action, sessionId, historyLength, started, ms, response, downloads, error` 중 해당하는 필드를 보존한다. 입력 순서는 id와 turn으로 조인한다. ms는 Spring 요청부터 응답 본문 수신까지이며 인용 PDF 다운로드는 별도로 수행한다. GET 경로는 같은 서버의 `/api/documents/{documentId}/download`다.
+- `run.json`에는 버전, 시작 시각과 실행 설정을 남긴다. `results.jsonl`은 `id, turn, bank, action, sessionId, historyLength, started, ms, response, downloads, error` 중 해당하는 필드를 보존한다. 입력 순서는 id와 turn으로 조인한다. ms는 Spring 요청부터 응답 본문 수신까지이며 인용 PDF 다운로드는 별도로 수행한다. GET 경로는 같은 서버의 `/api/documents/{documentId}/download?bank={선택은행}`다.
 - 결과가 일부만 남았다면 재실행으로 합치지 않는다. 판정기는 누락·중복·다른 세트의 결과를 거절한다. 오류 응답이라도 행이 있으면 실패로 집계한다.
 
 ## 추적과 검수

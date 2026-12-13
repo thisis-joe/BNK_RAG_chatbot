@@ -81,7 +81,7 @@ def verify(raw):
     import fitz
 
     cases, facts, catalogue = load()
-    with pymysql.connect(host="127.0.0.1", port=3306, database="finance_rag",
+    with pymysql.connect(host="127.0.0.1", port=int(os.getenv("DB_PORT", "3306")), database="finance_rag",
                          user=os.getenv("DB_USERNAME", "finance"),
                          password=os.getenv("DB_PASSWORD", "finance"),
                          charset="utf8mb4") as db, db.cursor() as cursor:

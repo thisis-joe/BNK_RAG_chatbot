@@ -7,7 +7,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from corpus import ROOT, digest, load, require, verify
@@ -83,7 +83,7 @@ def replay(case, url, fault_url, fetch):
             for citation in reply.get("citations") or []:
                 doc = citation.get("documentId")
                 if type(doc) is int and doc > 0 and str(doc) not in row["downloads"]:
-                    pdf_url = endpoint.removesuffix("/ask") + f"/documents/{doc}/download"
+                    pdf_url = endpoint.removesuffix("/ask") + f"/documents/{doc}/download?" + urlencode({"bank": t["bank"]})
                     try:
                         row["downloads"][str(doc)] = digest(fetch(pdf_url))
                     except Exception as exc:

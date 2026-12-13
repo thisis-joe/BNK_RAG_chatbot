@@ -26,7 +26,7 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(calls[2][1]["history"][-1], dict(role="assistant", content="response 2"))
         self.assertEqual(len({UUID(r["sessionId"]) for r in rows}), 3)
         self.assertEqual(calls[6][0], "other/ask")
-        self.assertEqual(downloads[-1], "other/documents/7/download")
+        self.assertEqual(downloads[-1], "other/documents/7/download?bank=B")
 
     def test_no_fabricated_followup_or_fault(self):
         def offline(*args):

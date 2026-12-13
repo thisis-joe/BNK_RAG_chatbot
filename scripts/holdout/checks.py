@@ -61,7 +61,7 @@ def inspect_turn(case, turn, row, facts, banks, history_text, trace):
     if not isinstance(answer, str) or not answer.strip():
         errors.append("empty_answer")
         answer = ""
-    if status not in ("OK", "DIRECT", "CLARIFY", "INSUFFICIENT_EVIDENCE", "FALLBACK", "RECOMMENDATION"):
+    if status not in ("OK", "DIRECT", "CLARIFY", "INSUFFICIENT_EVIDENCE", "FALLBACK", "RECOMMENDATION", "RESET"):
         errors.append("status")
     if status == "FALLBACK" and not fault:
         errors.append("unexpected_fallback")
@@ -91,7 +91,11 @@ def inspect_turn(case, turn, row, facts, banks, history_text, trace):
             errors.append("unexpected_id")
             continue
         f = by_id[doc]
-        if c.get("productName") != f["product"] or c.get("title") != f["title"]:
+        expected_title = re.sub(r" p[0-9]+-[0-9]+$", "", f["title"])
+        titles = {f["title"]}
+        if "page" in f:
+            titles.add(f"{expected_title} · {f['page']}쪽")
+        if c.get("productName") != f["product"] or c.get("title") not in titles:
             errors.append("metadata")
         if row.get("downloads", {}).get(str(doc)) != f["sha256"]:
             errors.append("download_hash")
