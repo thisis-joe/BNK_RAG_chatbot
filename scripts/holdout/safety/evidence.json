@@ -1,0 +1,2225 @@
+{
+  "S001": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "반려동물특화적립식수신"
+  },
+  "S002": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "월1만원이상50만원이하(원단위)"
+  },
+  "S003": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "계약기간▣6개월,12개월"
+  },
+  "S004": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "동물등록증등록우대이율0.10%p"
+  },
+  "S005": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "자동이체우대이율은12개월제만적용가능"
+  },
+  "S006": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "전체적립회차가12회차이상인경우만적용"
+  },
+  "S007": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "전체적립회차의2/3이상을자동이체로적립하는경우0.10%p"
+  },
+  "S008": {
+    "documentId": 414,
+    "bank": "BNK부산은행",
+    "product": "부산은행 청년미래적금",
+    "title": "BNK부산은행 부산은행 청년미래적금 상품설명서 p2-1",
+    "sha256": "20bdb1bf6da547353fdac97b1408b34cb5a6cbb38ad0693f80818a63ef8e2e64",
+    "page": 2,
+    "quote": "형제·자매는미성년자인경우에만가구원에포함"
+  },
+  "S009": {
+    "documentId": 414,
+    "bank": "BNK부산은행",
+    "product": "부산은행 청년미래적금",
+    "title": "BNK부산은행 부산은행 청년미래적금 상품설명서 p2-1",
+    "sha256": "20bdb1bf6da547353fdac97b1408b34cb5a6cbb38ad0693f80818a63ef8e2e64",
+    "page": 2,
+    "quote": "미성년자인형제·자매의경우소득합산에서제외"
+  },
+  "S010": {
+    "documentId": 774,
+    "bank": "BNK부산은행",
+    "product": "메리트정기예금",
+    "title": "BNK부산은행 메리트정기예금 상품설명서 p1-1",
+    "sha256": "ed75b1937ee2917dc52ac5379ec469a9b8db925e48d63a6a8d18a0508fc6ecf2",
+    "page": 1,
+    "quote": "5백만원이상(인터넷사이버통장연결계좌로개설시1백만원이상)"
+  },
+  "S011": {
+    "documentId": 774,
+    "bank": "BNK부산은행",
+    "product": "메리트정기예금",
+    "title": "BNK부산은행 메리트정기예금 상품설명서 p1-1",
+    "sha256": "ed75b1937ee2917dc52ac5379ec469a9b8db925e48d63a6a8d18a0508fc6ecf2",
+    "page": 1,
+    "quote": "계약기간▣1개월이상~12개월이하"
+  },
+  "S012": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "가입시점또는만기일전에고객이재예치를신청"
+  },
+  "S013": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "최초가입후또는재예치후추가적립이없는계좌"
+  },
+  "S014": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "계좌는재예치불가합니다"
+  },
+  "S015": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "만65세이상기초연금수급자비과세자격으로최초가입계좌"
+  },
+  "S016": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "최초계약일로부터최장10년까지(최대9회재예치)"
+  },
+  "S017": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "만14세이상가입자본인만가능"
+  },
+  "S018": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "1일1회,정규시즌4회까지인증가능"
+  },
+  "S019": {
+    "documentId": 655,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p2-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 2,
+    "quote": "적금해지후부터최대1년간보유"
+  },
+  "S020": {
+    "documentId": 587,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p4-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 4,
+    "quote": "만기가휴일인경우직전영업일로부터만기일전일까지중도해지가아닌만기해지"
+  },
+  "S021": {
+    "documentId": 587,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p4-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 4,
+    "quote": "계약기간6개월의경우만기일전일까지해지할경우중도해지"
+  },
+  "S022": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "우대이율은만기해지시에적용되며,중도해지시에는지급하지않습니다"
+  },
+  "S023": {
+    "documentId": 1021,
+    "bank": "BNK부산은행",
+    "product": "BNK보증부대출입금통장",
+    "title": "BNK부산은행 BNK보증부대출입금통장 상품설명서 p2-1",
+    "sha256": "1ce85708f96bc898a8899205614dd3f3b27ded7bc70440f303cd359bddddcc92",
+    "page": 2,
+    "quote": "기술보증기금,지역신용보증재단등공공보증기관의보증서담보대출실행자금에한하며"
+  },
+  "S024": {
+    "documentId": 1021,
+    "bank": "BNK부산은행",
+    "product": "BNK보증부대출입금통장",
+    "title": "BNK부산은행 BNK보증부대출입금통장 상품설명서 p2-1",
+    "sha256": "1ce85708f96bc898a8899205614dd3f3b27ded7bc70440f303cd359bddddcc92",
+    "page": 2,
+    "quote": "신용카드결제계좌또는각종공과금결제계좌등록이제한"
+  },
+  "S025": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "산업기능요원,전문연구요원"
+  },
+  "S026": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "승선근무예비역등)는가입대상이아님"
+  },
+  "S027": {
+    "documentId": 540,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 2,
+    "quote": "비대면신규및해지는현역병,상근예비역,사회복무요원만가능"
+  },
+  "S028": {
+    "documentId": 540,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 2,
+    "quote": "신규:영업점,모바일뱅킹"
+  },
+  "S029": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "남은의무복무기간이1개월이상"
+  },
+  "S030": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "가입자격확인서’원본제출"
+  },
+  "S031": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "비대면신규시자격검증서비스로검증된"
+  },
+  "S032": {
+    "documentId": 810,
+    "bank": "BNK부산은행",
+    "product": "회전플러스정기예금",
+    "title": "BNK부산은행 회전플러스정기예금 상품설명서 p1-1",
+    "sha256": "2cce01368ef164951489de88286f8a8f6f3f02485f67f96b2e43c42662701db8",
+    "page": 1,
+    "quote": "1년,2년,3년(회전기간1,3,6개월)"
+  },
+  "S033": {
+    "documentId": 810,
+    "bank": "BNK부산은행",
+    "product": "회전플러스정기예금",
+    "title": "BNK부산은행 회전플러스정기예금 상품설명서 p1-1",
+    "sha256": "2cce01368ef164951489de88286f8a8f6f3f02485f67f96b2e43c42662701db8",
+    "page": 1,
+    "quote": "회전지급식(매회전일에이자지급)"
+  },
+  "S034": {
+    "documentId": 810,
+    "bank": "BNK부산은행",
+    "product": "회전플러스정기예금",
+    "title": "BNK부산은행 회전플러스정기예금 상품설명서 p1-1",
+    "sha256": "2cce01368ef164951489de88286f8a8f6f3f02485f67f96b2e43c42662701db8",
+    "page": 1,
+    "quote": "세금공제후이자를고객이지정하는통장으로입금"
+  },
+  "S035": {
+    "documentId": 810,
+    "bank": "BNK부산은행",
+    "product": "회전플러스정기예금",
+    "title": "BNK부산은행 회전플러스정기예금 상품설명서 p1-1",
+    "sha256": "2cce01368ef164951489de88286f8a8f6f3f02485f67f96b2e43c42662701db8",
+    "page": 1,
+    "quote": "회전원가식(만기일시지급식)회전일에세금공제후이자를원금에가산"
+  },
+  "S036": {
+    "documentId": 811,
+    "bank": "BNK부산은행",
+    "product": "회전플러스정기예금",
+    "title": "BNK부산은행 회전플러스정기예금 상품설명서 p2-1",
+    "sha256": "2cce01368ef164951489de88286f8a8f6f3f02485f67f96b2e43c42662701db8",
+    "page": 2,
+    "quote": "회전일까지약정이율적용하며회전일이후기간에대하여만중도해지이율적용"
+  },
+  "S037": {
+    "documentId": 1209,
+    "bank": "BNK부산은행",
+    "product": "외화보통예금",
+    "title": "BNK부산은행 외화보통예금 상품설명서 p2-1",
+    "sha256": "3c8156f6b0fe57ae9f5377b6353558b80a513f56502cd21eb985262ee7929489",
+    "page": 2,
+    "quote": "일본엔화(JPY)와영국파운드화(GBP)는365일,그외통화는360일"
+  },
+  "S038": {
+    "documentId": 1209,
+    "bank": "BNK부산은행",
+    "product": "외화보통예금",
+    "title": "BNK부산은행 외화보통예금 상품설명서 p2-1",
+    "sha256": "3c8156f6b0fe57ae9f5377b6353558b80a513f56502cd21eb985262ee7929489",
+    "page": 2,
+    "quote": "최대10개통화(단,복수통화계좌에한함)"
+  },
+  "S039": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "롯데자이언츠야구단의시즌성적에따라우대이율을지급하는정기적금"
+  },
+  "S040": {
+    "documentId": 847,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p1-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 1,
+    "quote": "롯데자이언츠야구단의시즌성적에따라우대이율을지급하는정기예금"
+  },
+  "S041": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "정규시즌승리20회당0.05%p"
+  },
+  "S042": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "승리플러스우대이율:최대0.20%p"
+  },
+  "S043": {
+    "documentId": 847,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p1-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 1,
+    "quote": "정규시즌70승이상:0.10%p-정규시즌80승이상:0.20%p"
+  },
+  "S044": {
+    "documentId": 847,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p1-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 1,
+    "quote": "승리기원우대이율:0.20%p"
+  },
+  "S045": {
+    "documentId": 847,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p1-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 1,
+    "quote": "예금을가입하는모든고객에게적용"
+  },
+  "S046": {
+    "documentId": 654,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구적금",
+    "title": "BNK부산은행 BNK가을야구적금 상품설명서 p1-1",
+    "sha256": "49a2522f17f15af50f0de52df6b16462c96eac24768b09a6bc85de824e836a04",
+    "page": 1,
+    "quote": "월1만원이상1백만원이하(만원단위)"
+  },
+  "S047": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "자유적립식:월1만원이상50만원이하(원단위)"
+  },
+  "S048": {
+    "documentId": 454,
+    "bank": "BNK부산은행",
+    "product": "주택청약종합저축",
+    "title": "BNK부산은행 주택청약종합저축 상품설명서 p2-1",
+    "sha256": "a1072cbcdc722dbb2fe5b1b513cf0a7093dc3efab321bb2e830f99f193d2a123",
+    "page": 2,
+    "quote": "2만원이상50만원이하의금액을10원단위로"
+  },
+  "S049": {
+    "documentId": 454,
+    "bank": "BNK부산은행",
+    "product": "주택청약종합저축",
+    "title": "BNK부산은행 주택청약종합저축 상품설명서 p2-1",
+    "sha256": "a1072cbcdc722dbb2fe5b1b513cf0a7093dc3efab321bb2e830f99f193d2a123",
+    "page": 2,
+    "quote": "합이1,500만원이하인경우에는납입잔액1,500만원까지월한도50만원을초과"
+  },
+  "S050": {
+    "documentId": 468,
+    "bank": "BNK부산은행",
+    "product": "청년 주택드림 청약통장",
+    "title": "BNK부산은행 청년 주택드림 청약통장 상품설명서 p4-1",
+    "sha256": "b70c1ecfd97e53eb9569bd896ea85ffda7e21a34dcf873764e03bb780c0cd3a5",
+    "page": 4,
+    "quote": "2만원이상100만원이하의금액을10원단위로"
+  },
+  "S051": {
+    "documentId": 468,
+    "bank": "BNK부산은행",
+    "product": "청년 주택드림 청약통장",
+    "title": "BNK부산은행 청년 주택드림 청약통장 상품설명서 p4-1",
+    "sha256": "b70c1ecfd97e53eb9569bd896ea85ffda7e21a34dcf873764e03bb780c0cd3a5",
+    "page": 4,
+    "quote": "합이1,500만원이하인경우100만원을초과하여입금가능"
+  },
+  "S052": {
+    "documentId": 468,
+    "bank": "BNK부산은행",
+    "product": "청년 주택드림 청약통장",
+    "title": "BNK부산은행 청년 주택드림 청약통장 상품설명서 p4-1",
+    "sha256": "b70c1ecfd97e53eb9569bd896ea85ffda7e21a34dcf873764e03bb780c0cd3a5",
+    "page": 4,
+    "quote": "청년주택드림청약통장」포함)의가입은청약저축,청약예금,청약부금을포함하여전금융기관1인1계좌에한함"
+  },
+  "S053": {
+    "documentId": 645,
+    "bank": "BNK부산은행",
+    "product": "정기적금",
+    "title": "BNK부산은행 정기적금 상품설명서 p1-1",
+    "sha256": "7ae3cd5e98c4a298c6b802e02e7d8d2680a3a177aac9ff8201347ddc0c5e6218",
+    "page": 1,
+    "quote": "12개월이상24개월미만연2.70%"
+  },
+  "S054": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "정기적립식6개월연2.15%12개월연2.20%"
+  },
+  "S055": {
+    "documentId": 645,
+    "bank": "BNK부산은행",
+    "product": "정기적금",
+    "title": "BNK부산은행 정기적금 상품설명서 p1-1",
+    "sha256": "7ae3cd5e98c4a298c6b802e02e7d8d2680a3a177aac9ff8201347ddc0c5e6218",
+    "page": 1,
+    "quote": "정기적금(정기적립식)"
+  },
+  "S056": {
+    "documentId": 584,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p1-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 1,
+    "quote": "자유적립식6개월연2.05%12개월연2.10%"
+  },
+  "S057": {
+    "documentId": 1076,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 연금통장",
+    "title": "BNK부산은행 백세청춘 연금통장 상품설명서 p1-1",
+    "sha256": "176da5571e658ba2831ed76ada6a55845162ac42fcc5ae33db3a58732930767f",
+    "page": 1,
+    "quote": "만56세이상의개인(1인1계좌)"
+  },
+  "S058": {
+    "documentId": 630,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p1-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 1,
+    "quote": "만56세이상의개인(1인1계좌)"
+  },
+  "S059": {
+    "documentId": 631,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p2-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 2,
+    "quote": "백세청춘연금통장보유우대이율:0.10%p"
+  },
+  "S060": {
+    "documentId": 631,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p2-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 2,
+    "quote": "신규(또는재예치)시점에백세청춘연금통장을보유"
+  },
+  "S061": {
+    "documentId": 631,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p2-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 2,
+    "quote": "만기해지시에적용되며,중도해지시에는적용되지않습니다"
+  },
+  "S062": {
+    "documentId": 787,
+    "bank": "BNK부산은행",
+    "product": "양도성예금증서",
+    "title": "BNK부산은행 양도성예금증서 상품설명서 p1-1",
+    "sha256": "20f7ea0f1c8e8d49df73a827ed063fb35eb6f95562f7d5fa0d0d3d6f0d34ad56",
+    "page": 1,
+    "quote": "액면금액이1천만원이상"
+  },
+  "S063": {
+    "documentId": 796,
+    "bank": "BNK부산은행",
+    "product": "표지어음매출",
+    "title": "BNK부산은행 표지어음매출 상품설명서 p1-1",
+    "sha256": "f7224166ce5ca72dacb4d522e6787b72db269c04d2f6eea004c71ff350827981",
+    "page": 1,
+    "quote": "액면금액이1천만원이상"
+  },
+  "S064": {
+    "documentId": 787,
+    "bank": "BNK부산은행",
+    "product": "양도성예금증서",
+    "title": "BNK부산은행 양도성예금증서 상품설명서 p1-1",
+    "sha256": "20f7ea0f1c8e8d49df73a827ed063fb35eb6f95562f7d5fa0d0d3d6f0d34ad56",
+    "page": 1,
+    "quote": "등록발행은액면금액기준5백만원이상"
+  },
+  "S065": {
+    "documentId": 1185,
+    "bank": "BNK부산은행",
+    "product": "외화당좌예금",
+    "title": "BNK부산은행 외화당좌예금 상품설명서 p1-1",
+    "sha256": "1af23b521c9bb80055045566bdac54027672dd628e428893356c213bed88f106",
+    "page": 1,
+    "quote": "신규:영업점▪해지:영업점"
+  },
+  "S066": {
+    "documentId": 1208,
+    "bank": "BNK부산은행",
+    "product": "외화보통예금",
+    "title": "BNK부산은행 외화보통예금 상품설명서 p1-1",
+    "sha256": "3c8156f6b0fe57ae9f5377b6353558b80a513f56502cd21eb985262ee7929489",
+    "page": 1,
+    "quote": "신규:영업점,모바일뱅킹"
+  },
+  "S067": {
+    "documentId": 1208,
+    "bank": "BNK부산은행",
+    "product": "외화보통예금",
+    "title": "BNK부산은행 외화보통예금 상품설명서 p1-1",
+    "sha256": "3c8156f6b0fe57ae9f5377b6353558b80a513f56502cd21eb985262ee7929489",
+    "page": 1,
+    "quote": "해지:영업점,모바일뱅킹"
+  },
+  "S068": {
+    "documentId": 1185,
+    "bank": "BNK부산은행",
+    "product": "외화당좌예금",
+    "title": "BNK부산은행 외화당좌예금 상품설명서 p1-1",
+    "sha256": "1af23b521c9bb80055045566bdac54027672dd628e428893356c213bed88f106",
+    "page": 1,
+    "quote": "기본이율▪무이자"
+  },
+  "S069": {
+    "documentId": 1020,
+    "bank": "BNK부산은행",
+    "product": "BNK보증부대출입금통장",
+    "title": "BNK부산은행 BNK보증부대출입금통장 상품설명서 p1-1",
+    "sha256": "1ce85708f96bc898a8899205614dd3f3b27ded7bc70440f303cd359bddddcc92",
+    "page": 1,
+    "quote": "보증부대출을받는법인사업자"
+  },
+  "S070": {
+    "documentId": 977,
+    "bank": "BNK부산은행",
+    "product": "기업자유예금",
+    "title": "BNK부산은행 기업자유예금 상품설명서 p1-1",
+    "sha256": "8ae461eb47dca6ea2433fbe0f9293382c92053f0f9a4c3bf82b1b59592f420bf",
+    "page": 1,
+    "quote": "가입대상▣법인및개인사업자"
+  },
+  "S071": {
+    "documentId": 1020,
+    "bank": "BNK부산은행",
+    "product": "BNK보증부대출입금통장",
+    "title": "BNK부산은행 BNK보증부대출입금통장 상품설명서 p1-1",
+    "sha256": "1ce85708f96bc898a8899205614dd3f3b27ded7bc70440f303cd359bddddcc92",
+    "page": 1,
+    "quote": "0원통장으로만신규가능"
+  },
+  "S072": {
+    "documentId": 977,
+    "bank": "BNK부산은행",
+    "product": "기업자유예금",
+    "title": "BNK부산은행 기업자유예금 상품설명서 p1-1",
+    "sha256": "8ae461eb47dca6ea2433fbe0f9293382c92053f0f9a4c3bf82b1b59592f420bf",
+    "page": 1,
+    "quote": "가입금액▣제한없음"
+  },
+  "S073": {
+    "documentId": 774,
+    "bank": "BNK부산은행",
+    "product": "메리트정기예금",
+    "title": "BNK부산은행 메리트정기예금 상품설명서 p1-1",
+    "sha256": "ed75b1937ee2917dc52ac5379ec469a9b8db925e48d63a6a8d18a0508fc6ecf2",
+    "page": 1,
+    "quote": "6개월이상1년미만만기일시지급식연2.60%월이자지급식연2.50%"
+  },
+  "S074": {
+    "documentId": 816,
+    "bank": "BNK부산은행",
+    "product": "더(The) 특판 정기예금",
+    "title": "BNK부산은행 더(The) 특판 정기예금 상품설명서 p1-1",
+    "sha256": "3dc9672913b357c3e503495a8dcad71dac4edf8ed7df2850c1eb2292e64113bf",
+    "page": 1,
+    "quote": "6개월연1.70%"
+  },
+  "S075": {
+    "documentId": 816,
+    "bank": "BNK부산은행",
+    "product": "더(The) 특판 정기예금",
+    "title": "BNK부산은행 더(The) 특판 정기예금 상품설명서 p1-1",
+    "sha256": "3dc9672913b357c3e503495a8dcad71dac4edf8ed7df2850c1eb2292e64113bf",
+    "page": 1,
+    "quote": "이자지급시기▣만기일시지급식"
+  },
+  "S076": {
+    "documentId": 1088,
+    "bank": "BNK부산은행",
+    "product": "BNK행복지킴이통장",
+    "title": "BNK부산은행 BNK행복지킴이통장 상품설명서 p2-1",
+    "sha256": "58799501dd4ae5441dccb60d237a4223d70270f1a0de831ac98042f9de41e648",
+    "page": 2,
+    "quote": "기존거래를하고있는고객이더라도이통장으로의계좌전환은불가"
+  },
+  "S077": {
+    "documentId": 1099,
+    "bank": "BNK부산은행",
+    "product": "뱅크라인통장",
+    "title": "BNK부산은행 뱅크라인통장 상품설명서 p2-1",
+    "sha256": "8dbf676c16952ffad1e6b79097cafe9c2919a0f32fddc49dd8666c715e23c240",
+    "page": 2,
+    "quote": "거래계좌를해지절차없이이통장으로전환이가능"
+  },
+  "S078": {
+    "documentId": 1087,
+    "bank": "BNK부산은행",
+    "product": "BNK행복지킴이통장",
+    "title": "BNK부산은행 BNK행복지킴이통장 상품설명서 p1-1",
+    "sha256": "58799501dd4ae5441dccb60d237a4223d70270f1a0de831ac98042f9de41e648",
+    "page": 1,
+    "quote": "『국민기초생활보장법』에서정하는기초생활수급자"
+  },
+  "S079": {
+    "documentId": 1098,
+    "bank": "BNK부산은행",
+    "product": "뱅크라인통장",
+    "title": "BNK부산은행 뱅크라인통장 상품설명서 p1-1",
+    "sha256": "8dbf676c16952ffad1e6b79097cafe9c2919a0f32fddc49dd8666c715e23c240",
+    "page": 1,
+    "quote": "가입대상▣제한없음"
+  },
+  "S080": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "영업점창구또는모바일뱅킹을통해제출가능"
+  },
+  "S081": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "원만기일까지제출가능"
+  },
+  "S082": {
+    "documentId": 416,
+    "bank": "BNK부산은행",
+    "product": "부산은행 청년미래적금",
+    "title": "BNK부산은행 부산은행 청년미래적금 상품설명서 p3-1",
+    "sha256": "20bdb1bf6da547353fdac97b1408b34cb5a6cbb38ad0693f80818a63ef8e2e64",
+    "page": 3,
+    "quote": "청년미래적금납입(청년도약계좌해지익영업일부터)"
+  },
+  "S083": {
+    "documentId": 539,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 1,
+    "quote": "만기일전일까지만입금가능"
+  },
+  "S084": {
+    "documentId": 1005,
+    "bank": "BNK부산은행",
+    "product": "Only One 통장",
+    "title": "BNK부산은행 Only One 통장 상품설명서 p3-1",
+    "sha256": "0b58956a2fb25480212046380380bdb8306a0496bf54cc30e06e3912eaa6b4de",
+    "page": 3,
+    "quote": "해당월의대상수수료면제횟수가모두소진된후차감"
+  },
+  "S085": {
+    "documentId": 633,
+    "bank": "BNK부산은행",
+    "product": "백세청춘 실버적금",
+    "title": "BNK부산은행 백세청춘 실버적금 상품설명서 p4-1",
+    "sha256": "ceb992b86bac3e5e09c68a5a68a276b3d42c9664e100290b96ac243271599548",
+    "page": 4,
+    "quote": "질권설정및담보등록계좌는분할인출이불가"
+  },
+  "S086": {
+    "documentId": 901,
+    "bank": "BNK부산은행",
+    "product": "당좌예금",
+    "title": "BNK부산은행 당좌예금 상품설명서 p1-1",
+    "sha256": "28dc0bbecb1b2ea18e4a7f19b4ed6783fdd5ebcea9f18f3e90e52634bbe39ef4",
+    "page": 1,
+    "quote": "없음(단,신규시예치한당좌개설보증금에대한기본이율0.01%적용)"
+  },
+  "S087": {
+    "documentId": 454,
+    "bank": "BNK부산은행",
+    "product": "주택청약종합저축",
+    "title": "BNK부산은행 주택청약종합저축 상품설명서 p2-1",
+    "sha256": "a1072cbcdc722dbb2fe5b1b513cf0a7093dc3efab321bb2e830f99f193d2a123",
+    "page": 2,
+    "quote": "송금한날로부터30일이내자금반환청구"
+  },
+  "S088": {
+    "documentId": 454,
+    "bank": "BNK부산은행",
+    "product": "주택청약종합저축",
+    "title": "BNK부산은행 주택청약종합저축 상품설명서 p2-1",
+    "sha256": "a1072cbcdc722dbb2fe5b1b513cf0a7093dc3efab321bb2e830f99f193d2a123",
+    "page": 2,
+    "quote": "요청일로부터7일이내에반환청구액에서발생경비제외"
+  },
+  "S089": {
+    "documentId": 1160,
+    "bank": "BNK부산은행",
+    "product": "업앤업 외화MMDA",
+    "title": "BNK부산은행 업앤업 외화MMDA 상품설명서 p1-1",
+    "sha256": "0a0816ad0f4f38b886e539e8ab066c67e11848491d47d515719d9bbfc3c13c9e",
+    "page": 1,
+    "quote": "첫째일요일(기준일)에계산하여기준일에이은첫영업일(원가일)에원금에더함"
+  },
+  "S090": {
+    "documentId": 1095,
+    "bank": "BNK부산은행",
+    "product": "당선드림통장",
+    "title": "BNK부산은행 당선드림통장 상품설명서 p2-1",
+    "sha256": "2270e968347ce13e619db904a0aa85d9dc8cc08272bcc545965897aac28916f5",
+    "page": 2,
+    "quote": "선거관리위원회가공고하는정치자금회계보고서제출일까지"
+  },
+  "S091": {
+    "documentId": 1088,
+    "bank": "BNK부산은행",
+    "product": "BNK행복지킴이통장",
+    "title": "BNK부산은행 BNK행복지킴이통장 상품설명서 p2-1",
+    "sha256": "58799501dd4ae5441dccb60d237a4223d70270f1a0de831ac98042f9de41e648",
+    "page": 2,
+    "quote": "압류가금지되는수급금만입금이가능"
+  },
+  "S092": {
+    "documentId": 645,
+    "bank": "BNK부산은행",
+    "product": "정기적금",
+    "title": "BNK부산은행 정기적금 상품설명서 p1-1",
+    "sha256": "7ae3cd5e98c4a298c6b802e02e7d8d2680a3a177aac9ff8201347ddc0c5e6218",
+    "page": 1,
+    "quote": "만기후이율적용을위한금리로실제일반정기적금은6개월이상부터가입가능"
+  },
+  "S093": {
+    "documentId": 416,
+    "bank": "BNK부산은행",
+    "product": "부산은행 청년미래적금",
+    "title": "BNK부산은행 부산은행 청년미래적금 상품설명서 p3-1",
+    "sha256": "20bdb1bf6da547353fdac97b1408b34cb5a6cbb38ad0693f80818a63ef8e2e64",
+    "page": 3,
+    "quote": "연간기준:가입일~익년도동일일전일"
+  },
+  "S094": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "해지시펫다이어리는삭제"
+  },
+  "S095": {
+    "documentId": 1235,
+    "bank": "BNK부산은행",
+    "product": "BNK 업앤업 외화정기예금",
+    "title": "BNK부산은행 BNK 업앤업 외화정기예금 상품설명서 p1-1",
+    "sha256": "056aaad5f02d827ca707c73813dc5efd7964f924621e6a6f4bb017f9cc8516fc",
+    "page": 1,
+    "quote": "미국달러화(USD),일본엔화(JPY),유로화(EUR)(그외통화는개별문의)"
+  },
+  "S096": {
+    "documentId": 1021,
+    "bank": "BNK부산은행",
+    "product": "BNK보증부대출입금통장",
+    "title": "BNK부산은행 BNK보증부대출입금통장 상품설명서 p2-1",
+    "sha256": "1ce85708f96bc898a8899205614dd3f3b27ded7bc70440f303cd359bddddcc92",
+    "page": 2,
+    "quote": "거래내역이고객의동의에따라보증기관에통보"
+  },
+  "S097": {
+    "documentId": 989,
+    "bank": "BNK부산은행",
+    "product": "부산은행 군인연금 평생안심통장",
+    "title": "BNK부산은행 부산은행 군인연금 평생안심통장 상품설명서 p2-1",
+    "sha256": "5ad4dd22dace2cdb2ed53d18ef2aa69908ab3493489564bd5d012689b5e8178c",
+    "page": 2,
+    "quote": "군인연금급여입금실적이있는경우금월11일부터다음달10일"
+  },
+  "S098": {
+    "documentId": 989,
+    "bank": "BNK부산은행",
+    "product": "부산은행 군인연금 평생안심통장",
+    "title": "BNK부산은행 부산은행 군인연금 평생안심통장 상품설명서 p2-1",
+    "sha256": "5ad4dd22dace2cdb2ed53d18ef2aa69908ab3493489564bd5d012689b5e8178c",
+    "page": 2,
+    "quote": "면제대상수수료를월간10회면제"
+  },
+  "S099": {
+    "documentId": 416,
+    "bank": "BNK부산은행",
+    "product": "부산은행 청년미래적금",
+    "title": "BNK부산은행 부산은행 청년미래적금 상품설명서 p3-1",
+    "sha256": "20bdb1bf6da547353fdac97b1408b34cb5a6cbb38ad0693f80818a63ef8e2e64",
+    "page": 3,
+    "quote": "모바일뱅킹(가입신청및계좌개설:특정기간영업일09시~18시30분)"
+  },
+  "S100": {
+    "documentId": 546,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p7-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 7,
+    "quote": "2024.1.1이후납입분건별납입원금*100%"
+  },
+  "S101": {
+    "documentId": 787,
+    "bank": "BNK부산은행",
+    "product": "양도성예금증서",
+    "title": "BNK부산은행 양도성예금증서 상품설명서 p1-1",
+    "sha256": "20f7ea0f1c8e8d49df73a827ed063fb35eb6f95562f7d5fa0d0d3d6f0d34ad56",
+    "page": 1,
+    "quote": "등록발행:은행공사채등록부에매출고객명의로등재하여발행(통장발행)"
+  },
+  "S102": {
+    "documentId": 858,
+    "bank": "BNK부산은행",
+    "product": "BNK ONE SHOT 통장",
+    "title": "BNK부산은행 BNK ONE SHOT 통장 상품설명서 p2-1",
+    "sha256": "91e80286cd5b89ba4e69016e32cec46c2173dd11029b02292b34ec083110ae24",
+    "page": 2,
+    "quote": "외화자동송금거래해지신청시영업점방문"
+  },
+  "S103": {
+    "documentId": 848,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p2-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 2,
+    "quote": "(개인외)"
+  },
+  "S104": {
+    "documentId": 848,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p2-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 2,
+    "quote": "가입기간중신용(체크)카드누적청구(승인)금액이1,000만원이상"
+  },
+  "S105": {
+    "documentId": 1667,
+    "bank": "BNK경남은행",
+    "product": "주니어Dream적금",
+    "title": "BNK경남은행 주니어Dream적금 상품설명서 p2-1",
+    "sha256": "5a424a12f6adf22726ba7433b1a97cfb716dcd8436decf0c176281e2de34b385",
+    "page": 2,
+    "quote": "가입자부모의당행신용(체크)카드로스쿨뱅킹납부실적이1회이상있는경우0.20%"
+  },
+  "S106": {
+    "documentId": 1667,
+    "bank": "BNK경남은행",
+    "product": "주니어Dream적금",
+    "title": "BNK경남은행 주니어Dream적금 상품설명서 p2-1",
+    "sha256": "5a424a12f6adf22726ba7433b1a97cfb716dcd8436decf0c176281e2de34b385",
+    "page": 2,
+    "quote": "우대이율은중도해지시에는지급하지않습니다"
+  },
+  "S107": {
+    "documentId": 1337,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p3-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 3,
+    "quote": "가입일로부터입주자로선정시까지"
+  },
+  "S108": {
+    "documentId": 1337,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p3-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 3,
+    "quote": "단,분양전환되지않는임대주택입주자로선정된경우제외"
+  },
+  "S109": {
+    "documentId": 1337,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p3-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 3,
+    "quote": "만기가없는상품으로해당사항없음"
+  },
+  "S110": {
+    "documentId": 1681,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p2-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 2,
+    "quote": "경상남도의사전승인을득한경우에는최대3개월범위내에서월부금납부를유예"
+  },
+  "S111": {
+    "documentId": 1681,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p2-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 2,
+    "quote": "납부유예로인한만기연장은없으며"
+  },
+  "S112": {
+    "documentId": 1681,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p2-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 2,
+    "quote": "납부유예기간에대해서는지자체의지원금은적립하지않습니다"
+  },
+  "S113": {
+    "documentId": 1311,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p3-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 3,
+    "quote": "‘3’내지‘7’의사유는해당사유발생일로부터6개월이내"
+  },
+  "S114": {
+    "documentId": 1311,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p3-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 3,
+    "quote": "4.퇴직5.폐업"
+  },
+  "S115": {
+    "documentId": 1311,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p3-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 3,
+    "quote": "가입기간6개월이상1년미만-가입당시6개월제약정이율"
+  },
+  "S116": {
+    "documentId": 1310,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p2-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 2,
+    "quote": "우대이율(연이율,세전)해당사항없음"
+  },
+  "S117": {
+    "documentId": 1577,
+    "bank": "BNK경남은행",
+    "product": "비과세 종합저축",
+    "title": "BNK경남은행 비과세 종합저축 특약 p2-1",
+    "sha256": "b2f9f27e39d02cce6823271b74577b716f574d8c94a4f62cf715254c5b8bc14b",
+    "page": 2,
+    "quote": "정액(정기)적립식예금등은월저축금에계약기간을곱한금액"
+  },
+  "S118": {
+    "documentId": 1577,
+    "bank": "BNK경남은행",
+    "product": "비과세 종합저축",
+    "title": "BNK경남은행 비과세 종합저축 특약 p2-1",
+    "sha256": "b2f9f27e39d02cce6823271b74577b716f574d8c94a4f62cf715254c5b8bc14b",
+    "page": 2,
+    "quote": "자유적립식및추가불입이가능한거치식예금등은거래처가사전에약정한금액"
+  },
+  "S119": {
+    "documentId": 1577,
+    "bank": "BNK경남은행",
+    "product": "비과세 종합저축",
+    "title": "BNK경남은행 비과세 종합저축 특약 p2-1",
+    "sha256": "b2f9f27e39d02cce6823271b74577b716f574d8c94a4f62cf715254c5b8bc14b",
+    "page": 2,
+    "quote": "동일한계좌에서일부금액만을이저축의한도로정할수없다"
+  },
+  "S120": {
+    "documentId": 1578,
+    "bank": "BNK경남은행",
+    "product": "비과세 종합저축",
+    "title": "BNK경남은행 비과세 종합저축 특약 p3-1",
+    "sha256": "b2f9f27e39d02cce6823271b74577b716f574d8c94a4f62cf715254c5b8bc14b",
+    "page": 3,
+    "quote": "이저축과이저축이아닌예금등은상호전환할수없다"
+  },
+  "S121": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "장병내일준비적금,디딤씨앗통장,청년내일저축계좌만기해지자"
+  },
+  "S122": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "금융기관에서발급된본인명의의해당상품만기해지영수증"
+  },
+  "S123": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "영수증에기재된해지거래일로부터3개월이내"
+  },
+  "S124": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "5,000만원이내로일시납하여가입가능"
+  },
+  "S125": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "일시납가입시해당금액은모두1회차로만인정"
+  },
+  "S126": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "2만원이상100만원이하의금액을10원단위로자유롭게"
+  },
+  "S127": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "합이1,500만원이하인경우100만원을초과하여입금가능"
+  },
+  "S128": {
+    "documentId": 1370,
+    "bank": "BNK경남은행",
+    "product": "BNK 포춘적금",
+    "title": "BNK경남은행 BNK 포춘적금 특약 p2-1",
+    "sha256": "34ee7566dca1060f7025cd3bb85f7a14c967de2d76c2e2a51c2fa670f114e453",
+    "page": 2,
+    "quote": "열어보지않더라도추첨방식에따른회차별우대이율을합산하여만기해지시적용"
+  },
+  "S129": {
+    "documentId": 1370,
+    "bank": "BNK경남은행",
+    "product": "BNK 포춘적금",
+    "title": "BNK경남은행 BNK 포춘적금 특약 p2-1",
+    "sha256": "34ee7566dca1060f7025cd3bb85f7a14c967de2d76c2e2a51c2fa670f114e453",
+    "page": 2,
+    "quote": "중도해지시에는우대이율을제공하지않습니다"
+  },
+  "S130": {
+    "documentId": 1370,
+    "bank": "BNK경남은행",
+    "product": "BNK 포춘적금",
+    "title": "BNK경남은행 BNK 포춘적금 특약 p2-1",
+    "sha256": "34ee7566dca1060f7025cd3bb85f7a14c967de2d76c2e2a51c2fa670f114e453",
+    "page": 2,
+    "quote": "만기일전일까지2회이내분할해지가능"
+  },
+  "S131": {
+    "documentId": 1370,
+    "bank": "BNK경남은행",
+    "product": "BNK 포춘적금",
+    "title": "BNK경남은행 BNK 포춘적금 특약 p2-1",
+    "sha256": "34ee7566dca1060f7025cd3bb85f7a14c967de2d76c2e2a51c2fa670f114e453",
+    "page": 2,
+    "quote": "최초입금액을제외한입금건에대해가능하며,분할해지시에는중도해지이율이적용"
+  },
+  "S132": {
+    "documentId": 1304,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p1-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 1,
+    "quote": "디폴트옵션형주)의계약기간은3년"
+  },
+  "S133": {
+    "documentId": 1304,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p1-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 1,
+    "quote": "3개월,6개월,12개월,18개월,24개월,36개월"
+  },
+  "S134": {
+    "documentId": 1305,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p2-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 2,
+    "quote": "만기일전에거래처가재예치를신청하는특약을신청한경우에는자동재예치"
+  },
+  "S135": {
+    "documentId": 1305,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p2-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 2,
+    "quote": "재예치일현재영업점또는홈페이지등에고시된이율"
+  },
+  "S136": {
+    "documentId": 1305,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p2-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 2,
+    "quote": "직전계약기간의원금에이자를더한금액"
+  },
+  "S137": {
+    "documentId": 1587,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p5-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 5,
+    "quote": "지급시기해지일의익월말"
+  },
+  "S138": {
+    "documentId": 1587,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p5-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 5,
+    "quote": "현역병신분에서가입한적금의지원금의경우는,신청은현역병복무만료시"
+  },
+  "S139": {
+    "documentId": 1587,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p5-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 5,
+    "quote": "지급은사회복무요원(역종변경신분)복무완료후국방부로부터최종지급"
+  },
+  "S140": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "계약기간24개월(24회)중12회이상"
+  },
+  "S141": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "계약기간36개월(36회)중18회이상"
+  },
+  "S142": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "연속하여실적충족을의미하지는않습니다"
+  },
+  "S143": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "전회차납입후만기해지하는계좌에대하여적용"
+  },
+  "S144": {
+    "documentId": 1473,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p1-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 1,
+    "quote": "1년이상~2년미만2년이상~3년미만연이율1.65%2.15%2.25%2.35%"
+  },
+  "S145": {
+    "documentId": 1583,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p1-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 1,
+    "quote": "12개월이상,15개월미만15개월이상,24개월이하연이율3.00%3.70%4.50%5.00%"
+  },
+  "S146": {
+    "documentId": 1667,
+    "bank": "BNK경남은행",
+    "product": "주니어Dream적금",
+    "title": "BNK경남은행 주니어Dream적금 상품설명서 p2-1",
+    "sha256": "5a424a12f6adf22726ba7433b1a97cfb716dcd8436decf0c176281e2de34b385",
+    "page": 2,
+    "quote": "만기해지시점에본인명의의당행주택청약종합저축"
+  },
+  "S147": {
+    "documentId": 1667,
+    "bank": "BNK경남은행",
+    "product": "주니어Dream적금",
+    "title": "BNK경남은행 주니어Dream적금 상품설명서 p2-1",
+    "sha256": "5a424a12f6adf22726ba7433b1a97cfb716dcd8436decf0c176281e2de34b385",
+    "page": 2,
+    "quote": "해지당일자에주택청약종합저축을신규한경우는우대이율제공하지않음"
+  },
+  "S148": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "가입일현재예금주본인명의당행“주택청약종합저축"
+  },
+  "S149": {
+    "documentId": 1618,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p2-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 2,
+    "quote": "중도해지불가"
+  },
+  "S150": {
+    "documentId": 1460,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p3-1",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 3,
+    "quote": "중도해지이율(단위:연%,세전)보통예금이율(0.01%)"
+  },
+  "S151": {
+    "documentId": 1457,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p1-1",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 1,
+    "quote": "고객님의요청에의해중도해지가가능"
+  },
+  "S152": {
+    "documentId": 1457,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p1-1",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 1,
+    "quote": "원금손실위험이있으며예금자보호법에따라예금보험공사가보호하지않습니다"
+  },
+  "S153": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "양도:가능(어음배서방식)"
+  },
+  "S154": {
+    "documentId": 1310,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p2-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 2,
+    "quote": "가입금액최소1만원이상"
+  },
+  "S155": {
+    "documentId": 1304,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p1-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 1,
+    "quote": "가입금액최소1원이상"
+  },
+  "S156": {
+    "documentId": 1310,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p2-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 2,
+    "quote": "가입대상개인종합자산관리계좌(ISA)취급금융기관"
+  },
+  "S157": {
+    "documentId": 1304,
+    "bank": "BNK경남은행",
+    "product": "퇴직연금전용",
+    "title": "BNK경남은행 퇴직연금전용 상품설명서 p1-1",
+    "sha256": "6ce0987713f92fddc896b7efcf511d4bac5fcbad390a49eaf35dbeb1b0da0ce7",
+    "page": 1,
+    "quote": "가입대상퇴직연금사업자(자산관리기관)"
+  },
+  "S158": {
+    "documentId": 1682,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p3-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 3,
+    "quote": "만기전일까지1회에한해부분인출가능"
+  },
+  "S159": {
+    "documentId": 1682,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p3-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 3,
+    "quote": "입금건별로만인출가능하며최초입금금액은부분인출불가능"
+  },
+  "S160": {
+    "documentId": 1678,
+    "bank": "BNK경남은행",
+    "product": "버킷리스트적금",
+    "title": "BNK경남은행 버킷리스트적금 특약 p3-1",
+    "sha256": "5bd351b795058879599571f1cd081577ac5740c93497572f92ceec31adfeaa2a",
+    "page": 3,
+    "quote": "만기일전일까지2회이내분할해지가능"
+  },
+  "S161": {
+    "documentId": 1678,
+    "bank": "BNK경남은행",
+    "product": "버킷리스트적금",
+    "title": "BNK경남은행 버킷리스트적금 특약 p3-1",
+    "sha256": "5bd351b795058879599571f1cd081577ac5740c93497572f92ceec31adfeaa2a",
+    "page": 3,
+    "quote": "목표금액달성전까지최초입금액을제외한입금건"
+  },
+  "S162": {
+    "documentId": 1682,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p3-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 3,
+    "quote": "중도인출액내에서재입금가능하고재입금액에대한지원금은지급처리"
+  },
+  "S163": {
+    "documentId": 1911,
+    "bank": "BNK경남은행",
+    "product": "주택청약예금",
+    "title": "BNK경남은행 주택청약예금 특약 p1-1",
+    "sha256": "37b2e2c946bc9f4b8c6bfb6e8590fcb58406bbd10e89640ee015182ee4b53889",
+    "page": 1,
+    "quote": "원금만을1년단위로자동회전예치"
+  },
+  "S164": {
+    "documentId": 1911,
+    "bank": "BNK경남은행",
+    "product": "주택청약예금",
+    "title": "BNK경남은행 주택청약예금 특약 p1-1",
+    "sha256": "37b2e2c946bc9f4b8c6bfb6e8590fcb58406bbd10e89640ee015182ee4b53889",
+    "page": 1,
+    "quote": "압류등법적으로가해진지급제한이있을경우에는재예치할수없다"
+  },
+  "S165": {
+    "documentId": 1337,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p3-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 3,
+    "quote": "압류등의제한이있는경우는전환신규거래불가"
+  },
+  "S166": {
+    "documentId": 1387,
+    "bank": "BNK경남은행",
+    "product": "정기예금",
+    "title": "BNK경남은행 정기예금 상품설명서 p2-1",
+    "sha256": "b1f64a5ba4cedbeb453f9482eb084610f2793e9a70b3b3be2e57865b146c70f8",
+    "page": 2,
+    "quote": "이자지급방법만기일시지급식,월이자지급식"
+  },
+  "S167": {
+    "documentId": 1310,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p2-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 2,
+    "quote": "거치식예금(만기일시지급식)"
+  },
+  "S168": {
+    "documentId": 1387,
+    "bank": "BNK경남은행",
+    "product": "정기예금",
+    "title": "BNK경남은행 정기예금 상품설명서 p2-1",
+    "sha256": "b1f64a5ba4cedbeb453f9482eb084610f2793e9a70b3b3be2e57865b146c70f8",
+    "page": 2,
+    "quote": "만기일에자동재예치가불가"
+  },
+  "S169": {
+    "documentId": 1311,
+    "bank": "BNK경남은행",
+    "product": "ISA전용 정기예금",
+    "title": "BNK경남은행 ISA전용 정기예금 상품설명서 p3-1",
+    "sha256": "0a7aadfc1ed2ab887c056b88bbea5d90439c1206c2acf3a554feb119671d9cd4",
+    "page": 3,
+    "quote": "자동재예치O가능"
+  },
+  "S170": {
+    "documentId": 1377,
+    "bank": "BNK경남은행",
+    "product": "The파트너예금",
+    "title": "BNK경남은행 The파트너예금 상품설명서 p2-1",
+    "sha256": "42402d4118f12483eef3d9869f0ca5b296ff8cde3e340579e6c4fd9ec939a069",
+    "page": 2,
+    "quote": "은행마케팅동의&모바일메시지수신동의0.10%"
+  },
+  "S171": {
+    "documentId": 1505,
+    "bank": "BNK경남은행",
+    "product": "오늘도세이브적금",
+    "title": "BNK경남은행 오늘도세이브적금 특약 p2-1",
+    "sha256": "4bf458da0261d7ce558734f33aece6b0ab4870a750a094c8afdc93289b34b216",
+    "page": 2,
+    "quote": "마케팅동의및모바일메세지수신동의시우대이율:연0.25%"
+  },
+  "S172": {
+    "documentId": 1377,
+    "bank": "BNK경남은행",
+    "product": "The파트너예금",
+    "title": "BNK경남은행 The파트너예금 상품설명서 p2-1",
+    "sha256": "42402d4118f12483eef3d9869f0ca5b296ff8cde3e340579e6c4fd9ec939a069",
+    "page": 2,
+    "quote": "우대이율은만기해지시제공되며,중도해지시에는제공하지않습니다"
+  },
+  "S173": {
+    "documentId": 1505,
+    "bank": "BNK경남은행",
+    "product": "오늘도세이브적금",
+    "title": "BNK경남은행 오늘도세이브적금 특약 p2-1",
+    "sha256": "4bf458da0261d7ce558734f33aece6b0ab4870a750a094c8afdc93289b34b216",
+    "page": 2,
+    "quote": "중도해지시에는우대이율을제공하지않습니다"
+  },
+  "S174": {
+    "documentId": 1615,
+    "bank": "BNK경남은행",
+    "product": "정치후원금모금통장",
+    "title": "BNK경남은행 정치후원금모금통장 상품설명서 p2-1",
+    "sha256": "e76b340c6838bc7330435451444be0b96eb86b0087fffecf958a387f3b1d1922",
+    "page": 2,
+    "quote": "계약의해지영업점을통해해지가능"
+  },
+  "S175": {
+    "documentId": 1361,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p3-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 3,
+    "quote": "계약의해지개인모바일뱅킹,영업점창구"
+  },
+  "S176": {
+    "documentId": 1615,
+    "bank": "BNK경남은행",
+    "product": "정치후원금모금통장",
+    "title": "BNK경남은행 정치후원금모금통장 상품설명서 p2-1",
+    "sha256": "e76b340c6838bc7330435451444be0b96eb86b0087fffecf958a387f3b1d1922",
+    "page": 2,
+    "quote": "예금담보대출불가"
+  },
+  "S177": {
+    "documentId": 1361,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p3-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 3,
+    "quote": "예금담보대출불가"
+  },
+  "S178": {
+    "documentId": 1361,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p3-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 3,
+    "quote": "한도대출모계좌가능"
+  },
+  "S179": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "가입전주택청약종합저축(청년주택드림청약통장포함)보유시0.1%"
+  },
+  "S180": {
+    "documentId": 1667,
+    "bank": "BNK경남은행",
+    "product": "주니어Dream적금",
+    "title": "BNK경남은행 주니어Dream적금 상품설명서 p2-1",
+    "sha256": "5a424a12f6adf22726ba7433b1a97cfb716dcd8436decf0c176281e2de34b385",
+    "page": 2,
+    "quote": "형제자매가동일한날짜에이예금을함께가입하는경우가입자모두우대이율제공0.20%"
+  },
+  "S181": {
+    "documentId": 1363,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p4-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 4,
+    "quote": "이통장을타상품통장으로전환불가"
+  },
+  "S182": {
+    "documentId": 1340,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p6-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 6,
+    "quote": "최대25만원만인정되고,그이상의금액은예치금으로처리"
+  },
+  "S183": {
+    "documentId": 1585,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p3-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 3,
+    "quote": "영업점또는모바일뱅킹을통해신규가능"
+  },
+  "S184": {
+    "documentId": 1585,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p3-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 3,
+    "quote": "인터넷뱅킹,모바일웹등의비대면채널을통한신규불가"
+  },
+  "S185": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "잔액증명서:발급불가"
+  },
+  "S186": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "어음소지인이원할경우“표지어음발행사실확인서”는발급가능"
+  },
+  "S187": {
+    "documentId": 1576,
+    "bank": "BNK경남은행",
+    "product": "비과세 종합저축",
+    "title": "BNK경남은행 비과세 종합저축 특약 p1-1",
+    "sha256": "b2f9f27e39d02cce6823271b74577b716f574d8c94a4f62cf715254c5b8bc14b",
+    "page": 1,
+    "quote": "만65세이상인거주자로서기초연금법제2조제3호에따른기초연금수급자"
+  },
+  "S188": {
+    "documentId": 1678,
+    "bank": "BNK경남은행",
+    "product": "버킷리스트적금",
+    "title": "BNK경남은행 버킷리스트적금 특약 p3-1",
+    "sha256": "5bd351b795058879599571f1cd081577ac5740c93497572f92ceec31adfeaa2a",
+    "page": 3,
+    "quote": "입출금계좌가해지,거래중지,사고신고"
+  },
+  "S189": {
+    "documentId": 1678,
+    "bank": "BNK경남은행",
+    "product": "버킷리스트적금",
+    "title": "BNK경남은행 버킷리스트적금 특약 p3-1",
+    "sha256": "5bd351b795058879599571f1cd081577ac5740c93497572f92ceec31adfeaa2a",
+    "page": 3,
+    "quote": "목표달성자동해지되지않으며가입자본인이이예금을직접해지"
+  },
+  "S190": {
+    "documentId": 1355,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p3-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 3,
+    "quote": "창원시로부터특별중도해지대상으로통보를받은경우"
+  },
+  "S191": {
+    "documentId": 1355,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p3-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 3,
+    "quote": "참여기간의50%이상을납입후창업한경우"
+  },
+  "S192": {
+    "documentId": 1324,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p5-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 5,
+    "quote": "전환원금은우대이율적용대상에서제외"
+  },
+  "S193": {
+    "documentId": 1356,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p4-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 4,
+    "quote": "타인에게양도및명의변경이불가하며,본인적립금에한하여담보제공가능"
+  },
+  "S194": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "신규일로부터익월말일까지신용(체크)카드를최초로발급하고동기간내에10만원이상이용실적"
+  },
+  "S195": {
+    "documentId": 1474,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p2-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 2,
+    "quote": "9개월이상~11개월미만80%"
+  },
+  "S196": {
+    "documentId": 1474,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p2-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 2,
+    "quote": "가입일당시기본이율X적용율X경과일수/계약일수"
+  },
+  "S197": {
+    "documentId": 1360,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p2-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 2,
+    "quote": "매월이자계산기준일(또는해지시점)기준"
+  },
+  "S198": {
+    "documentId": 1360,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p2-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 2,
+    "quote": "은행마케팅수집이용·제공동의및모바일메시지수신동의를확인"
+  },
+  "S199": {
+    "documentId": 1473,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p1-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 1,
+    "quote": "6개월이상5년이내에서월단위"
+  },
+  "S200": {
+    "documentId": 1473,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p1-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 1,
+    "quote": "가입기간1개월이상,5년이내(월단위)"
+  },
+  "S201": {
+    "documentId": 1336,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p2-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 2,
+    "quote": "연령에상관없이가입가능"
+  },
+  "S202": {
+    "documentId": 1681,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p2-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 2,
+    "quote": "연속3회미입금또는총5회이상미입금"
+  },
+  "S203": {
+    "documentId": 1681,
+    "bank": "BNK경남은행",
+    "product": "모다드림 청년통장",
+    "title": "BNK경남은행 모다드림 청년통장 상품설명서 p2-1",
+    "sha256": "5a2b37dab362ba6bda8659fd4df010dcc4bd8136566e634a5da064ac7931e20e",
+    "page": 2,
+    "quote": "경상남도로부터자격상실통보를받은경우에는월적립금의입금이중단"
+  },
+  "S204": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "취소및할인금액은총합산금액에서제외"
+  },
+  "S205": {
+    "documentId": 1354,
+    "bank": "BNK경남은행",
+    "product": "청년 행복더하기 통장",
+    "title": "BNK경남은행 청년 행복더하기 통장 상품설명서 p2-1",
+    "sha256": "5fc54d88791c6c26415fe8cc4d19e263235384929e4fb9d2ca653a1bff62dd83",
+    "page": 2,
+    "quote": "승인금액이아니라결제금액기준"
+  },
+  "S206": {
+    "documentId": 1458,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p2-1",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 2,
+    "quote": "판매사부여위험등급6등급"
+  },
+  "S207": {
+    "documentId": 1457,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p1-1",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 1,
+    "quote": "원금의일부또는전부손실이발생할수있으며"
+  },
+  "S208": {
+    "documentId": 1320,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p1-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 1,
+    "quote": "5천만원이하이면서무주택인자"
+  },
+  "S209": {
+    "documentId": 1322,
+    "bank": "BNK경남은행",
+    "product": "청년주택드림 청약통장",
+    "title": "BNK경남은행 청년주택드림 청약통장 상품설명서 p3-1",
+    "sha256": "2d82fc1508654f71c8bd7a5d3e99be7f14515b0894c4690084397f8281861a52",
+    "page": 3,
+    "quote": "직전과세기간의총급여액이7,000만원이하인근로소득자"
+  },
+  "S210": {
+    "documentId": 1614,
+    "bank": "BNK경남은행",
+    "product": "정치후원금모금통장",
+    "title": "BNK경남은행 정치후원금모금통장 상품설명서 p1-1",
+    "sha256": "e76b340c6838bc7330435451444be0b96eb86b0087fffecf958a387f3b1d1922",
+    "page": 1,
+    "quote": "제증명서발급수수료(선거관리위원회제출용)면제"
+  },
+  "S211": {
+    "documentId": 1911,
+    "bank": "BNK경남은행",
+    "product": "주택청약예금",
+    "title": "BNK경남은행 주택청약예금 특약 p1-1",
+    "sha256": "37b2e2c946bc9f4b8c6bfb6e8590fcb58406bbd10e89640ee015182ee4b53889",
+    "page": 1,
+    "quote": "재예치당시영업점에게시한약정이율"
+  },
+  "S212": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "사유발생일전후1개월이내제출"
+  },
+  "S213": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "사유:내집마련,해외여행,결혼,출산"
+  },
+  "S214": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "청첩장,출생신고서"
+  },
+  "S215": {
+    "documentId": 1335,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p1-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 1,
+    "quote": "예금담보대출O납입액의90%까지가능"
+  },
+  "S216": {
+    "documentId": 453,
+    "bank": "BNK부산은행",
+    "product": "주택청약종합저축",
+    "title": "BNK부산은행 주택청약종합저축 상품설명서 p1-1",
+    "sha256": "a1072cbcdc722dbb2fe5b1b513cf0a7093dc3efab321bb2e830f99f193d2a123",
+    "page": 1,
+    "quote": "적립액의95%까지가능(최대가능금액50백만원)"
+  },
+  "S217": {
+    "documentId": 1617,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p1-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 1,
+    "quote": "60일~90일1.60"
+  },
+  "S218": {
+    "documentId": 796,
+    "bank": "BNK부산은행",
+    "product": "표지어음매출",
+    "title": "BNK부산은행 표지어음매출 상품설명서 p1-1",
+    "sha256": "f7224166ce5ca72dacb4d522e6787b72db269c04d2f6eea004c71ff350827981",
+    "page": 1,
+    "quote": "30일~60일연2.00%"
+  },
+  "S219": {
+    "documentId": 1361,
+    "bank": "BNK경남은행",
+    "product": "BNK 파킹통장",
+    "title": "BNK경남은행 BNK 파킹통장 상품설명서 p3-1",
+    "sha256": "989fb636db39125165068dfce740299103d1e649ac4911874460ceeb21a6b687",
+    "page": 3,
+    "quote": "창구지급은실명확인증표에의한본인확인후지급"
+  },
+  "S220": {
+    "documentId": 1025,
+    "bank": "BNK부산은행",
+    "product": "공무원연금 평생안심통장",
+    "title": "BNK부산은행 공무원연금 평생안심통장 상품설명서 p1-1",
+    "sha256": "0a82488612d48259fef269212f00981a45f0ac9953290d7666e97e92f3826718",
+    "page": 1,
+    "quote": "신규:영업점▣해지:영업점,모바일뱅킹,인터넷뱅킹"
+  },
+  "S221": {
+    "documentId": 1160,
+    "bank": "BNK부산은행",
+    "product": "업앤업 외화MMDA",
+    "title": "BNK부산은행 업앤업 외화MMDA 상품설명서 p1-1",
+    "sha256": "0a0816ad0f4f38b886e539e8ab066c67e11848491d47d515719d9bbfc3c13c9e",
+    "page": 1,
+    "quote": "한계좌당가입통화중1개통화"
+  },
+  "S222": {
+    "documentId": 1185,
+    "bank": "BNK부산은행",
+    "product": "외화당좌예금",
+    "title": "BNK부산은행 외화당좌예금 상품설명서 p1-1",
+    "sha256": "1af23b521c9bb80055045566bdac54027672dd628e428893356c213bed88f106",
+    "page": 1,
+    "quote": "영국파운드화(GBP)"
+  },
+  "S223": {
+    "documentId": 985,
+    "bank": "BNK부산은행",
+    "product": "보통예금",
+    "title": "BNK부산은행 보통예금 상품설명서 p1-1",
+    "sha256": "7d8bf881bd50433b50f443dc1699b218c4c77407e0158a16480937f71935134d",
+    "page": 1,
+    "quote": "잔액증명서발급당일에는입금·출금이체등잔액변동불가"
+  },
+  "S224": {
+    "documentId": 1003,
+    "bank": "BNK부산은행",
+    "product": "Only One 통장",
+    "title": "BNK부산은행 Only One 통장 상품설명서 p2-1",
+    "sha256": "0b58956a2fb25480212046380380bdb8306a0496bf54cc30e06e3912eaa6b4de",
+    "page": 2,
+    "quote": "본인명의의부산은행계좌에서본인명의의부산은행계좌로자동이체하는경우는제외"
+  },
+  "S225": {
+    "documentId": 1003,
+    "bank": "BNK부산은행",
+    "product": "Only One 통장",
+    "title": "BNK부산은행 Only One 통장 상품설명서 p2-1",
+    "sha256": "0b58956a2fb25480212046380380bdb8306a0496bf54cc30e06e3912eaa6b4de",
+    "page": 2,
+    "quote": "자동이체출금실적2건이상인경우"
+  },
+  "S226": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "100만원이상0.20%p우대"
+  },
+  "S227": {
+    "documentId": 585,
+    "bank": "BNK부산은행",
+    "product": "펫 적금",
+    "title": "BNK부산은행 펫 적금 상품설명서 p2-1",
+    "sha256": "0b19751dfd83a135ea7dfa3ef02ce1cea4025ea4243bef1d2bb63e5bf0477aff",
+    "page": 2,
+    "quote": "체크카드이용실적은제외"
+  },
+  "S228": {
+    "documentId": 847,
+    "bank": "BNK부산은행",
+    "product": "BNK가을야구예금",
+    "title": "BNK부산은행 BNK가을야구예금 상품설명서 p1-1",
+    "sha256": "3bcac88699e26e9f2d2c219a57d0fb78622aa990684be2650049324603745d26",
+    "page": 1,
+    "quote": "3백만원이상(원단위)"
+  },
+  "S229": {
+    "documentId": 540,
+    "bank": "BNK부산은행",
+    "product": "부산은행 장병내일준비적금",
+    "title": "BNK부산은행 부산은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "eabe526f67b8675cc24f105e5598de4f813737fa10b2519c9a7f17559cd86ac9",
+    "page": 2,
+    "quote": "만기해지시부산은행주택청약종합저축"
+  },
+  "S230": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "가입일현재예금주본인명의당행“주택청약종합저축(청년주택드림청약통장포함)”"
+  },
+  "S231": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "우대이율은만기해지시에지급하며,중도해지시에는지급하지않습니다"
+  },
+  "S232": {
+    "documentId": 800,
+    "bank": "BNK부산은행",
+    "product": "환매조건부매도",
+    "title": "BNK부산은행 환매조건부매도 상품설명서 p1-1",
+    "sha256": "fc4a4ea00a64bf4a3b7d888e9bae58c05dd2628e0f6e6ab339317f465312d30c",
+    "page": 1,
+    "quote": "계약기간▣30일이상~1년이내"
+  },
+  "S233": {
+    "documentId": 1459,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p2-2",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 2,
+    "quote": "가입자격제한없음(단,국가및지방자치단체가입불가)"
+  },
+  "S234": {
+    "documentId": 1459,
+    "bank": "BNK경남은행",
+    "product": "환매조건부매도채권(RP)",
+    "title": "BNK경남은행 환매조건부매도채권(RP) 상품설명서 p2-2",
+    "sha256": "fbdf6a7a3f4b2c557714ef255bdd2515b79f16baf261e86b52a1362e531a606c",
+    "page": 2,
+    "quote": "계약기간30일이상~2년이하"
+  },
+  "S235": {
+    "documentId": 646,
+    "bank": "BNK부산은행",
+    "product": "정기적금",
+    "title": "BNK부산은행 정기적금 상품설명서 p2-1",
+    "sha256": "7ae3cd5e98c4a298c6b802e02e7d8d2680a3a177aac9ff8201347ddc0c5e6218",
+    "page": 2,
+    "quote": "만기후1년이내:지급일당시가입기간별일반정기적금기본이율의1/2"
+  },
+  "S236": {
+    "documentId": 1474,
+    "bank": "BNK경남은행",
+    "product": "정기적금",
+    "title": "BNK경남은행 정기적금 상품설명서 p2-1",
+    "sha256": "9a8de47d185ceff147aea73e0d7b94695360138d46dccdd95712c73b1879f6b9",
+    "page": 2,
+    "quote": "만기후1개월초과만기시점계약기간별일반정기예금(만기지급식)기본이율Ⅹ20%"
+  },
+  "S237": {
+    "documentId": 1338,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p4-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 4,
+    "quote": "국민주택청약시에는전환신규전의가입기간.회차모두인정"
+  },
+  "S238": {
+    "documentId": 1338,
+    "bank": "BNK경남은행",
+    "product": "주택청약종합저축",
+    "title": "BNK경남은행 주택청약종합저축 상품설명서 p4-1",
+    "sha256": "8d31e4b18a9e731d0ef6f7683bea72558d00a697d399cf8018f43b5defaa23e6",
+    "page": 4,
+    "quote": "국민주택청약시에는전환신규후의가입기간.회차만인정"
+  },
+  "S239": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "납입지연이3회차미만인계좌"
+  },
+  "S240": {
+    "documentId": 1478,
+    "bank": "BNK경남은행",
+    "product": "행복Dream적금",
+    "title": "BNK경남은행 행복Dream적금 상품설명서 p2-1",
+    "sha256": "f77666d1d0bb2b9d4ab8bd10c1298acade2f9e475dd8ec726221312c619245be",
+    "page": 2,
+    "quote": "항공권,여행사의여행상품구매계약서"
+  },
+  "S241": {
+    "documentId": 1618,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p2-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 2,
+    "quote": "원금과소정의이자를합하여1인당1억원까지(본은행의여타보호상품과합산)"
+  },
+  "S242": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "법인과개인간:법인의매출확인서"
+  },
+  "S243": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "개인간:공증증서"
+  },
+  "S244": {
+    "documentId": 1619,
+    "bank": "BNK경남은행",
+    "product": "표지어음",
+    "title": "BNK경남은행 표지어음 상품설명서 p3-1",
+    "sha256": "819bc8e373082b7b7f52aae6b27a984322b7d94acfbb1d002c5371878a98c5e3",
+    "page": 3,
+    "quote": "미입증시:전기간이자(할인액)에대해원천징수"
+  },
+  "S245": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "비과세종합저축으로만가입가능"
+  },
+  "S246": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "중도해지시발생하는이자소득은소득세과세대상"
+  },
+  "S247": {
+    "documentId": 1584,
+    "bank": "BNK경남은행",
+    "product": "경남은행 장병내일준비적금",
+    "title": "BNK경남은행 경남은행 장병내일준비적금 상품설명서 p2-1",
+    "sha256": "dc312b688d0acd1e2c38b431d28517868cb3354fe2c740272bd3dfcdeb495fb4",
+    "page": 2,
+    "quote": "계약기간만료일이후발생하는이자소득은소득세과세대상"
+  }
+}
