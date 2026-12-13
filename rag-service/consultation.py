@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 import condition_rows
 import conversation
+import continuation
 import discovery
 import intake
 import tab_state
@@ -212,6 +213,8 @@ def respond(state, question, docs, lookup, answer):
     new_plan = has(text, ("매달", "매월", "목돈", "다달이")) and state.get("intent") == "목록"
     explore = not names and (explicit_search or refine or planning or new_plan or not previous and (
         has(text, ("목돈", "매달", "매월", "모으", "다달이")) or state.get("pending") == "amount_unit"))
+    if not names and planning and state.get("preference") and state.get("preference").endswith(slots.get("kind", "-")):
+        names, origin, explore = [state.get("preference")], "context", False
     if not names and not explore:
         if compare and previous:
             names = previous
@@ -231,6 +234,8 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = contextual_topics(text, quantities, topics(text), state, compare)
+    if planning and state.get("preference") and names and not compare:
+        labels = ["가입금액", "가입기간"]
     if state.get("ambiguous_term") and (has(text, ("금리", "이자", "이율", "연몇", "세전"))
                                          or "기본금리" in labels or explore):
         clarification = save(state, message("기간이 여러 개여서 한 가지로 정하기 어려워요. 먼저 확인할 가입 기간을 하나만 알려주세요."),
@@ -240,6 +245,13 @@ def respond(state, question, docs, lookup, answer):
     if (state.get("pending") in ("single_term", "rate_term") and origin == "context"
             and state.get("months") and labels == ["가입기간"] and state.get("topics")):
         labels = state.get("topics")
+    if (origin == "context" and len(names) == 2 and not labels and not explore
+            and not has(text, ("비교", "둘다", "둘이", "두상품", "차이", "달라", "각각", "나란히"))):
+        action = continuation.infer_move(state, question)
+        if action == "evidence" and state.last and state.last.get("citations") and checked(state.last, state.bank, docs, previous):
+            return intake.recall(state, "source")
+        status, reply = continuation.invite(state, action if action != "evidence" else "unknown")
+        return message(reply, status)
     if origin == "ordinal" and state.get("intent") == "목록" and not labels:
         labels = ["가입금액", "가입기간"]
     if origin == "ordinal" and not labels:
@@ -398,7 +410,14 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
         text = plain(question)
-    navigation = discovery.navigation(state, question)
+    navigation = continuation.interpret(state, question) or discovery.navigation(state, question)
+    if navigation and navigation[0] == "PREFER":
+        selected = navigation[1]
+        state.set("active", selected)
+        state.set("preference", selected)
+        state.set("intent", "선호")
+        state.set("pending", "saving_method", "server")
+        return message(f"{selected} 쪽을 생각하고 계시군요. 지금 맡길 목돈이 있나요, 아니면 매달 모아 가실 계획인가요?")
     if navigation and navigation[0] == "SELECT":
         question = navigation[1] + " 가입금액과 가입기간"
         text, navigation = plain(question), None

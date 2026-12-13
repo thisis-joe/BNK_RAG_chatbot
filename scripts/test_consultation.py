@@ -212,3 +212,20 @@ class ConsultationTests(TestCase):
         result = self.ask("정기예금과 정기적금에 매달 20만원씩 넣는다면?")
         self.assertIn("|조건|정기예금|정기적금|", result.answer)
         self.assertNotIn("몇 개월로", result.answer)
+
+    def test_preference_life_event_and_clarification_do_not_repeat_a_table(self):
+        self.ask("예금하고 적금 비교")
+        preference = self.ask("저는 예금 쪽이 좀 더 끌려요")
+        self.assertIn("정기예금", preference.answer)
+        self.assertNotIn("|", preference.answer)
+        self.assertIn("여행 경비", self.ask("내년 여행 자금을 마련하고 싶거든요").answer)
+        self.assertNotIn("|", self.ask("설명을 이해 못했어요. 무슨 말이에요?").answer)
+        self.assertIn("매달", self.ask("조금씩 모을래요").answer)
+        self.assertIn("210,000", self.ask("21만원").answer)
+
+    def test_repeated_document_explains_individual_passages(self):
+        self.ask("정기적금과 정기예금 가입대상과 기간 비교")
+        reply = self.ask("왜 출처 제목이 중복돼요?")
+        self.assertIn("설명서 2개", reply.answer)
+        self.assertIn("4개 구절", reply.answer)
+        self.assertNotIn("|", reply.answer)

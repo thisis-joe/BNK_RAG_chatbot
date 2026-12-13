@@ -50,7 +50,7 @@ def next_step(state, question):
         return None
     if mentions("꺼낼", "마음대로빼", "언제든빼", "수시로찾", "입출금이자유") and not state.get("active"):
         return "BROWSE", "liquid"
-    if state.get("active") and not mentions("추천", "다시찾", "새로찾", "골라", "다른상품"):
+    if state.get("active") and state.get("pending") not in ("monthly_budget", "lump_budget", "term") and not mentions("추천", "다시찾", "새로찾", "골라", "다른상품"):
         return None
     if mentions("매번달라", "불규칙", "남는돈이달", "일정하지", "들쭉날쭉", "자유롭게넣", "못넣는달"):
         return "BROWSE", "flexible"
@@ -63,7 +63,7 @@ def next_step(state, question):
     else:
         mode = None
     pending = state.get("pending")
-    if pending == "goal_type":
+    if pending in ("goal_type", "amount_unit") and state.get("active"):
         return None
     if (not state.last and not mode and not pending and
             mentions("저축은처음", "돈을모", "돈을좀모", "저축하고", "돈좀모", "저축을시작")):
@@ -97,7 +97,14 @@ def next_step(state, question):
 
 def recall(state, kind):
     citations = state.last["citations"]
-    if kind == "source":
+    if kind == "duplicates":
+        files = {c.get("sourceUrl") or c["productName"] for c in citations}
+        clauses = {(c["documentId"], c["snippet"]) for c in citations}
+        answer = f"직전 답변은 설명서 {len(files)}개에서 {len(clauses)}개 구절을 인용했어요. "
+        if len(clauses) > len(files):
+            answer += "같은 설명서에서 여러 조건을 각각 인용해서 제목이 반복된 거예요. "
+        answer += "아래 ‘답변근거’에서 설명서별로 원문을 확인할 수 있어요."
+    elif kind == "source":
         labels = []
         for c in citations:
             page = re.search(r" p(\d+)-\d+$", c["title"])
