@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import pandas as pd
+import focus
 
 from clause_index import HEADINGS, index, key, rank
 from clause_terms import amount_fits, available_periods, basic_rate, feature_minimum
@@ -382,6 +383,10 @@ def answer(bank: str, docs: pd.DataFrame, products: list[str], topics: list[str]
             lines.append(topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
         for name in names:
             value, evidence, verified = _render(topic, catalog.get(name, {}), slots)
+            if (len(names) == 1 and not verified and len(evidence) == 1
+                    and value == _reference(evidence)[0] and evidence[0].topic == topic):
+                if quote := focus.excerpt(evidence[0], question):
+                    value = "“" + quote + "”\n개별 적용 여부는 답변근거의 전체 조건을 확인해 주세요."
             needs_period |= topic == "기본금리" and value == "확인할 가입기간이 필요해요."
             complete &= verified
             label = name if len(names) > 1 else (topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
