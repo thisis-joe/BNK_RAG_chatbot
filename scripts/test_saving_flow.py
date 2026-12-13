@@ -205,3 +205,19 @@ class SavingFlowTests(TestCase):
         self.assertEqual(self.state.get("months"), 24)
         self.ask("매달 41만원은 못 내는데요?")
         self.assertEqual(self.state.get("monthly"), 280000)
+
+    def test_rejected_changes_resume_the_missing_field(self):
+        self.ask("매달 31만원씩 모을게요")
+        replies = [self.ask(q).answer for q in ("아빠는 매월 82만원", "동생은 매월 35만원")]
+        self.assertNotEqual(*replies)
+        for answer in replies:
+            self.assertIn("310,000", answer)
+            self.assertNotIn("실제 사용할 금액", answer)
+        self.assertTrue(self.ask("1년").citations)
+
+    def test_explicit_goal_only_needs_a_saving_method(self):
+        result = self.ask("저축 목표는 4500만원이에요")
+        self.assertIn("목표 45,000,000원", result.answer)
+        self.assertEqual(self.state.get("pending"), "plan.method")
+        self.ask("둘 다요")
+        self.assertEqual(self.state.get("kind"), "병행")

@@ -121,6 +121,8 @@ def navigation(state, question):
         if state.get("kind") == "적금" or (not state.get("lump") and state.get("months") and "모으" in text):
             state.set("kind", "적금")
             return intake.goal_step(state)
+        if "목표" in text:
+            return saving_flow.prompt(state, "method")
         state.set("pending", "goal_type", "server")
         return "CLARIFY", f"{goal:,}원은 앞으로 모으고 싶은 금액인가요, 아니면 지금 맡길 수 있는 목돈인가요?"
     if state.get("pending") == "goal_type":

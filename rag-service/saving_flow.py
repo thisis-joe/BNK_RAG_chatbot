@@ -182,7 +182,11 @@ def advance(state, question):
         step = "term"
     if pending == "saving_method" and q in YES | NO:
         step = "assets" if state.get("last_prompt", "").endswith("있으세요?") else "method"
-    if pending == "goal_type" and not money and held and state.get("savings_goal"):
+    # An immediate correction may re-label a stated goal. Do not move
+    # an older target when discussing an independent balance later.
+    target = state.facts.get("savings_goal")
+    if (target and not money and held and not unsafe and
+            (pending == "goal_type" or step == "method" and target.turn == state.turn - 1 and not state.get("held"))):
         state.set("held", state.get("savings_goal"))
         state.set("savings_goal", None)
         return prompt(state, "method")
@@ -199,7 +203,19 @@ def advance(state, question):
     if not general and not (step and q.rstrip("요") in ("적금", "예금", "예금과적금", "예금이랑적금", "예금이랑적금둘다")):
         return None
     if (money or step == "role") and unsafe:
-        return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
+        import intake
+        known = intake.summary(state)
+        reason = ("다른 분의 금액은 제외했어요." if has(q, OTHER) else
+                  "가정한 금액은 반영하지 않았어요." if conditional else
+                  "그 금액으로 납입 계획을 바꾸지 않았어요.")
+        if known:
+            reason += f" 지금 조건은 {known}이에요."
+        # Resume the missing field. An excluded figure is not a reason to
+        # ask for an already confirmed payment again.
+        missing = step or {"term": "term", "monthly_budget": "monthly", "lump_budget": "lump"}.get(pending)
+        if missing:
+            return prompt(state, missing, reason)
+        return "DIRECT", reason
     if step == "lump" and q in ("전액", "전부", "다", "모두", "all", "allofit") and state.get("held"):
         change = Change(amounts={"lump": state.get("held")})
     elif step == "currency" and q in ("원", "원화", "원화야", "원화요", "원화입니다", "krw", "won"):
