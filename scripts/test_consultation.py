@@ -81,6 +81,14 @@ class ConsultationTests(TestCase):
         self.assertEqual(consultation.topics("납입을늦게하면"), ["납입 지연"])
         self.assertEqual(consultation.topics("누구나들수있어"), ["가입대상"])
 
+    def test_benefit_and_operation_are_distinct_questions(self):
+        from dialog_state import Consultation, plain
+        def labels(q):
+            return consultation.contextual_topics(plain(q), q, consultation.topics(plain(q)), Consultation(K), False)
+        self.assertEqual(labels("기본이랑 가산은?"), ["기본금리", "우대금리"])
+        self.assertEqual(labels("자동이체 우대는?"), ["우대금리"])
+        self.assertIn("자동이체", labels("자동이체 등록방법과 우대 조건은?"))
+
     def test_assignment_in_comparison(self):
         answer = "가입금액\n정기예금 · 최소 100원\n정기적금 · 매월 100원"
         table = consultation.comparison_table(answer, ["정기예금", "정기적금"])

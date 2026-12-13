@@ -50,11 +50,13 @@ def contextual_topics(text, question, labels, state, comparison):
         add("납입 지연")
     interest = mentioned(text, ("금리", "이율", "이자", "우대", "세전", "연몇", "퍼센트"))
     if mentioned(text, ("기본이자", "기본연", "연이율", "기본으로", "기본은", "기본만", "기본얼마", "기본몇")) or (
-            comparison and "기본" in text and "기본금리" not in labels):
+            "기본" in text and (comparison or mentioned(text, ("우대", "가산", "금리", "이율")))):
         add("기본금리")
         interest = True
-    if mentioned(text, ("우대", "가산금리", "추가이율")):
+    if mentioned(text, ("우대", "가산금리", "추가이율")) or "가산" in text and "기본금리" in labels:
         add("우대금리")
+        if "자동이체" in labels and not mentioned(text, ("등록방법", "이체방법", "이체일", "이체한도", "이체주기")):
+            labels.remove("자동이체")
         if not mentioned(text, ("기본", "약정")) and "기본금리" in labels:
             labels.remove("기본금리")
     if mentioned(text, ("외국인", "비거주", "신청대상", "대상", "자격", "개인사업자", "법인", "직장인", "청소년",

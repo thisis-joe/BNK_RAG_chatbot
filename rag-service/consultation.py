@@ -316,6 +316,8 @@ def respond(state, question, docs, lookup, answer):
         labels = ["가입금액", "가입기간"]
     if origin == "ordinal" and by_feature and not labels:
         labels = ["상품특징"]
+        if features and has(text, ("몇번", "언제", "몇회", "횟수", "주기")):
+            labels = ["우대금리"] if "금리" in features[0].value or "이율" in features[0].value else labels
     if origin == "ordinal" and not labels:
         labels = ["가입대상"] if has(text, ("가입할래", "가입하고", "들고싶")) else state.get("topics", [])
     holiday_interest = (origin == "context" and "휴일 만기" in state.get("topics", [])
