@@ -13,8 +13,28 @@ import local_models
 import consultation
 import grounded
 import clauses
+import clause_index
 
 trace = ContextVar("trace", default=None)
+
+
+def passages(rows):
+    return [dict(documentId=int(s.row.id), institution=s.row.institution, snippet=s.text,
+                 start=s.start, end=s.end, topic=row.topic)
+            for row in rows for s in row.spans]
+
+
+def measured_rank(catalog, names, fields):
+    rows = list(clause_index.rank(catalog, names, fields))
+    record = trace.get()
+    if record is not None:
+        record["bank_top5"] = passages(rows[:5])[:5]
+        record["candidate_ids"] = list(dict.fromkeys(int(s.row.id) for row in rows for s in row.spans))
+        record["query_products"], record["query_topics"] = names, fields
+    return rows
+
+
+clauses.rank = measured_rank
 
 
 def measure(module, name):
@@ -28,14 +48,22 @@ def measure(module, name):
         start = time.perf_counter()
         try:
             result = original(*args, **kwargs)
+            if name == "handle":
+                record["excerpts"] = [dict(documentId=c["documentId"], institution=c["institution"],
+                                            snippet=c["snippet"]) for c in result["citations"]]
+                record["status"] = result["status"]
             if name == "answer":
                 record.update(products=args[2], topics=args[3], slots=args[4])
             if name == "generate":
                 record["generated"] = result is not None
             if name == "lookup_conditions":
                 record["direct"] = bool(result)
+                if result:
+                    record["candidate_ids"] = [int(i) for i in args[1].id]
             if name == "save":
                 record["state"] = {k: vars(v) for k, v in args[0].facts.items()}
+                if record.get("direct"):
+                    record["query_products"], record["query_topics"] = args[2], args[3]
             if name == "complete":
                 record["calls"].append(list(args[3]["properties"]))
             if name in ("plan_search", "retrieve_documents"):
@@ -54,6 +82,7 @@ for step in ("load_documents", "fetch_documents", "plan_search", "retrieve_docum
     measure(app, step)
 measure(local_models, "complete")
 measure(local_models, "_model")
+measure(consultation, "handle")
 measure(consultation, "classify")
 measure(consultation, "save")
 measure(grounded, "generate")
@@ -72,7 +101,7 @@ async def log_test_request(request, call_next):
     if request.url.path != "/ask":
         return await call_next(request)
     data = await request.json()
-    record = dict(key=fingerprint(data.get("sessionId"), data["question"]), ms={}, calls=[])
+    record = dict(key=fingerprint(data.get("sessionId"), data["question"]), bank=data["bank"], ms={}, calls=[])
     token = trace.set(record)
     try:
         return await call_next(request)

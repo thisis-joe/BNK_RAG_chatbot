@@ -230,3 +230,18 @@ def index(bank: str, docs: pd.DataFrame, products=()):
         result[name] = {topic: rows[0] for topic, rows in by_topic.items()
                         if len({key(row.value) for row in rows}) == 1 and rows[0].value}
     return result
+
+
+def rank(catalog, names, topics):
+    """Search across the bank. Interleave requested topics across named products."""
+    order = dict.fromkeys(topics)
+    if "기본금리" in order or "상품특징" in order:
+        order.setdefault("가입기간")
+    if "가입기간" in order or "가입금액" in order:
+        order.setdefault("상품특징")
+    preferred = dict.fromkeys(n for n in names if n in catalog)
+    for products in (preferred, sorted(catalog.keys() - preferred.keys())):
+        for topic in order:
+            for name in products:
+                if row := catalog[name].get(topic):
+                    yield row

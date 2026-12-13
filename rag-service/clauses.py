@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import pandas as pd
 
-from clause_index import HEADINGS, index, key
+from clause_index import HEADINGS, index, key, rank
 from clause_terms import amount_fits, available_periods, basic_rate, feature_minimum
 
 DEFAULT = ["가입대상", "가입금액", "가입기간"]
@@ -150,12 +150,20 @@ def answer(bank: str, docs: pd.DataFrame, products: list[str], topics: list[str]
     slots = {k: v for k, v in slots.items() if v is not None}
     if not topics and not (explore or slots.get("compare") or len(products) == 2):
         return None
-    catalog = index(bank, docs, products)
+    catalog = index(bank, docs)
     names = list(dict.fromkeys(products))[:2] or _candidates(catalog, slots, topics)
     if not names:
         return dict(answer="공시에서 요청 조건을 함께 확인할 수 있는 후보를 찾지 못했어요.",
                     status="INSUFFICIENT_EVIDENCE", citations=[], products=[])
     fields = list(dict.fromkeys((DEFAULT if explore or not topics else []) + topics))
+    # Do not cut the candidate set before resolving the requested products.
+    # Only explicitly requested or selected products may supply evidence.
+    candidates = list(rank(catalog, names, fields))
+    selected = {name: {} for name in names}
+    for row in candidates:
+        if row.product in selected:
+            selected[row.product][row.topic] = row
+    catalog = selected
     lines = []
     complete = True
     if explore:
