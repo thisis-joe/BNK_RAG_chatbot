@@ -60,6 +60,18 @@ def interpret(state, question):
         return invite(state, "stop")
     if has("쉽게", "다시말", "요약", "다시설명", "간단히", "한줄로", "다시정리"):
         return None
+    if has("준비물", "서류", "신분증", "증빙", "지참"):
+        return None
+    saving = has("모으", "모아", "모을", "마련", "준비", "저축", "보태", "쓸돈")
+    if saving and not has("가입", "해지", "조건", "통장", "금리", "무슨목적", "아니라", "말고"):
+        specific = next((label for label, words in (
+            ("여행 경비", ("여행", "휴가")), ("주거비", ("보증금", "전세", "이사", "내집")),
+            ("교육비", ("학비", "등록금", "학원")), ("비상금", ("비상", "갑자기")),
+            ("결혼 자금", ("결혼", "혼수")), ("노후 자금", ("노후", "은퇴")),
+            ("용돈", ("용돈",)), ("선물 비용", ("선물",)), ("가족을 위한 돈", ("가족", "부모님", "아이", "자녀")),
+        ) if has(*words)), None)
+        if specific:
+            state.set("purpose", specific, "interpretation")
     if re.search(r"\d", q) or has("기본", "이자", "금리", "한도", "조건", "비교", "차이", "기간", "해지", "인출", "가입", "대상", "서류"):
         return None
     if len(names) == 2 and (("예금" in q) != ("적금" in q)):
@@ -71,14 +83,9 @@ def interpret(state, question):
         return None
     if state.get("purpose") and has("왜모", "무슨목적", "어디에쓰", "목적이뭐", "어디쓸", "무슨돈"):
         return "DIRECT", f"앞서 {state.get('purpose')} 준비로 이해했어요. 목적이 달라졌다면 말씀해 주세요."
-    if has("모으", "모아", "모을", "마련", "준비", "저축", "보태", "쓸돈") and not has(
+    if saving and not has(
             "매달", "매월", "금액", "원씩", "목돈", "저축목표", "힘들", "어렵", "적금", "예금", "통장", "처음", "조금씩", "앞으로모", "나눠모"):
-        purpose = next((label for label, words in (
-            ("여행 경비", ("여행", "휴가")), ("주거비", ("보증금", "전세", "이사", "내집")),
-            ("교육비", ("학비", "등록금", "학원")), ("비상금", ("비상", "갑자기")),
-            ("결혼 자금", ("결혼", "혼수")), ("노후 자금", ("노후", "은퇴")),
-            ("용돈", ("용돈",)), ("선물 비용", ("선물",)), ("가족을 위한 돈", ("가족", "부모님", "아이", "자녀")),
-        ) if has(*words)), "나중에 쓸 돈")
+        purpose = state.get("purpose", "나중에 쓸 돈")
         state.set("purpose", purpose, "interpretation")
         if state.get("monthly") and state.get("kind") == "적금":
             if state.get("months"):

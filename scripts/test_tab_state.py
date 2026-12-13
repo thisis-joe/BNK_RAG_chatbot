@@ -36,3 +36,41 @@ class TabStateTests(TestCase):
             self.assertEqual((other.status, other.tabState, other.citations), ("RESET", "", []))
         with patch("tab_state._KEY", b"another process"):
             self.assertEqual(self.ask("일부 인출", token).status, "RESET")
+
+    def test_unknown_product_drops_references_but_preserves_customer_plan(self):
+        for name in ("가상정기예금", "가상상품적금"):
+            with self.subTest(name=name):
+                token = self.ask("매달 31만원씩 1년 적금 추천해줘").tabState
+                token = self.ask("정기예금 가입기간", token).tabState
+                failed = self.ask(name + "은 가입기간이 어떻게 돼?", token)
+                self.assertEqual(failed.status, "CLARIFY")
+                self.assertFalse(failed.citations)
+                check = self.ask("내 조건은 뭐였어?", failed.tabState)
+                self.assertIn("310,000원", check.answer)
+                self.assertIn("12개월", check.answer)
+                self.assertFalse(self.ask("그 상품 일부 인출은?", check.tabState).citations)
+
+    def test_age_documents_are_not_a_savings_goal(self):
+        token = self.ask("정기예금에 가입하고 싶어요").tabState
+        token = self.ask("만 16세인데 혼자 갈 수 있나요?", token).tabState
+        result = self.ask("그때 준비물은 뭐예요?", token)
+        self.assertNotIn("모아 둔 돈", result.answer)
+        self.assertIn("서류", result.answer)
+        self.assertIn("16세", self.ask("내 조건은?", result.tabState).answer)
+
+    def test_purpose_and_budget_in_one_turn_survive_correction(self):
+        token = self.ask("여행비 모으려고 매달 24만원씩 넣을래요").tabState
+        token = self.ask("일 년이요", token).tabState
+        token = self.ask("아니 19만원으로 바꿔줘", token).tabState
+        saved = self.ask("내 조건 다시 알려줘", token)
+        self.assertIn("여행 경비", saved.answer)
+        self.assertIn("190,000원", saved.answer)
+        self.assertNotIn("240,000원", saved.answer)
+        self.assertIn("12개월", saved.answer)
+        self.assertIn("여행 경비", self.ask("무슨 목적으로 모은다고 했지?", saved.tabState).answer)
+
+    def test_repeated_question_about_service_gives_a_concrete_example(self):
+        first = self.ask("이걸 쓰면 뭐가 편해지나요?")
+        second = self.ask("내가 직접 설명서 읽는 거랑 뭐가 달라요?", first.tabState)
+        self.assertNotEqual(first.answer, second.answer)
+        self.assertFalse(second.citations)
