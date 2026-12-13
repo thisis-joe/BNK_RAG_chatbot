@@ -1,0 +1,13 @@
+{
+  "scripts/holdout/private/dev-33ecae8/visitors.jsonl": {
+    "citations": 540,
+    "banks": {
+      "BNK부산은행": 236,
+      "BNK경남은행": 304
+    },
+    "download_checks": 0,
+    "pdfs": 16,
+    "pages": 24,
+    "errors": []
+  }
+}
