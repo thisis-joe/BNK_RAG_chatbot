@@ -156,6 +156,8 @@ def navigation(state, question):
         if any(k in text for k in ("상품", "종류", "목록", "예금", "적금")) and any(
                 k in text for k in ("뭐", "무슨", "어떤", "뭔", "보여", "보기", "있어", "있나요", "있니", "있죠", "있냐", "종류", "목록", "리스트", "이름만")) and not any(
                 k in text for k in ("질문", "입력", "쓰면", "몇개", "어떻게적", "말하면", "몰라도", "바꾸")):
+            if "예적금" in text or ("예금" in text and "적금" in text):
+                return "BROWSE", "both"
             return "BROWSE", "monthly" if "적금" in text else "lump" if "예금" in text else "both"
         if text in ("상품", "상품명", "상품이름", "상품들", "상품안내", "둘다보여줘"):
             return "BROWSE", "both"
