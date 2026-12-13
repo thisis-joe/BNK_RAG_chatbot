@@ -1,0 +1,976 @@
+{
+  "model": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "totals": {
+    "turns": 26,
+    "topics": 25,
+    "products": 26,
+    "facts": 26,
+    "matched": 25,
+    "calls": 9,
+    "cited": 26,
+    "errors": 0
+  },
+  "turns": [
+    {
+      "case": 1,
+      "turn": 1,
+      "bank": "BNK경남은행",
+      "question": "정기예금은 얼마부터 되고 돈을 얼마나 오래 묶어 둬야 하죠?",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "가입금액",
+        "가입기간"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "fetch_documents": 8,
+        "lookup_conditions": 1,
+        "answer": 35,
+        "save": 0,
+        "handle": 54
+      },
+      "answer": "정기예금\n가입금액 · 최소 100원부터 1원 단위 가입 가능, 최고 가입금액 제한 없음.\n가입기간 · 1개월 이상 5년 이내 (월 단위 또는 일 단위 가입 가능)",
+      "documents": [
+        1386,
+        1386
+      ]
+    },
+    {
+      "case": 1,
+      "turn": 2,
+      "bank": "BNK경남은행",
+      "question": "방금 답의 두 번째 항목만 다시 보여 주세요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "가입기간"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 6
+      },
+      "answer": "정기예금\n가입기간 · 1개월 이상 5년 이내 (월 단위 또는 일 단위 가입 가능)",
+      "documents": [
+        1386
+      ]
+    },
+    {
+      "case": 1,
+      "turn": 3,
+      "bank": "BNK경남은행",
+      "question": "그럼 만기가 쉬는 날이랑 그 뒤에 붙는 이자는 어떻게 돼요?",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "휴일 만기",
+        "만기후이율"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{ \"q1\": \"휴일 만기\", \"q2\": \"만기후이율\"}"
+      ],
+      "ms": {
+        "_model": 1595,
+        "complete": 11401,
+        "classify": 11404,
+        "lookup_conditions": 1,
+        "answer": 2,
+        "save": 0,
+        "handle": 11421
+      },
+      "answer": "정기예금\n휴일 만기 · 만기가 휴일인 경우 전 영업일에 해지할 수 있으며 만기해지로 적용됩니다. 다만, 이자는 일수로 계산하여 지급합니다.\n만기후이율 · (연%, 세전) ■ 만기후이율 경과기간 이 율 만기후 1개월 이내 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 50% 만기후 1개월 초과 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 20% * 이율은 소수점 둘째 자리까지 표시(소수점 셋째 자리에서 절사)\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1387,
+        1387
+      ]
+    },
+    {
+      "case": 2,
+      "turn": 1,
+      "bank": "BNK부산은행",
+      "question": "외화정기예금은 달러 말고 엔화도 받는지, 이자는 언제 들어오는지 궁금해요",
+      "products": [
+        "외화정기예금"
+      ],
+      "topics": [
+        "가입통화",
+        "이자지급"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{\"q1\": \"가입통화\", \"q2\": \"이자지급\"}"
+      ],
+      "ms": {
+        "fetch_documents": 24,
+        "_model": 0,
+        "complete": 1547,
+        "classify": 1549,
+        "lookup_conditions": 0,
+        "answer": 60,
+        "save": 0,
+        "handle": 1644
+      },
+      "answer": "외화정기예금\n가입통화 · 미국달러화(USD), 일본엔화(JPY), 유로화(EUR), 영국파운드화(GBP), 스위스프랑화(CHF), 호주달러화(AUD), 캐나다달러화(CAD), 중국위안화(CNY) (그 외 통화는 개별문의)\n이자지급 · 만기일시지급식 : 만기(후) 또는 중도해지 요청시 이자를 지급\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1284,
+        1284
+      ]
+    },
+    {
+      "case": 2,
+      "turn": 2,
+      "bank": "BNK부산은행",
+      "question": "이자 지급 말고 어떤 돈으로 맡길 수 있는지만요",
+      "products": [
+        "외화정기예금"
+      ],
+      "topics": [
+        "가입통화"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "topics"
+        ]
+      ],
+      "outputs": [
+        "{ \"topics\": [\"가입통화\"] }"
+      ],
+      "ms": {
+        "lookup_conditions": 0,
+        "find": 2,
+        "search": 202,
+        "related": 0,
+        "_model": 0,
+        "complete": 880,
+        "classify": 880,
+        "answer": 1,
+        "save": 0,
+        "handle": 1091
+      },
+      "answer": "외화정기예금\n가입통화 · 미국달러화(USD), 일본엔화(JPY), 유로화(EUR), 영국파운드화(GBP), 스위스프랑화(CHF), 호주달러화(AUD), 캐나다달러화(CAD), 중국위안화(CNY) (그 외 통화는 개별문의)\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1284
+      ]
+    },
+    {
+      "case": 3,
+      "turn": 1,
+      "bank": "BNK부산은행",
+      "question": "정기적금이랑 정기예금의 가입금액과 가입기간 비교해 주세요",
+      "products": [
+        "정기적금",
+        "정기예금"
+      ],
+      "topics": [
+        "가입금액",
+        "가입기간"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "answer": 1,
+        "save": 1,
+        "handle": 8
+      },
+      "answer": "|조건|정기적금|정기예금|\n|---|---|---|\n|가입금액|100원 이상 (제한없음)|최소 100원 이상 (제한없음)|\n|가입기간|6개월 ~ 60개월 (월 단위)|1개월 이상 ~ 60개월 이하 (월 단위)|",
+      "documents": [
+        645,
+        791,
+        645,
+        791
+      ]
+    },
+    {
+      "case": 3,
+      "turn": 2,
+      "bank": "BNK부산은행",
+      "question": "두 번째 항목만 두 상품 다 다시 볼래요",
+      "products": [
+        "정기적금",
+        "정기예금"
+      ],
+      "topics": [
+        "가입기간"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "answer": 1,
+        "save": 0,
+        "handle": 6
+      },
+      "answer": "|조건|정기적금|정기예금|\n|---|---|---|\n|가입기간|6개월 ~ 60개월 (월 단위)|1개월 이상 ~ 60개월 이하 (월 단위)|",
+      "documents": [
+        645,
+        791
+      ]
+    },
+    {
+      "case": 3,
+      "turn": 3,
+      "bank": "BNK부산은행",
+      "question": "첫 번째 상품 말고 두 번째 상품은 중간에 조금만 꺼낼 수 있나요?",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "일부 인출"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 1,
+        "answer": 1,
+        "save": 0,
+        "handle": 7
+      },
+      "answer": "정기예금\n일부 인출 · 이 예금은 나누어 인출 불가합니다.",
+      "documents": [
+        793
+      ]
+    },
+    {
+      "case": 4,
+      "turn": 1,
+      "bank": "BNK경남은행",
+      "question": "주니어Dream적금의 자동이체 우대 조건은요?",
+      "products": [
+        "주니어Dream적금"
+      ],
+      "topics": [
+        "우대금리"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 6
+      },
+      "answer": "주니어Dream적금\n우대금리 · 세부 조건과 예외는 답변근거의 공시 원문에서 확인해 주세요.",
+      "documents": [
+        1667
+      ]
+    },
+    {
+      "case": 4,
+      "turn": 2,
+      "bank": "BNK경남은행",
+      "question": "제가 횟수를 잘못 셌네요. 5회가 아니라 7회예요",
+      "products": [
+        "주니어Dream적금"
+      ],
+      "topics": [
+        "우대금리"
+      ],
+      "facts": {
+        "months": null,
+        "lump": null
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 5
+      },
+      "answer": "주니어Dream적금\n우대금리 · 세부 조건과 예외는 답변근거의 공시 원문에서 확인해 주세요.",
+      "documents": [
+        1667
+      ]
+    },
+    {
+      "case": 4,
+      "turn": 3,
+      "bank": "BNK경남은행",
+      "question": "자동이체는 잊고 가입대상만요",
+      "products": [
+        "주니어Dream적금"
+      ],
+      "topics": [
+        "가입대상"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 4
+      },
+      "answer": "주니어Dream적금\n가입대상 · 미성년자(만19세미만) 개인 · 가입제한 1인 1계좌",
+      "documents": [
+        1666,
+        1666
+      ]
+    },
+    {
+      "case": 5,
+      "turn": 1,
+      "bank": "BNK부산은행",
+      "question": "펫 적금에 매달 11만원씩 1년 넣을 때 우대 조건은요?",
+      "products": [
+        "펫 적금"
+      ],
+      "topics": [
+        "우대금리"
+      ],
+      "facts": {
+        "monthly": 110000,
+        "months": 12
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 9
+      },
+      "answer": "펫 적금\n우대금리 · 세부 조건과 예외는 답변근거의 공시 원문에서 확인해 주세요.",
+      "documents": [
+        585
+      ]
+    },
+    {
+      "case": 5,
+      "turn": 2,
+      "bank": "BNK부산은행",
+      "question": "아니, 매달 14만원으로 바꿔서 다시 봐 줘",
+      "products": [
+        "펫 적금"
+      ],
+      "topics": [
+        "우대금리"
+      ],
+      "facts": {
+        "monthly": 140000,
+        "months": 12
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 7
+      },
+      "answer": "펫 적금\n우대금리 · 세부 조건과 예외는 답변근거의 공시 원문에서 확인해 주세요.",
+      "documents": [
+        585
+      ]
+    },
+    {
+      "case": 5,
+      "turn": 3,
+      "bank": "BNK부산은행",
+      "question": "카드 실적은 32만원이고 지난 3개월 기준이면요?",
+      "products": [
+        "펫 적금"
+      ],
+      "topics": [
+        "우대금리"
+      ],
+      "facts": {
+        "카드 실적": 320000,
+        "monthly": 140000,
+        "months": 12
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 2,
+        "save": 0,
+        "handle": 7
+      },
+      "answer": "펫 적금\n우대금리 · “① 부산은행 펫(PET)신용카드 이용실적 우대이율 - 은행 펫(PET)신용카드 이용실적 50만원 이상 0.10%p, 100만원 이상 0.20%p 우대 ☞ 이 적금 신규 가입일을 포함하여 원 만기일 전일까지 부산은행 전산 으로 확인 가능한 부산은행 펫(PET)신용카드 매입금액 기준 ☞ 장기카드대출 및 현금서비스, 체크카드 이용 실적은 제외”\n“☞ 이 상품의 우대이율은 만기해지시에 적용되며, 중도해지시에는 지급 하지 않습니다.”\n“☞ 주거래 우대이율 등 다른 규정에서 정한 우대이율과 중복 적용은 불가합니다.”\n“※ 모든 우대 이율은 만기 해지시에 지급하며, 이 적금에 다른 기준(다른 상품의 특약)에서 정한 우대이율은 적용하지 아니합니다.”\n개별 적용 여부는 답변근거의 전체 조건을 확인해 주세요.",
+      "documents": [
+        585
+      ]
+    },
+    {
+      "case": 6,
+      "turn": 1,
+      "bank": "BNK경남은행",
+      "question": "정기예금 1년 기본금리와 만기 후 금리를 알려주세요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "만기후이율",
+        "기본금리"
+      ],
+      "facts": {
+        "months": 12
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 2,
+        "save": 1,
+        "handle": 6
+      },
+      "answer": "정기예금\n만기후이율 · (연%, 세전) ■ 만기후이율 경과기간 이 율 만기후 1개월 이내 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 50% 만기후 1개월 초과 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 20% * 이율은 소수점 둘째 자리까지 표시(소수점 셋째 자리에서 절사)\n기본금리 · 12개월 공시 기준 만기 연 2.55%, 월이자 연 2.45%",
+      "documents": [
+        1387,
+        1386,
+        1386
+      ]
+    },
+    {
+      "case": 6,
+      "turn": 2,
+      "bank": "BNK경남은행",
+      "question": "기간을 반년으로 정정할게요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "만기후이율",
+        "기본금리"
+      ],
+      "facts": {
+        "months": 6
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 5
+      },
+      "answer": "정기예금\n만기후이율 · (연%, 세전) ■ 만기후이율 경과기간 이 율 만기후 1개월 이내 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 50% 만기후 1개월 초과 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 20% * 이율은 소수점 둘째 자리까지 표시(소수점 셋째 자리에서 절사)\n기본금리 · 6개월 공시 기준 만기 연 2.50%, 월이자 연 2.40%",
+      "documents": [
+        1387,
+        1386,
+        1386
+      ]
+    },
+    {
+      "case": 6,
+      "turn": 3,
+      "bank": "BNK경남은행",
+      "question": "기본금리 말고 만기 뒤에 내버려 두면 붙는 이자만요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "만기후이율"
+      ],
+      "facts": {
+        "months": 6
+      },
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "topics"
+        ]
+      ],
+      "outputs": [
+        "{ \"topics\": [\"만기후이율\"] }"
+      ],
+      "ms": {
+        "lookup_conditions": 0,
+        "find": 1,
+        "search": 91,
+        "related": 0,
+        "_model": 0,
+        "complete": 1018,
+        "classify": 1019,
+        "answer": 1,
+        "save": 0,
+        "handle": 1117
+      },
+      "answer": "정기예금\n만기후이율 · (연%, 세전) ■ 만기후이율 경과기간 이 율 만기후 1개월 이내 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 50% 만기후 1개월 초과 만기시점 계약기간별 일반정기예금(만기지급식)기본이율 Ⅹ 20% * 이율은 소수점 둘째 자리까지 표시(소수점 셋째 자리에서 절사)\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1387
+      ]
+    },
+    {
+      "case": 7,
+      "turn": 1,
+      "bank": "BNK부산은행",
+      "question": "정기예금은 만기 전에 전부 찾아 버리면 이자가 어떻게 되고 알아서 다시 굴려 주기도 하나요?",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "중도해지",
+        "재예치"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{ \"q1\": \"중도해지\", \"q2\": \"재예치\"}"
+      ],
+      "ms": {
+        "_model": 0,
+        "complete": 1682,
+        "classify": 1682,
+        "lookup_conditions": 1,
+        "answer": 1,
+        "save": 0,
+        "handle": 1692
+      },
+      "answer": "정기예금\n중도해지 · 신규 가입일의 예치기간별 중도해지이율 적용 (단, 최저이율은 0.01%) 기본이율 × 적용률 × 경과일수/계약일수. 예치기간별 적용률 6개월 미만 40% 6개월 이상 ~ 9개월 미만 70% 9개월 이상 ~ 11개월 미만 80% 11개월 이상 ~ 만기일 전일 90% 이율은 가입일 기본이율, 이자는 가입 당시 약정한 세전 이자금액을 넘을 수 없어요.\n재예치 · 이 예금은 만기일에 재예치가 불가합니다.\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        792,
+        793
+      ]
+    },
+    {
+      "case": 7,
+      "turn": 2,
+      "bank": "BNK부산은행",
+      "question": "그럼 일부만 빼는 거랑 전액 해지하는 거 각각 알려 주세요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "일부 인출",
+        "중도해지"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{ \"q1\": \"일부 인출\", \"q2\": \"중도해지\"}"
+      ],
+      "ms": {
+        "_model": 0,
+        "complete": 1596,
+        "classify": 1596,
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 1603
+      },
+      "answer": "정기예금\n일부 인출 · 이 예금은 나누어 인출 불가합니다.\n중도해지 · 신규 가입일의 예치기간별 중도해지이율 적용 (단, 최저이율은 0.01%) 기본이율 × 적용률 × 경과일수/계약일수. 예치기간별 적용률 6개월 미만 40% 6개월 이상 ~ 9개월 미만 70% 9개월 이상 ~ 11개월 미만 80% 11개월 이상 ~ 만기일 전일 90% 이율은 가입일 기본이율, 이자는 가입 당시 약정한 세전 이자금액을 넘을 수 없어요.\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        793,
+        792
+      ]
+    },
+    {
+      "case": 8,
+      "turn": 1,
+      "bank": "BNK경남은행",
+      "question": "탄탄성공적금은 한 사람이 몇 개 만들 수 있고 돈을 매번 다르게 넣어도 되나요?",
+      "products": [
+        "탄탄성공적금"
+      ],
+      "topics": [
+        "가입제한",
+        "적립방법"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{\"q1\": \"가입제한\", \"q2\": \"적립방법\"}"
+      ],
+      "ms": {
+        "_model": 0,
+        "complete": 1456,
+        "classify": 1456,
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 1462
+      },
+      "answer": "탄탄성공적금\n가입제한 · 가입 좌수 제한없음\n적립방법 · 정기정액적립식\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1499,
+        1499
+      ]
+    },
+    {
+      "case": 8,
+      "turn": 2,
+      "bank": "BNK경남은행",
+      "question": "누가 들 수 있고 뭘 챙겨 가야 하죠?",
+      "products": [
+        "탄탄성공적금"
+      ],
+      "topics": [
+        "가입대상",
+        "가입제한"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": false,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{ \"q1\": \"가입대상\", \"q2\": \"가입제한\"}"
+      ],
+      "ms": {
+        "_model": 0,
+        "complete": 1414,
+        "classify": 1414,
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 1419
+      },
+      "answer": "탄탄성공적금\n가입대상 · 개인사업자 및 법인 (단, 국가 및 지방자치단체 제외)\n가입제한 · 가입 좌수 제한없음\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        1499,
+        1499
+      ]
+    },
+    {
+      "case": 9,
+      "turn": 1,
+      "bank": "BNK부산은행",
+      "question": "정기예금 말고 정기적금 가입기간은?",
+      "products": [
+        "정기적금"
+      ],
+      "topics": [
+        "가입기간"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 8
+      },
+      "answer": "정기적금\n가입기간 · 6개월 ~ 60개월 (월 단위)",
+      "documents": [
+        645
+      ]
+    },
+    {
+      "case": 9,
+      "turn": 2,
+      "bank": "BNK부산은행",
+      "question": "가입할 땐 어디로 가고 해지할 땐 어디로 가나요?",
+      "products": [
+        "정기적금"
+      ],
+      "topics": [
+        "가입방법",
+        "해지방법"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "INSUFFICIENT_EVIDENCE",
+      "calls": [
+        [
+          "q1",
+          "q2"
+        ]
+      ],
+      "outputs": [
+        "{ \"q1\": \"가입방법\", \"q2\": \"해지방법\"}"
+      ],
+      "ms": {
+        "_model": 0,
+        "complete": 2153,
+        "classify": 2153,
+        "lookup_conditions": 2,
+        "answer": 5,
+        "save": 0,
+        "handle": 2167
+      },
+      "answer": "정기적금\n가입방법 · 영업점, 디지털데스크\n해지방법 · 계약해지 할 경우 영업점 또는 비대면 채널을 통하여 해지할 수 있습니다. / 자동 만기 해지 서비스 이용 가능합니다.\n질문과 관련된 공시 항목이에요. 개별 적용 여부는 은행에 확인해 주세요.",
+      "documents": [
+        645,
+        647
+      ]
+    },
+    {
+      "case": 10,
+      "turn": 1,
+      "bank": "BNK경남은행",
+      "question": "정기예금과 정기적금 가입대상은?",
+      "products": [
+        "정기예금",
+        "정기적금"
+      ],
+      "topics": [
+        "가입대상"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "answer": 1,
+        "save": 0,
+        "handle": 7
+      },
+      "answer": "|조건|정기예금|정기적금|\n|---|---|---|\n|가입대상|제한 없음|제한 없음|",
+      "documents": [
+        1386,
+        1473
+      ]
+    },
+    {
+      "case": 10,
+      "turn": 2,
+      "bank": "BNK경남은행",
+      "question": "후자만 같은 조건으로 부탁해요",
+      "products": [
+        "정기적금"
+      ],
+      "topics": [
+        "가입대상"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 5
+      },
+      "answer": "정기적금\n가입대상 · 제한 없음",
+      "documents": [
+        1473
+      ]
+    },
+    {
+      "case": 10,
+      "turn": 3,
+      "bank": "BNK경남은행",
+      "question": "앞에 나온 다른 상품도 같은 항목으로요",
+      "products": [
+        "정기예금"
+      ],
+      "topics": [
+        "가입대상"
+      ],
+      "facts": {},
+      "checks": {
+        "topics": true,
+        "products": true,
+        "facts": true
+      },
+      "status": "OK",
+      "calls": [],
+      "outputs": [],
+      "ms": {
+        "lookup_conditions": 0,
+        "answer": 1,
+        "save": 0,
+        "handle": 7
+      },
+      "answer": "정기예금\n가입대상 · 제한 없음",
+      "documents": [
+        1386
+      ]
+    }
+  ],
+  "pdf": {
+    "citations": 44,
+    "banks": {
+      "BNK경남은행": 24,
+      "BNK부산은행": 20
+    },
+    "download_checks": 0,
+    "pdfs": 8,
+    "pages": 13,
+    "errors": []
+  }
+}
