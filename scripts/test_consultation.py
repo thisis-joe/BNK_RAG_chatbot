@@ -200,3 +200,10 @@ class ConsultationTests(TestCase):
         self.assertIn("1쪽", reply.answer)
         self.assertTrue(reply.citations)
         self.assertFalse(self.ask("몇 페이지예요?", B).citations)
+
+    def test_unit_per_account_does_not_change_product_to_monthly_savings(self):
+        self.ask("정기예금의 가입기간은?")
+        result = self.ask("30만원씩 두 계좌로 개설하려면요?")
+        self.assertIn("정기예금", result.answer)
+        self.assertIn("가입제한", result.answer)
+        self.assertNotIn("몇 개월로", result.answer)

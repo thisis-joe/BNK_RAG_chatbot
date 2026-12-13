@@ -50,9 +50,11 @@ def next_step(state, question):
         return None
     if mentions("꺼낼", "마음대로빼", "언제든빼", "수시로찾", "입출금이자유") and not state.get("active"):
         return "BROWSE", "liquid"
+    if state.get("active") and not mentions("추천", "다시찾", "새로찾", "골라", "다른상품"):
+        return None
     if mentions("매번달라", "불규칙", "남는돈이달", "일정하지", "들쭉날쭉", "자유롭게넣", "못넣는달"):
         return "BROWSE", "flexible"
-    if mentions("외화", "달러", "유로") and mentions("예금", "적금", "종류", "상품"):
+    if re.fullmatch(r"(?:외화|달러|유로)(?:예금|적금|상품)(?:도|이|은|는)?(?:있어|있나요|종류|뭐가있어|보여줘)요?", text):
         return "BROWSE", "foreign"
     if mentions("매달", "매월", "한달에", "조금씩", "다달이", "원씩"):
         mode = "적금"
@@ -61,7 +63,7 @@ def next_step(state, question):
     else:
         mode = None
     pending = state.get("pending")
-    if pending == "goal_type" or state.get("active") and (not mode or pending == "amount_unit"):
+    if pending == "goal_type":
         return None
     if (not state.last and not mode and not pending and
             mentions("저축은처음", "돈을모", "돈을좀모", "저축하고", "돈좀모", "저축을시작")):
