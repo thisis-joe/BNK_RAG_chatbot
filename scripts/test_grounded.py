@@ -58,3 +58,10 @@ class ClaimTests(unittest.TestCase):
                       answer="|조건|가|나|\n|---|---|---|\n|가입기간|12개월|공시에서 확인하지 못했어요.|")
         self.assertEqual(grounded.realize(output, ["가", "나"], ["가입기간"], "기간?"), output)
         infer.assert_not_called()
+
+    @patch("grounded.infer")
+    def test_korean_final_predicate_keeps_negation(self, infer):
+        for final in ("가능", "불가"):
+            infer.return_value = grounded.Sentence(answer=f"일부 인출은 {final}입니다.")
+            self.assertEqual(grounded.generate("예금", "일부 인출", final, "언제?"),
+                             f"예금 일부 인출은 {final}해요.")

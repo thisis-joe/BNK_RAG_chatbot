@@ -52,6 +52,8 @@ def generate(product, topic, value, question):
     text = verified_sentence(sentence.answer.strip().removeprefix(product).strip(), topic, value)
     if text is None:
         return None
+    # Inflect only the final predicate, after validating the complete, unmodified claim.
+    text = re.sub(r"(가능|불가)입니다[.]?$", r"\1해요.", text)
     return product + " " + text
 
 
