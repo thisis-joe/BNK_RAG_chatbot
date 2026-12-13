@@ -2,6 +2,7 @@ const picker = document.querySelector("#bank-picker");
 const bankTitle = document.querySelector("#bank-title");
 const panel = document.querySelector("#chatbot-panel");
 const closeButton = document.querySelector("#chatbot-close");
+const endButton = document.querySelector("#chat-end");
 const newButton = document.querySelector("#chat-new");
 const chatDate = document.querySelector("#chat-date");
 const messages = document.querySelector("#chat-messages");
@@ -12,7 +13,7 @@ let pending = false;
 let chatSessionId = null;
 let sessionController = null;
 let selectedBank = null;
-let chatHistory = [];
+let tabState = "";
 
 const starterQuestions = [
     "어떤 상품이 있나요?",
@@ -66,14 +67,6 @@ function updateChatViewport() {
 
 function scrollMessagesToBottom() {
     messages.scrollTop = messages.scrollHeight;
-}
-
-function rememberChatTurn(role, content) {
-    if (!content) {
-        return;
-    }
-    chatHistory.push({role, content: String(content).slice(0, 1200)});
-    chatHistory = chatHistory.slice(-10);
 }
 
 function focusChatInput() {
@@ -234,7 +227,7 @@ function renderEvidence(citations, bank) {
 }
 
 function renderFeedbackActions(historyId) {
-    if (!historyId) {
+    if (!Number.isSafeInteger(historyId) || historyId <= 0) {
         return "";
     }
     return `
@@ -298,7 +291,7 @@ function changeSession(bank, resetAnswer) {
     sessionController = bank ? new AbortController() : null;
     chatSessionId = bank ? newSessionId() : null;
     selectedBank = bank;
-    chatHistory = [];
+    tabState = "";
     pending = false;
     form.querySelector(".chat-send").disabled = false;
     input.value = "";
@@ -306,8 +299,8 @@ function changeSession(bank, resetAnswer) {
     picker.hidden = Boolean(bank);
     panel.hidden = !bank;
     setChatOpen(Boolean(bank));
+    bankTitle.textContent = bank ?? "";
     if (bank) {
-        bankTitle.textContent = bank;
         chatDate.textContent = todayText();
         welcome(resetAnswer);
     }
@@ -368,6 +361,14 @@ function welcome(resetAnswer) {
     });
 }
 
+function validAnswer({answer, citations}, bank) {
+    const otherBank = bank === "BNK부산은행" ? /경남(은행|뱅크)|bnk경남/i : /부산(은행|뱅크)|bnk부산/i;
+    return typeof answer === "string" && answer.trim() && !otherBank.test(answer.replace(/\s/g, ""))
+        && Array.isArray(citations) && citations.every(c =>
+            c?.institution === bank && Number.isSafeInteger(c.documentId) && c.documentId > 0
+            && typeof c.title === "string" && c.title.trim() && typeof c.snippet === "string" && c.snippet.trim());
+}
+
 async function ask(question) {
     if (!selectedBank || pending) return;
     pending = true;
@@ -384,12 +385,11 @@ async function ask(question) {
                 question,
                 bank: selectedBank,
                 sessionId,
-                history: chatHistory
+                tabState
             })
         });
         if (sessionId !== chatSessionId) return;
-        if (!Array.isArray(result.citations) || result.citations.some(citation =>
-            citation.institution !== selectedBank || !citation.documentId || !citation.title || !citation.snippet)) {
+        if (!validAnswer(result, selectedBank)) {
             loading.querySelector(".bot-bubble").textContent = "선택한 은행의 근거를 확인할 수 없어 답변을 표시하지 않았습니다.";
             return;
         }
@@ -402,9 +402,8 @@ async function ask(question) {
             ${renderEvidence(result.citations, selectedBank)}
             ${renderFeedbackActions(result.historyId)}
         `;
-        if (result.status !== "FALLBACK") {
-            rememberChatTurn("user", question);
-            rememberChatTurn("assistant", result.answer);
+        if (result.status !== "FALLBACK" && typeof result.tabState === "string" && result.tabState.trim()) {
+            tabState = result.tabState;
         }
         const evidence = loading.querySelector(".evidence-panel");
         evidence?.addEventListener("toggle", () => {
@@ -465,12 +464,15 @@ picker.addEventListener("click", (event) => {
 
 newButton.addEventListener("click", () => changeSession(selectedBank));
 
-closeButton.addEventListener("click", () => {
+function endChat() {
     input.blur();
     const previous = picker.querySelector(`[data-bank="${selectedBank}"]`);
     changeSession(null);
-    previous.focus();
-});
+    previous?.focus();
+}
+
+closeButton.addEventListener("click", endChat);
+endButton.addEventListener("click", endChat);
 
 input.addEventListener("focus", () => {
     updateChatViewport();

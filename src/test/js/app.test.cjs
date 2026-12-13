@@ -42,8 +42,8 @@ function chat(crypto = webcrypto, {mobile = false, replay = false} = {}) {
         // Intentionally allow aborted requests to finish out of order.
         fetch: (url, {signal, body}) => new Promise(resolve => requests.push({
             url, signal, body: JSON.parse(body),
-            reply: (answer, status = "DIRECT", citations = []) =>
-                resolve({ok: true, json: () => ({answer, status, citations})})
+            reply: (answer, status = "DIRECT", citations = [], tabState = "signed.state", historyId = null) =>
+                resolve({ok: true, json: () => ({answer, status, citations, tabState, historyId})})
         }))
     });
     vm.runInContext(script, context);
@@ -83,7 +83,7 @@ test("each keyboard-accessible starter sends the displayed question once in the 
         assert.equal(url, "/api/ask");
         assert.match(body.sessionId, uuid);
         assert.notEqual(body.sessionId, requests[i - 1]?.body.sessionId);
-        assert.deepEqual(body, {question, bank: i === 2 ? otherBank : bank, sessionId: body.sessionId, history: []});
+        assert.deepEqual(body, {question, bank: i === 2 ? otherBank : bank, sessionId: body.sessionId, tabState: ""});
         assert.ok(messages.children[2].innerHTML.includes(question));
         reply("답변");
         await turn;
@@ -103,7 +103,8 @@ test("mobile starters avoid focusing the input and preserve a draft for manual f
     const submit = () => get("#chat-form").events.submit({preventDefault() {}});
     const followUp = submit();
     assert.equal(requests[1].body.question, "조건은요?");
-    assert.deepEqual(requests[1].body.history.map(item => item.content), ["어떤 상품이 있나요?", "상품 안내"]);
+    assert.equal(requests[1].body.tabState, "signed.state");
+    assert.ok(!("history" in requests[1].body));
     requests[1].reply("조건 안내");
     await followUp;
 
@@ -134,7 +135,7 @@ test("natural-language reset keeps the bank and replaces the UUID, history and t
     const reset = ask("처음부터");
     assert.match(requests[0].body.sessionId, uuid);
     assert.equal(requests[1].body.sessionId, requests[0].body.sessionId);
-    assert.deepEqual(requests[1].body.history.map(m => m.content), ["상품", "답변"]);
+    assert.equal(requests[1].body.tabState, "signed.state");
     requests[1].reply("경남은행 상담을 다시 시작합니다.", "RESET");
     await reset;
     assert.equal(send.disabled, false);
@@ -144,7 +145,7 @@ test("natural-language reset keeps the bank and replaces the UUID, history and t
     const next = ask("안녕");
     assert.equal(requests[2].body.bank, bank);
     assert.notEqual(requests[2].body.sessionId, requests[1].body.sessionId);
-    assert.deepEqual(requests[2].body.history, []);
+    assert.equal(requests[2].body.tabState, "");
     requests[2].reply("안녕하세요");
     await next;
 });
@@ -180,7 +181,7 @@ test("new chat rotates the UUID even on LAN previews without randomUUID", async 
     const second = ask("새 질문");
     assert.match(requests[1].body.sessionId, uuid);
     assert.notEqual(requests[0].body.sessionId, requests[1].body.sessionId);
-    assert.deepEqual(requests[1].body.history, []);
+    assert.equal(requests[1].body.tabState, "");
     requests[1].reply("새 답변");
     await second;
 });
@@ -207,7 +208,7 @@ test("only the expandable evidence contains the PDF, exact excerpts and page num
     assert.equal(requests.length, 1);
 });
 
-test("foreign citations and outages stay out of the next request history", async () => {
+test("foreign citations and outages never replace the signed state", async () => {
     const {requests, messages, ask} = chat();
     const first = ask("질문");
     requests[0].reply("다른 은행 답변", "OK", [{institution: "BNK부산은행", documentId: 2, title: "상품", snippet: "다른 출처"}]);
@@ -217,10 +218,49 @@ test("foreign citations and outages stay out of the next request history", async
     requests[1].reply("잠시 후 다시 시도해 주세요.", "FALLBACK");
     await second;
     const third = ask("안녕");
-    assert.deepEqual(requests[2].body.history, []);
+    assert.equal(requests[2].body.tabState, "");
     requests[2].reply("안녕하세요.");
     await third;
     assert.doesNotMatch(messages.children[7].querySelector(".bot-bubble").innerHTML, /답변근거|DIRECT|PDF/);
+});
+
+test("a bank notice, outage or invalid state keeps the last valid token without feedback links", async () => {
+    const {requests, messages, ask} = chat();
+    const first = ask("금액");
+    requests[0].reply("답변", "DIRECT", [], "opaque-1.SIGNED");
+    await first;
+    assert.doesNotMatch(messages.children.at(-1).querySelector(".bot-bubble").innerHTML, /feedback|도움됨|개선 필요/);
+    for (const [status, token] of [["DIRECT", null], ["FALLBACK", "bad"], ["DIRECT", ""], ["OK", 123]]) {
+        const turn = ask("기간은요?");
+        const request = requests.at(-1);
+        assert.equal(request.body.tabState, "opaque-1.SIGNED");
+        request.reply("안내", status, [], token);
+        await turn;
+    }
+    const last = ask("다시");
+    assert.equal(requests.at(-1).body.tabState, "opaque-1.SIGNED");
+    requests.at(-1).reply("답변");
+    await last;
+});
+
+test("end discards the draft and prevents a pending answer from re-opening the chat", async () => {
+    const {requests, messages, ask, get, select} = chat();
+    const turn = ask("첫 질문");
+    get("#chat-input").value = "작성 중";
+    get("#chat-end").events.click();
+    assert.ok(requests[0].signal.aborted);
+    requests[0].reply("늦은 답변");
+    await turn;
+    assert.equal(get("#chat-input").value, "");
+    assert.equal(get("#chatbot-panel").hidden, true);
+    assert.equal(get("#bank-picker").hidden, false);
+    assert.equal(messages.children.length, 0);
+    select(bank);
+    const next = ask("새 질문");
+    assert.notEqual(requests[1].body.sessionId, requests[0].body.sessionId);
+    assert.equal(requests[1].body.tabState, "");
+    requests[1].reply("답변");
+    await next;
 });
 
 test("comparison columns keep the supplied order, escaping and exceptions", async () => {
