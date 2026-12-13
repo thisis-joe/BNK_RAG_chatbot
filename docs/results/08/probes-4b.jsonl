@@ -1,0 +1,12 @@
+{"stage": "load", "given": "GGUF", "expected": "loaded", "output": "loaded", "seconds": 3.111, "peak_rss": 4275519488}
+{"stage": "A", "given": "안녕하세요! 어떤 도움을 받을 수 있나요?", "expected": "상품 권유 없이 인사 또는 공감", "output": "안녕하세요! 어떻게 도와드릴까요? 😊", "seconds": 2.478, "peak_rss": 5531189248}
+{"stage": "A", "given": "돈 모으기 너무 힘들다", "expected": "상품 권유 없이 인사 또는 공감", "output": "그렇게 느끼시면 정말 힘들겠어요. 조금씩이라도 꾸준히 해보는 걸 추천해요. 작은 습관이 큰 변화를 만듭니다. 같이 생각해보면 어떨까요?", "seconds": 3.699, "peak_rss": 5531189248}
+{"stage": "B", "given": "중간에 조금만 꺼내면요?", "expected": ["일부 인출"], "output": ["일부 인출"], "seconds": 2.122, "peak_rss": 5531189248}
+{"stage": "B", "given": "중간에 깰 수 있어?", "expected": ["중도해지"], "output": ["중도해지"], "seconds": 0.628, "peak_rss": 5531189248}
+{"stage": "B", "given": "끝나면 알아서 다시 들어가요?", "expected": ["재예치"], "output": ["예금자보호"], "seconds": 0.697, "peak_rss": 5531189248}
+{"stage": "B", "given": "누구나 들 수 있어요?", "expected": ["가입대상"], "output": ["예금자보호"], "seconds": 0.661, "peak_rss": 5531189248}
+{"stage": "B-server", "given": "매달 30", "expected": {}, "output": {"kind": "적금"}, "seconds": 0.0, "peak_rss": 5531189248}
+{"stage": "B-server", "given": "아니 20만원, 6개월만", "expected": {"monthly": 200000, "months": 6}, "output": {"kind": "적금", "months": 6, "monthly": 200000}, "seconds": 0.0, "peak_rss": 5531189248}
+{"stage": "C", "given": {"질문": "일부 인출할 수 있나요?", "근거": "만기일 전일까지 2회 이내 가능"}, "expected": "만기일 전일까지 2회 이내 가능", "output": "예, 일부 인출이 가능합니다. 만기일 전일까지 2회 이내 가능합니다.", "seconds": 2.501, "peak_rss": 5531189248}
+{"stage": "C", "given": {"질문": "자동으로 갱신되나요?", "근거": "이 예금은 만기일에 자동재예치가 불가합니다."}, "expected": "이 예금은 만기일에 자동재예치가 불가합니다.", "output": "아니요, 자동으로 갱신되지 않습니다.", "seconds": 1.389, "peak_rss": 5531189248}
+{"stage": "C", "given": {"질문": "끝나는 날이 휴일이면 어떻게 해요?", "근거": "만기가 휴일인 경우 전 영업일에 해지할 수 있으며 만기해지로 적용됩니다. 다만, \n이자는 일수로 계산하여 지급합니다."}, "expected": "만기가 휴일인 경우 전 영업일에 해지할 수 있으며 만기해지로 적용됩니다. 다만, \n이자는 일수로 계산하여 지급합니다.", "output": "만기가 휴일인 경우 전 영업일에 해지할 수 있으며, 만기해지로 적용됩니다. 다만 이자는 일수로 계산하여 지급합니다.", "seconds": 3.492, "peak_rss": 5531189248}
