@@ -10,6 +10,7 @@ import condition_rows
 import conversation
 import grounded
 import fine_passages
+from product_scope import resolve
 from guidance import boundaries, guidance, limit_answer
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
@@ -84,21 +85,7 @@ def message(answer, status="CLARIFY"):
 
 
 def product_names(text, docs):
-    """Scan left to right, consuming nested names only at their actual position."""
-    spans = []
-    for name in docs.product_name.dropna().unique():
-        key = plain(name)
-        if not key:
-            continue
-        for match in re.finditer(re.escape(key), text):
-            spans.append((match.start(), -len(key), name))
-    end, result = 0, []
-    for start, length, name in sorted(spans):
-        if start >= end:
-            if name not in result:
-                result.append(name)
-            end = start - length
-    return result
+    return list(resolve(text, docs).products)
 
 
 def checked(result, bank, docs, products):
@@ -150,15 +137,17 @@ def detail(state, docs, names, question, origin, limits):
 
 
 def respond(state, question, docs, lookup, answer):
-    text = plain(question)
-    names = product_names(text, docs)
+    previous = state.get("candidates", [])
+    scope = resolve(question, docs, previous)
+    if scope.clarify:
+        state.reset()
+        return message("비슷한 이름의 상품이 있어요. 공시에 나온 상품명을 정확히 알려주시겠어요?")
+    names = list(scope.products)
+    text = plain(scope.remainder)
     if len(names) > 2:
         return message("한 번에 두 상품까지 비교할 수 있어요. 어떤 두 상품을 살펴볼까요?")
-    for name in names:
-        text = text.replace(plain(name), "", 1)
-    previous = state.get("candidates", [])
     limits = boundaries(text)
-    if limits and not names and not previous and not topics(text):
+    if limits and not names and not topics(text):
         return limit_answer(limits, state.bank)
     if len(names) == 1 and state.get("active") and names[0] != state.get("active") and has(
             text, ("그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑")):
@@ -177,11 +166,7 @@ def respond(state, question, docs, lookup, answer):
         if len(previous) <= ordinal:
             return message("앞서 안내한 후보 중 해당 순서를 찾지 못했어요. 상품명을 알려주시겠어요?")
         names, origin = [previous[ordinal]], "ordinal"
-    # Keep decimal points and delimiters. Remove confirmed names so digits in
-    # a product title cannot become a customer's age or deposit amount.
-    quantities = question
-    for name in names:
-        quantities = re.sub(r"\s*".join(map(re.escape, "".join(name.split()))), " ", quantities, flags=re.I)
+    quantities = scope.remainder
     if update_conditions(state, quantities):
         if names:
             state.set("active", names[0] if len(names) == 1 else None, origin)
@@ -199,8 +184,13 @@ def respond(state, question, docs, lookup, answer):
     if not names and len(previous) > 1 and has(text, ("둘다", "두개", "각각", "둘중", "나란히")):
         compare = True
     refine = state.get("intent") == "탐색" and has(text, ("원", "개월", "년", "아니", "달"))
-    explore = not names and (has(text, ("추천", "골라", "찾아")) or refine or not previous and (
-        has(text, ("목돈", "매달", "매월", "모으", "적금", "예금", "다달이")) or state.get("pending") == "amount_unit"))
+    explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
+    unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
+    if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
+        state.reset()
+        return message("말씀하신 상품을 정확히 확인하지 못했어요. 공시에 적힌 전체 이름을 알려주세요.")
+    explore = not names and (explicit_search or refine or not previous and (
+        has(text, ("목돈", "매달", "매월", "모으", "다달이")) or state.get("pending") == "amount_unit"))
     if not names and not explore:
         if compare and previous:
             names = previous
