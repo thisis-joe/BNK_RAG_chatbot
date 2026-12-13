@@ -87,3 +87,22 @@ class TabStateTests(TestCase):
         token = self.ask("한 달에 25만원", token).tabState
         token = self.ask("6개월", token).tabState
         self.assertIn("4,500,000원", self.ask("얼마 부족해?", token).answer)
+
+    def test_ambiguous_amount_change_needs_a_role_and_stays_in_tab(self):
+        from tab_state import restore
+        token = self.ask("매달 18만원씩 1년 적금 추천해 줘").tabState
+        token = self.ask("카드 실적은 42만원인데 우대 조건은?", token).tabState
+        r = self.ask("아니 32만원으로 수정해줘", token)
+        self.assertEqual(r.status, "CLARIFY")
+        self.assertIn("월 납입액", r.answer)
+        self.assertIn("카드 실적", r.answer)
+        before = restore(r.tabState, self.key, K)
+        self.assertEqual(before.get("monthly"), 180000)
+        self.assertEqual(before.get("카드 실적"), 420000)
+        r = self.ask("카드 실적이요", r.tabState)
+        r = self.ask("내가 말한 조건은?", r.tabState)
+        self.assertIn("320,000", r.answer)
+        self.assertIn("180,000", r.answer)
+        self.assertIn("12개월", r.answer)
+        self.assertNotIn("420,000", r.answer)
+        self.assertNotIn("320,000", self.ask("내가 말한 조건은?").answer)

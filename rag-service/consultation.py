@@ -502,7 +502,8 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
         text = plain(question)
-    navigation = (intake.recall_plan(state, text) or continuation.interpret(state, question)
+    navigation = (intake.clarify_revision(state, question) or intake.recall_plan(state, text)
+                  or continuation.interpret(state, question)
                   or discovery.navigation(state, question))
     if navigation and navigation[0] == "PREFER":
         selected = navigation[1]
