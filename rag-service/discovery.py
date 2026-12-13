@@ -102,6 +102,11 @@ def navigation(state, question):
     generic = category.startswith(("예금", "적금", "예적금", "상품", "어떤상품", "어떤적금", "어떤예금",
                                    "무슨상품", "자유롭게넣는", "지금팔고있는", "외화", "달러", "유로"))
     generic = generic and len(category) <= 20 and not re.search(r"\d", text)
+    # A currency prefix alone cannot establish that this is a category request.
+    # Preserve the named contract whenever an opening or closing channel is asked.
+    if (any(k in text for k in (*families, "상품", "개설", "가입", "해지", "열고", "만들"))
+            and any(k in text for k in ("앱", "모바일", "창구", "영업점", "폰으로", "온라인", "비대면", "인터넷", "개설"))):
+        return None
     if (any(k in text for k in families) and not generic
             and not any(k in text for k in ("마음대로꺼낼", "수시로찾", "입출금이자유", "필요할때", "예적금은뭘"))):
         return None

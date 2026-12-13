@@ -79,8 +79,9 @@ def contextual_topics(text, question, labels, state, comparison):
         add("지원금")
     if mentioned(text, ("자유롭게", "정액식", "자유식", "자유적립", "정기적립", "적립방식", "일정하게")):
         add("적립방법")
-    if "해지" in text and "가입방법" in labels and not mentioned(text, ("신규", "가입", "개설")):
-        labels.remove("가입방법")
+    if "가입방법" in labels and mentioned(text, ("해지", "닫는", "닫을", "닫고")):
+        if not mentioned(text, ("신규", "가입", "개설", "열고", "열때", "만들")):
+            labels.remove("가입방법")
         add("해지방법")
     if "휴일 만기" in labels and not ("만기" in text or "끝" in text or "해지" in text or "만료" in text):
         labels.remove("휴일 만기")
@@ -97,6 +98,8 @@ def contextual_topics(text, question, labels, state, comparison):
             add("가입기간")
     if "이자" in text and mentioned(text, ("매월", "매달", "월마다", "언제", "지급", "받는날")):
         add("이자지급")
+    elif not labels and "이자" in text and mentioned(text, ("붙", "얼마", "이율", "받", "생기")):
+        add("기본금리")
     if not labels and mentioned(text, ("정정", "바꿔", "아니", "수정", "다시", "그대로", "그조건", "그건", "그쪽")):
         labels = previous.copy()
     if "가입제한" in previous and mentioned(text, ("분기", "여러", "남은", "추가", "나눠", "계좌", "제한")):

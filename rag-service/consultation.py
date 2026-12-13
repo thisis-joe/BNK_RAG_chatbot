@@ -578,6 +578,11 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
         return message("선택한 은행에서 확인할 수 있는 활성 공시가 없어요.", "NO_DOCUMENTS")
     try:
         if menu:
+            # A catalogue name outranks generic words like "상품" or "종류".
+            scope = resolve(question, docs)
+            if scope.products or scope.clarify:
+                menu = None
+        if menu:
             seen = state.get("seen", []) if menu == "more" else []
             state.set("intent", "목록", "user")
             state.set("menu", menu, "server")

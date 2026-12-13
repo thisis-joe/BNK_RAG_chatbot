@@ -69,3 +69,21 @@ class ProductMemoryTests(TestCase):
             result = self.ask(q, token)
             self.assertNotIn("|조건|", result.answer)
             self.assertNotIn("|조건|", self.ask("둘을 비교해줘", result.tabState).answer)
+
+    def test_foreign_product_question_is_not_a_local_currency_menu(self):
+        from test_clauses import page
+        import pandas as pd
+        names = ["외화보통예금", "외화당좌예금", "정기예금", "정기적금"]
+        self.fetch.side_effect = None
+        self.fetch.return_value = pd.DataFrame([
+            page("가입방법\n창구에서 신규\n해지방법\n창구 방문\n상품특징\n개인용", number=i, name=n)
+            for i, n in enumerate(names, 1)])
+        first = self.ask("외화보통예금은 모바일로 만들 수 있어요?")
+        self.assertEqual({c.productName for c in first.citations}, {names[0]})
+        second = self.ask("외화당좌예금은 어떤 종류가 있어?", first.tabState)
+        self.assertNotIn("정기예금", second.answer)
+        second = self.ask("외화당좌예금은 어느 지점에서 개설하나요?", first.tabState)
+        result = self.ask("두 상품 모두 앱으로 열고 닫을 수 있나요?", second.tabState)
+        self.assertIn("|가입방법|", result.answer)
+        self.assertIn("|해지방법|", result.answer)
+        self.assertEqual({c.productName for c in result.citations}, set(names[:2]))
