@@ -46,7 +46,10 @@ def contextual_topics(text, question, labels, state, comparison):
             add(heading)
     if not labels and len(previous) == 1 and mentioned(text, ("몇번", "횟수", "그날", "그때", "어떻게돼")):
         labels = previous.copy()
-    if mentioned(text, ("밀렸", "밀리", "미뤄", "연체")) and not labels:
+    delay = state.facts.get("delay_months")
+    delayed = delay and delay.turn == state.turn
+    if not labels and (delayed or mentioned(text, ("밀렸", "밀리", "미뤄", "연체", "미납"))
+                       or "납입 지연" in previous and "만기" in text and mentioned(text, ("늦", "미뤄", "밀", "연장"))):
         add("납입 지연")
     interest = mentioned(text, ("금리", "이율", "이자", "우대", "세전", "연몇", "퍼센트"))
     if mentioned(text, ("기본이자", "기본연", "연이율", "기본으로", "기본은", "기본만", "기본얼마", "기본몇")) or (
@@ -94,12 +97,15 @@ def contextual_topics(text, question, labels, state, comparison):
         if re.search(r"\d+(?:천|백|만|억|천만|백만)?원", units) or (
                 "원" in units and mentioned(units, ("만원", "천원", "억원"))):
             add("가입금액")
-        if re.search(r"\d+(?:달|개월|년)", units) or mentioned(units, ("얼마나오래", "얼마나길", "언제끝", "끝나는시점", "년짜리", "달짜리", "기간폭")):
+        if (not delayed and re.search(r"\d+(?:달|개월|년)", units)) or mentioned(units, ("얼마나오래", "얼마나길", "언제끝", "끝나는시점", "년짜리", "달짜리", "기간폭")):
             add("가입기간")
-    if "이자" in text and mentioned(text, ("매월", "매달", "월마다", "언제", "지급", "받는날")):
+    if "이자" in text and mentioned(text, ("매월", "매달", "월마다", "월이자로", "언제", "지급", "받는날")):
         add("이자지급")
     elif not labels and "이자" in text and mentioned(text, ("붙", "얼마", "이율", "받", "생기")):
-        add("기본금리")
+        if mentioned(text, ("한도", "초과", "가득")) and mentioned(previous, ("입금한도", "가입금액")):
+            add("입금한도")
+        elif not mentioned(text, ("입금", "이체", "넘", "굴리", "해지", "세후")):
+            add("기본금리")
     if not labels and mentioned(text, ("정정", "바꿔", "아니", "수정", "다시", "그대로", "그조건", "그건", "그쪽")):
         labels = previous.copy()
     if "가입제한" in previous and mentioned(text, ("분기", "여러", "남은", "추가", "나눠", "계좌", "제한")):

@@ -39,7 +39,7 @@ class Consultation:
     def clear_product(self):
         """An unresolved contract makes references unsafe, not the customer's own plan."""
         for key in ("active", "candidates", "recent_pair", "topics", "evidence", "seen", "preference", "menu",
-                    "intent", "pending", "unitless", "uncertain"):
+                    "intent", "pending", "unitless", "uncertain", "delay_months"):
             self.facts.pop(key, None)
         self.last = None
 
@@ -172,10 +172,19 @@ def update_term(state, text):
     terms = []
     last_end = 0
     for match in TERM.finditer(text):
+        # A duration belongs to its local predicate. Missed instalments do
+        # not change the customer's chosen contract or its rate period.
+        before, after = plain(text[last_end:match.start()]), plain(text[match.end():])
+        months = int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0)
+        if (before.endswith(("연체", "미납", "납입지연")) or
+                after.removeprefix("동안").lstrip("을이나째").startswith(("밀렸", "밀리", "연체", "미납", "못냈", "못넣"))):
+            state.set("delay_months", months)
+            last_end = match.end()
+            continue
         if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
             terms.clear()
         last_end = match.end()
-        terms.append(int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0))
+        terms.append(months)
     if terms:
         ambiguous = len(set(terms)) > 1
         if state.get("months") and state.get("months") != terms[0]:

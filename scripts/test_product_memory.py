@@ -87,3 +87,31 @@ class ProductMemoryTests(TestCase):
         self.assertIn("|가입방법|", result.answer)
         self.assertIn("|해지방법|", result.answer)
         self.assertEqual({c.productName for c in result.citations}, set(names[:2]))
+
+    def test_late_payments_do_not_change_the_contract(self):
+        from tab_state import restore
+        token = self.ask("정기적금 1년 가입기간은?").tabState
+        result = self.ask("두 달 밀렸어요", token)
+        state = restore(result.tabState, self.sid, K)
+        self.assertEqual((state.get("months"), state.get("delay_months")), (12, 2))
+        self.assertNotIn("가입기간 ·", result.answer)
+        result = self.ask("그럼 만기가 늦어져요?", result.tabState)
+        self.assertIn("2개월", result.answer)
+        self.assertEqual(result.status, "INSUFFICIENT_EVIDENCE")
+        self.assertNotIn("만기후이율", result.answer)
+        self.assertIn("12개월", self.ask("내 조건은?", result.tabState).answer)
+        other = self.ask("정기예금 가입기간 알려줘", result.tabState)
+        self.assertIsNone(restore(other.tabState, self.sid, K).get("delay_months"))
+
+    def test_rate_and_monthly_payment_are_separate(self):
+        from test_clauses import page
+        import pandas as pd
+        self.fetch.side_effect = None
+        self.fetch.return_value = pd.DataFrame([
+            page("기본이율\n무이자\n이자지급\n해당사항 없음", name="가상돈통장")])
+        first = self.ask("가상돈통장도 이자가 붙어요?")
+        self.assertIn("무이자", first.answer)
+        self.assertIn("무이자", first.citations[0].snippet)
+        second = self.ask("월이자로 받아요?", first.tabState)
+        self.assertIn("이자지급", second.answer)
+        self.assertNotIn("기본금리", second.answer)

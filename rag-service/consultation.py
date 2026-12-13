@@ -249,6 +249,8 @@ def respond(state, question, docs, lookup, answer):
     if state.get("prior_months") and has(text, ("처음기간", "전기간", "이전기간", "원래기간")):
         quantities = str(state.get("prior_months")) + "개월"
         text = quantities
+    if names and names != ([state.get("active")] if state.get("active") else previous):
+        state.set("delay_months", None)
     if update_conditions(state, quantities):
         if names:
             state.set("active", names[0] if len(names) == 1 else None, origin)
@@ -433,6 +435,11 @@ def respond(state, question, docs, lookup, answer):
     if skipped_deposit:
         result = dict(result, status="INSUFFICIENT_EVIDENCE",
                       answer="납입을 한 달 건너뛰어도 되는지는 금액 조건만으로 확인하기 어려워요.\n" + result["answer"])
+    if names and labels == ["납입 지연"] and not result["citations"]:
+        delay = state.get("delay_months")
+        subject = f"{delay}개월 밀린 납입" if delay else "납입 지연"
+        result = dict(result, status="INSUFFICIENT_EVIDENCE",
+                      answer=f"{'와 '.join(names)}에서 {subject}이 만기일과 이자에 미치는 영향은 공시에서 확인하지 못했어요. {state.bank}에 납입 일정을 알려 주고 확인해 주세요.")
     if labels == ["서류"] and not result["citations"]:
         result = dict(result, status="INSUFFICIENT_EVIDENCE",
                       answer=f"{'와 '.join(names)} 개설에 필요한 서류를 공시에서 확인하지 못했어요. 방문 전에 {state.bank}에 필요한 서류를 확인해 주세요.")
