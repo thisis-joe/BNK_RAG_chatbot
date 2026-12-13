@@ -103,7 +103,7 @@ def navigation(state, question):
     goal = target(question)
     if goal:
         state.clear_product()
-        for field in ("months", "prior_months", "ambiguous_term", "projection"):
+        for field in ("months", "prior_months", "ambiguous_term"):
             state.set(field, None)
         state.set("savings_goal", goal)
         state.set("pending", "goal_type", "server")
@@ -118,6 +118,7 @@ def navigation(state, question):
             return "CLARIFY", "목표 금액과 별개로, 매달 얼마까지 저축할 수 있으세요?"
         if any(k in text for k in ("지금", "현재", "이미", "목돈", "있는돈", "후자")) and not re.search(r"\d", text):
             state.set("lump", state.get("savings_goal"))
+            state.set("savings_goal", None)
             state.set("kind", "예금")
             state.set("pending", "term", "server")
             return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"

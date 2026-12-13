@@ -348,12 +348,7 @@ def respond(state, question, docs, lookup, answer):
     if limits:
         result = limit_answer(limits, state.bank, result)
     result = grounded.realize(result, result.get("products", names), labels, question)
-    goal = state.get("savings_goal")
-    if explore and goal and slots.get("monthly") and slots.get("months"):
-        total = slots["monthly"] * slots["months"]
-        progress = f"매달 {slots['monthly']:,}원씩 {slots['months']}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
-        progress += f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요."
-        state.set("projection", progress, "calculation")
+    if explore and (progress := intake.projection(state)):
         result = dict(result, answer=progress + "\n" + result["answer"])
     return save(state, result, names, labels, docs, origin)
 

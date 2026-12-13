@@ -21,17 +21,31 @@ def summary(state):
     return ", ".join(parts)
 
 
+def projection(state):
+    """Recompute on demand. A displayed past total is never a source of facts."""
+    goal, monthly, months = (state.get(key) for key in ("savings_goal", "monthly", "months"))
+    if state.get("kind") != "적금" or not (goal and monthly and months) or state.get("uncertain"):
+        return None
+    total = monthly * months
+    base = f"매달 {monthly:,}원씩 {months}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
+    return base + (f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요.")
+
+
 def recall_plan(state, text):
     if any(word in text for word in ("잊어", "초기화", "지워", "새상담", "새로시작", "리셋", "비워")):
         return None
-    if any(word in text for word in ("비교", "추천", "가능한", "가입", "맞는", "금리", "한도", "적합", "어떤상품")):
+    if any(ch.isdigit() for ch in text) or any(word in text for word in ("비교", "추천", "가능한", "가입", "맞는", "금리", "한도", "적합", "어떤상품")):
         return None
     if any(word in text for word in ("내조건", "얼마로바꿨", "얼마라했", "말한조건", "내가말한금액", "얼마라고했",
                                      "몇달로잡", "조건기억", "내가뭐라고했", "내가말한기간", "내가말한예산")):
         values = summary(state)
         return "DIRECT", f"지금 기억한 조건은 {values}이에요." if values else "이 상담에서 아직 확인한 금액이나 기간은 없어요."
-    if any(word in text for word in ("얼마부족", "얼마모자", "얼마남았")) and state.get("projection"):
-        return "DIRECT", state.get("projection")
+    if any(word in text for word in ("얼마부족", "얼마모자", "얼마남았")) and state.get("savings_goal"):
+        estimate = projection(state)
+        if estimate:
+            return "DIRECT", estimate
+        if state.get("kind") != "예금":
+            return "CLARIFY", "목표까지 남은 금액을 계산하려면 매달 모을 금액과 기간이 필요해요."
     return None
 
 

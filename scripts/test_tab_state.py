@@ -74,3 +74,16 @@ class TabStateTests(TestCase):
         second = self.ask("내가 직접 설명서 읽는 거랑 뭐가 달라요?", first.tabState)
         self.assertNotEqual(first.answer, second.answer)
         self.assertFalse(second.citations)
+
+    def test_projection_is_derived_from_current_plan(self):
+        token = self.ask("목표는 500만원이에요").tabState
+        token = self.ask("앞으로 모을 거예요", token).tabState
+        token = self.ask("매달 20만원", token).tabState
+        token = self.ask("일 년", token).tabState
+        self.assertIn("2,600,000원", self.ask("얼마 부족해?", token).answer)
+        token = self.ask("목표는 600만원", token).tabState
+        self.assertNotIn("2,600,000원", self.ask("얼마 부족해?", token).answer)
+        token = self.ask("앞으로 모을 돈", token).tabState
+        token = self.ask("한 달에 25만원", token).tabState
+        token = self.ask("6개월", token).tabState
+        self.assertIn("4,500,000원", self.ask("얼마 부족해?", token).answer)
