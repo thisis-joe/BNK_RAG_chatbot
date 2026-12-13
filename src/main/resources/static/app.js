@@ -14,6 +14,12 @@ let sessionController = null;
 let selectedBank = null;
 let chatHistory = [];
 
+const starterQuestions = [
+    "어떤 상품이 있나요?",
+    "매달 30만원씩 1년 모으고 싶어요",
+    "예금과 적금은 어떻게 달라요?"
+];
+
 const quickQuestions = {
     "정기예금": "정기예금 가입기간은 어떻게 되나요?",
     "정기적금": "정기적금 가입금액은 얼마인가요?",
@@ -185,6 +191,7 @@ function appendBot(html, extraClass = "") {
 }
 
 function appendUser(text) {
+    messages.querySelector(".starter-questions")?.remove();
     const row = document.createElement("div");
     row.className = "user-row";
     row.innerHTML = `<div class="bubble user-bubble">${escapeHtml(text)}</div>`;
@@ -303,8 +310,29 @@ function changeSession(bank, resetAnswer) {
         bankTitle.textContent = bank;
         chatDate.textContent = todayText();
         welcome(resetAnswer);
-        if (!isMobileChat()) focusChatInput();
     }
+}
+
+function showStarterQuestions() {
+    const starters = document.createElement("div");
+    starters.className = "starter-questions";
+    starters.innerHTML = `
+        <p id="starter-hint"><strong>질문을 누르면 바로 전송돼요.</strong> 원하는 금액과 기간을 직접 적어도 돼요.</p>
+        <div class="starter-grid" role="group" aria-labelledby="starter-hint"></div>
+    `;
+    const grid = starters.querySelector(".starter-grid");
+    for (const question of starterQuestions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = question;
+        button.addEventListener("click", () => {
+            if (!isMobileChat()) focusChatInput();
+            return ask(question);
+        });
+        grid.appendChild(button);
+    }
+    messages.appendChild(starters);
+    grid.firstElementChild.focus();
 }
 
 function welcome(resetAnswer) {
@@ -312,19 +340,24 @@ function welcome(resetAnswer) {
         <div class="welcome-card">
             <p><strong>안녕하세요.</strong></p>
             <p><strong>${escapeHtml(selectedBank)}</strong> 예적금 공시를 바탕으로 답해 드려요.</p>
-            <p>궁금한 상품이나 저축 계획을 편하게 말씀해 주세요.</p>
         </div>
     `);
+    showStarterQuestions();
 
+    const more = document.createElement("details");
+    more.className = "more-questions";
+    more.innerHTML = "<summary>다른 질문 보기</summary>";
     const quickGrid = document.createElement("div");
     quickGrid.className = "quick-grid";
     quickGrid.innerHTML = Object.keys(quickQuestions).map((label) => {
         return `<button class="quick-button" type="button" data-label="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
     }).join("");
-    messages.appendChild(quickGrid);
+    more.appendChild(quickGrid);
+    messages.appendChild(more);
 
     quickGrid.querySelectorAll(".quick-button").forEach((button) => {
         button.addEventListener("click", () => {
+            more.open = false;
             if (button.dataset.label === "주요질문") {
                 showRepresentativeQuestions();
                 return;
