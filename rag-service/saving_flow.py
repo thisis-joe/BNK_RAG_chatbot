@@ -1,0 +1,204 @@
+"""A question belongs to a turn, not to the last cited disclosure.
+
+Read typed inputs, reject uncertain changes, then advance by missing fields.
+The search layer receives only the amounts selected for each contract.
+"""
+from dataclasses import dataclass, field
+import re
+
+from dialog_state import plain, normalized_units, update_term, TERM
+from plan_amounts import extract, FOREIGN
+
+# Ask types have distinct answer domains. Never interpret yes as an amount or
+# as a choice between two products.
+QUESTIONS = {
+    "assets": "지금 따로 모아 둔 돈이 있으세요?",
+    "method": "목돈을 맡길까요, 매달 모을까요? 두 가지를 함께 하셔도 돼요.",
+    "held": "이미 모아 둔 돈은 얼마인가요? 실제 맡길 금액과 구분해서 볼게요.",
+    "lump": "그중 실제로 맡길 목돈은 얼마인가요?",
+    "monthly": "매달 얼마씩 더 모으실 수 있으세요?",
+    "term": "어느 정도 기간으로 볼까요? 개월이나 연 단위로 알려 주세요.",
+    "currency": "어떤 통화인가요? 원화라면 ‘원’ 또는 ‘KRW’라고 알려 주세요.",
+    "role": "이 금액은 보유금, 실제 맡길 목돈, 매달 넣을 돈, 목표 중 어느 것인가요?",
+}
+LABELS = {"held": "보유금", "lump": "예치할 목돈", "monthly": "매달", "savings_goal": "목표"}
+# Vocabulary describes financial roles, not complete user sentences.
+ROLES = {
+    "held": ("보유", "가진돈", "가지고있", "수중", "모은돈", "모아둔", "모아놓", "모아뒀", "모았", "모아놨",
+             "모아둠", "잔고", "모아온", "모여있", "현금", "saved", "ihave", "ivegot", "igot", "balance"),
+    "monthly": ("매달", "매월", "다달이", "월납입", "월저축", "한달에", "달마다", "정기납입", "monthly",
+                "eachmonth", "permonth", "everymonth", "everypayday"),
+    "lump": ("목돈", "맡기", "맡길", "맡겨", "예치", "거치", "묶어", "한꺼번에", "한번에", "deposit", "lumpsum", "park"),
+    "savings_goal": ("목표", "목표액", "모으고싶", "모으려", "모을돈", "target", "goal"),
+}
+YES = {"ㅇ", "ㅇㅇ", "네", "예", "응", "웅", "넵", "있어", "있어요", "있음", "맞아", "맞아요", "yes", "yeah", "yep", "ido"}
+NO = {"ㄴ", "ㄴㄴ", "아니", "아니요", "아뇨", "없어", "없어요", "없음", "no", "nope"}
+REPAIR = ("답답", "헷갈", "모르겠", "이해가안", "못알아", "말했", "얘기했", "왜또", "다시묻", "또물어", "다니까", "frustrat", "alreadytold")
+UNSAFE = ("부모님", "아버지", "어머니", "친구", "남편", "아내", "동생", "자녀", "다른사람", "직장동료",
+          "가정", "라면", "이라면", "이면", "있다면", "만약", "안돼", "안되", "불가능", "못", "수없", "부담", "아닌", "않아", "아니야",
+          "cant", "cannot", "dont", "would", "friend", "father", "mother")
+CONTRACT = ("가입", "이율", "금리", "이자", "우대", "수수료", "해지", "인출", "한도", "정기예금", "정기적금",
+            "계좌", "공시", "설명서", "보호", "서류", "비과세", "특약", "자동이체", "실적", "월급", "연봉", "소득")
+
+
+def has(text, terms):
+    return any(t in text for t in terms)
+
+
+def role(text):
+    # The closest explicit label to the left binds to the next number.
+    found = [(text.rfind(word), label) for label, words in ROLES.items() for word in words if word in text]
+    if text.endswith("월") and not text.endswith("개월"):
+        return "monthly"
+    return max(found)[1] if found else None
+
+
+@dataclass
+class Change:
+    amounts: dict = field(default_factory=dict)
+    mode: str | None = None
+    ask: str | None = None
+    unresolved: dict | None = None
+
+
+def decode(text, expected, amounts):
+    """Bind each extracted span locally. Do not commit a partially resolved list."""
+    change = Change()
+    q = plain(text)
+    regular = has(q, ROLES["monthly"] + ("적금", "조금씩", "모으기", "새로모", "추가저축", "저축도"))
+    deposit = has(q, ROLES["lump"] + ("예금",))
+    if (regular and deposit) or has(q, ("둘다", "두가지다", "병행", "both")):
+        change.mode = "병행"
+    elif regular:
+        change.mode = "적금"
+    elif deposit:
+        change.mode = "예금"
+    for i, m in enumerate(amounts):
+        left = plain(text[amounts[i-1].end if i else 0:m.start])
+        right = plain(text[m.end:amounts[i+1].start if i+1 < len(amounts) else None])
+        label = role(left)
+        if label is None and len(amounts) == 1:
+            label = role(right)
+        if label is None and expected in LABELS:
+            label = expected
+        if not m.currency_known or label is None or label in change.amounts:
+            if len(amounts) > 1:
+                return Change(ask="role")
+            return Change(ask="role" if m.currency_known else "currency",
+                          unresolved=dict(value=m.value, label=label))
+        change.amounts[label] = m.value
+    if "monthly" in change.amounts and "lump" in change.amounts:
+        change.mode = "병행"
+    return change
+
+
+def prompt(state, step, lead=""):
+    import intake
+    prior = state.get("pending")
+    count = state.get("retry", 0) + 1 if prior == "plan." + step else 0
+    state.set("retry", count, "server")
+    state.set("pending", "plan." + step, "server")
+    known = intake.summary(state)
+    if known and not lead:
+        lead = f"지금까지 말씀하신 조건은 {known}이에요."
+    if count:
+        if count % 2:
+            lead = ("말씀하신 내용부터 확인할게요. " + known + "." if known else "질문을 바꿔 볼게요.")
+        else:
+            lead = ("제가 놓친 부분이 있네요. " + known + "." if known else "한 번에 하나씩 볼게요.")
+    return "CLARIFY", (lead + " " + QUESTIONS[step]).strip()
+
+
+def advance(state, question):
+    """Return None to hand a product or non-planning turn back to the normal router."""
+    q = plain(question)
+    pending = state.get("pending") or ""
+    step = pending[5:] if pending.startswith("plan.") else None
+    choose = has(q, ("추천", "골라", "맞는걸", "helpmechoose", "helpmepick", "recommend"))
+    confused = has(q, REPAIR)
+    held = has(q, ROLES["held"])
+    mixed = has(q, ROLES["lump"]) and has(q, ROLES["monthly"] + ("모으기", "새로모", "저축도", "적금"))
+    if has(q, CONTRACT) or has(q, ("추천이유", "왜추천", "선정이유", "어떻게추천", "대출", "주식", "펀드")):
+        return None
+    if has(q, ("상품보기", "목록", "종류", "어떤상품", "사용법", "다시설명", "고마", "감사", "그만", "처음부터")):
+        return None
+    if state.get("active") and not (step or held or mixed or choose):
+        return None
+    # Limit ownership of ambiguous follow-ups to planning, never to product comparisons.
+    menu = state.get("intent") == "목록"
+    general = not has(q, ("적금", "예금", "통장", "상품명", "계좌", "비교"))
+    money = any(c.isdigit() for c in q)
+    complex_units = money and ("조" in q or re.search(r"억\s*\d", question) or has(q, ("million", "billion", "krw", "trillion")))
+    guarded = money and (has(q, UNSAFE) or FOREIGN.search(question))
+    if not (step or mixed or general and (held or complex_units or guarded or
+            (not money and (choose or menu and confused)))):
+        return None
+    if not general and not mixed and not (step and q in ("적금", "예금", "예금과적금", "예금이랑적금")):
+        return None
+    if step == "currency" and q in ("원", "원화", "원화야", "원화요", "원화입니다", "krw", "won"):
+        item = state.get("plan_unresolved")
+        if not item:
+            return prompt(state, "role")
+        if not item["label"]:
+            return prompt(state, "role")
+        change = Change(amounts={item["label"]: item["value"]})
+    elif step == "role" and not money and state.get("plan_unresolved") and role(q):
+        change = Change(amounts={role(q): state.get("plan_unresolved")["value"]})
+    elif FOREIGN.search(question):
+        state.set("plan_unresolved", None)
+        state.set("pending", None)
+        return "CLARIFY", "외화 금액은 원화로 환산하지 않았어요. 원화로 계획 중인 금액을 알려 주시겠어요?"
+    elif money and has(q, UNSAFE):
+        return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
+    elif q in YES | NO:
+        if step == "assets":
+            if q in YES:
+                return prompt(state, "held")
+            state.set("kind", "적금")
+            return prompt(state, "monthly")
+        if step:
+            return prompt(state, step)
+        return None
+    else:
+        text = normalized_units(question)
+        try:
+            amounts = extract(text)
+        except ValueError:
+            return "CLARIFY", "금액 단위를 정확히 읽지 못해 조건을 바꾸지 않았어요. 원 단위로 다시 적어 주세요."
+        if not step and not amounts and not mixed:
+            if confused and not state.get("held"):
+                return prompt(state, "assets", "상품은 제가 좁혀 볼게요.")
+            if choose:
+                return prompt(state, "method")
+            return None
+        change = decode(text, step, amounts)
+        if change.ask:
+            state.set("plan_unresolved", change.unresolved, "server")
+            return prompt(state, change.ask)
+        if not amounts and not change.mode and not TERM.search(text):
+            if confused or step:
+                return prompt(state, step or "method")
+            return None
+        update_term(state, text)
+    state.set("plan_unresolved", None)
+    for label, value in change.amounts.items():
+        state.set(label, value)
+    if change.mode and (state.get("kind") != "병행" or has(q, ("말고", "만할", "대신"))):
+        state.set("kind", change.mode)
+    if not state.get("kind"):
+        if "lump" in change.amounts:
+            state.set("kind", "예금")
+        elif "monthly" in change.amounts:
+            state.set("kind", "적금")
+    mode = state.get("kind")
+    if not mode:
+        return prompt(state, "method")
+    if mode in ("병행", "예금") and not state.get("lump"):
+        return prompt(state, "lump")
+    if mode in ("병행", "적금") and not state.get("monthly"):
+        return prompt(state, "monthly")
+    if not state.get("months") or state.get("ambiguous_term"):
+        return prompt(state, "term")
+    state.set("pending", None)
+    state.set("retry", None)
+    return "SEARCH_PLAN", ""

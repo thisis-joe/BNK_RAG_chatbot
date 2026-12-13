@@ -44,7 +44,7 @@ class SavingFlowTests(TestCase):
             self.assertIsNone(self.state.get("kind"))
             self.token = before
             confused = self.ask("뭘 골라야 할지 헷갈려요")
-            self.assertNotEqual(self.token, one)
+            self.assertFalse(self.token == one, "two different prompts produced identical state")
             self.assertIn("있", confused.answer)
             self.assertTrue(self.state.last["citations"])
             self.assertIn("얼마", self.ask("ㅇㅇ").answer)

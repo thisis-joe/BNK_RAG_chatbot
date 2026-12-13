@@ -11,6 +11,7 @@ import conversation
 import continuation
 import discovery
 import intake
+import saving_flow
 import tab_state
 import grounded
 import fine_passages
@@ -166,6 +167,27 @@ def detail(state, docs, names, question, origin, limits, remainder):
     return save(state, result, names, [clause.topic], docs, origin)
 
 
+def search_plan(state, docs, answer):
+    """Do not reinterpret a completed consultation as a product follow-up."""
+    slots = state.conditions()
+    if slots.get("kind") == "적금":
+        slots.pop("lump", None)
+    if slots.get("kind") == "예금":
+        slots.pop("monthly", None)
+    slots["explore"] = True
+    labels = ["가입대상", "가입금액", "가입기간"]
+    result = answer(state.bank, docs, [], labels, slots, "")
+    if not result or not result.get("citations"):
+        return message("말씀하신 금액과 기간에 맞는 공시를 확인하지 못했어요. 금액이나 기간 중 무엇을 바꿔 볼까요?",
+                       "INSUFFICIENT_EVIDENCE")
+    names = result.get("products", [])
+    if len(names) == 2:
+        result["answer"] = comparison_table(result["answer"], names)
+    state.set("intent", "탐색", "interpretation")
+    state.set("menu", None)
+    return save(state, result, names, labels, docs, "suggestion")
+
+
 def respond(state, question, docs, lookup, answer):
     previous = state.get("candidates", [])
     scope = resolve(question, docs, previous)
@@ -309,7 +331,7 @@ def respond(state, question, docs, lookup, answer):
             return message(f"첫 번째 {previous[0]}과 두 번째 {previous[1]} 중 어느 쪽을 말씀하셨나요?")
         return message("어떤 상품의 조건을 확인할까요? 이름을 모르시면 ‘상품 보기’라고 해 주세요.")
     if not names and not slots.get("kind") and not (slots.get("monthly") or slots.get("lump")):
-        return message("매달 나눠서 모으실 건가요, 목돈을 한 번에 맡기실 건가요?")
+        return message(saving_flow.prompt(state, "method")[1])
     if explore:
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
@@ -534,6 +556,15 @@ def handle(request, fetch, lookup, answer, requested_banks):
 
 
 def turn(state, question, fetch, lookup, answer, requested_banks):
+    result = _turn(state, question, fetch, lookup, answer, requested_banks)
+    if state.turn:
+        # Last evidence stays available for disclosure follow-ups even after a clarification.
+        last = result["answer"].strip().splitlines()[-1]
+        state.set("last_prompt", last if last.endswith("?") else None, "server")
+    return result
+
+
+def _turn(state, question, fetch, lookup, answer, requested_banks):
     bank = state.bank
     state.turn += 1
     text = plain(question)
@@ -549,6 +580,7 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
         question = str(state.get("unitless")) + question
         text = plain(question)
     navigation = (intake.clarify_revision(state, question) or intake.recall_plan(state, text) or input_help(text)
+                  or saving_flow.advance(state, question)
                   or continuation.interpret(state, question)
                   or discovery.navigation(state, question))
     if navigation and navigation[0] == "PREFER":
@@ -566,6 +598,12 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
         if not docs.empty and checked(state.last, bank, docs, state.get("candidates", [])):
             return intake.recall(state, navigation[1])
         return conversation.insufficient()
+    if navigation and navigation[0] == "SEARCH_PLAN":
+        docs = fetch(bank)
+        docs = docs[(docs.institution == bank) & (docs.source == "BNK 예적금 공시 PDF")] if not docs.empty else docs
+        if docs.empty:
+            return conversation.insufficient()
+        return search_plan(state, docs, answer)
     if navigation and navigation[0] != "BROWSE":
         return message(navigation[1], navigation[0])
     menu = navigation[1] if navigation else None
