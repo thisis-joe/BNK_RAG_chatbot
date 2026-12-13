@@ -57,3 +57,12 @@ class ProductScopeTests(unittest.TestCase):
         self.assertEqual(resolve("사내전용 정기예금은요?", docs).products, ("사내전용",))
         docs.loc[0, "content"] = "[상품명] 다른상품\n\n사내전용 정기예금 상품설명서"
         self.assertEqual(resolve("사내전용 정기예금은요?", docs).products, ("사내전용 정기예금",))
+
+    def test_qualifier_is_searchable_without_turning_into_a_comparison(self):
+        q = "별 정기예금 우대에 제3회 희망통장 보유도 포함돼요?"
+        hit = resolve(q, self.docs)
+        self.assertEqual(hit.products, ("별(Star) 정기예금",))
+        self.assertIn("제3회 희망통장", hit.remainder)
+        self.assertEqual(resolve("제3회 희망통장에서 별 정기예금으로 이체하려고요", self.docs).products,
+                         ("별(Star) 정기예금",))
+        self.assertEqual(len(resolve("별 정기예금과 제3회 희망통장 보유 조건 비교", self.docs).products), 2)

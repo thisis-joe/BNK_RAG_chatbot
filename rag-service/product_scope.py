@@ -112,7 +112,7 @@ def resolve(question, docs, previous=()):
             spans.append((start, -len(key), key, products))
             start = text.find(key, start + len(key))
     end = 0
-    names, remainder = [], list(question)
+    names, mentions, remainder = [], [], list(question)
     for start, negative, key, products in sorted(spans):
         if start < end:
             continue
@@ -131,6 +131,33 @@ def resolve(question, docs, previous=()):
         if name not in names:
             names.append(name)
         end = start - negative
+        mentions.append((start, end))
         for k in range(positions[start], positions[end-1] + 1):
             remainder[k] = " "
+    if len(names) == len(mentions) == 2:
+        related = dependent_mention(text, mentions)
+        if related is not None:
+            # The other product is a condition, e.g. a linked account.
+            # Keep the words for retrieval, never cite its own disclosure.
+            names.pop(related)
+            left, right = mentions[related]
+            begin, stop = positions[left], positions[right-1] + 1
+            remainder[begin:stop] = question[begin:stop]
     return Resolution(tuple(names), "".join(remainder))
+
+
+def dependent_mention(text, mentions):
+    if any(w in text for w in ("비교", "차이", "각각", "두상품", "둘다", "둘중", "어느쪽")):
+        return None
+    (start, end), (second, stop) = mentions
+    between, after = text[end:second], text[stop:]
+    if between.startswith(("과", "와", "이랑", "랑", "하고", "및", "또는", "대신", "말고")):
+        return None
+    if between.startswith(("에서", "을", "를", "만기자금", "의만기자금", "만기금", "해지금")) and (
+            after.startswith(("에", "으로", "로")) and any(w in after for w in ("옮", "이체", "전환", "넣", "입금"))):
+        return 0
+    if after.startswith(("보유", "가입여부", "소지", "을갖", "를갖", "이있으면", "가있으면", "이있을", "가있을")):
+        return 1
+    if text[second:stop].startswith(("비과세", "세금우대")) and not between:
+        return 1
+    return None
