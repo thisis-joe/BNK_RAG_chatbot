@@ -54,10 +54,10 @@ def contextual_topics(text, question, labels, state, comparison):
         if not mentioned(text, ("기본", "약정")) and "기본금리" in labels:
             labels.remove("기본금리")
     if mentioned(text, ("외국인", "비거주", "신청대상", "대상", "자격", "개인사업자", "법인", "직장인", "청소년",
-                        "몇살", "몇세", "연령", "나이", "가입자", "개인도", "개인만", "미성년", "누가")):
+                        "몇살", "몇세", "연령", "나이", "가입자", "개인도", "개인만", "미성년", "급여소득자", "개인자격", "누가")):
         add("가입대상")
     if mentioned(text, ("창구", "지점", "어디가", "어디로", "어디에", "어디서", "폰으로", "앱", "스마트폰",
-                        "온라인", "대면", "어디까지가", "만들곳", "개설방법", "가입경로")):
+                        "온라인", "대면", "여는곳", "만들곳", "개설방법", "가입경로")):
         add("가입방법")
     if mentioned(text, ("몇계좌", "가입좌수", "몇개까지", "하나더", "계좌수", "계좌까지")):
         add("가입제한")
@@ -82,7 +82,7 @@ def contextual_topics(text, question, labels, state, comparison):
     if mentioned(text, ("돈을넣", "돈넣", "매회", "입금액", "잔액한도", "최소얼마", "상한", "최소액", "최고액",
                         "월최고", "월최대", "최대얼마", "시작금", "최저금", "얼마를", "얼마예", "액수")) and not interest:
         add("가입금액")
-    if not interest and not mentioned(text, ("지연", "늦게", "연체", "수수료", "보호", "세후")):
+    if not interest and not mentioned(text, ("지연", "늦게", "연체", "수수료", "보호", "세후", "송금", "보낼", "이체한도", "인출한도", "출금")):
         if re.search(r"\d+(?:천|백|만|억|천만|백만)?원", units) or (
                 "원" in units and mentioned(units, ("만원", "천원", "억원"))):
             add("가입금액")

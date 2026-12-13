@@ -118,6 +118,11 @@ _COUNT_WORD = re.compile(r"(?<![가-힣0-9])(" + "|".join(sorted(_COUNTS, key=le
 def normalized_units(text):
     text = re.sub(r"(?<=\d),(?=\d)", "", text)
     text = re.sub(r"(?<![가-힣])반년", "6개월", text)
+    digits = "영일이삼사오육칠팔구"
+    text = re.sub(r"(?<![가-힣])([일이삼사오육칠팔구])\s*년(?!생|도)", lambda m: str(digits.index(m[1])) + "년", text)
+    text = re.sub(r"(\d+)년\s*반", r"\1년 6개월", text)
+    text = re.sub(r"(?<![\d.])(\d+)\s*만\s*([1-9])\s*천\s*원",
+                  lambda m: str(int(m[1]) * 10000 + int(m[2]) * 1000) + "원", text)
     return _COUNT_WORD.sub(lambda m: _COUNTS[m[1]], text)
 
 

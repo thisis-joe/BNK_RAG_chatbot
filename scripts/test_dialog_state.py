@@ -60,3 +60,8 @@ class SessionTest(unittest.TestCase):
         self.assertEqual((state.get("months"), state.get("monthly")), (6, 30000))
         update_conditions(state, "2026년생")
         self.assertEqual(state.get("months"), 6)
+
+    def test_combined_units_are_not_silently_reduced_to_the_last_digit(self):
+        state = Consultation("K", turn=1)
+        update_conditions(state, "매달 12만 3천원, 일 년 반")
+        self.assertEqual(state.conditions(), dict(monthly=123000, kind="적금", months=18))
