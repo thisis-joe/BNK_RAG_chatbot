@@ -115,3 +115,23 @@ class ProductMemoryTests(TestCase):
         second = self.ask("월이자로 받아요?", first.tabState)
         self.assertIn("이자지급", second.answer)
         self.assertNotIn("기본금리", second.answer)
+
+    def test_return_after_naming_one_side_of_table(self):
+        token = self.ask("정기적금과 정기예금 가입기간 비교해줘").tabState
+        for pick in ("정기예금의 가입대상은?", "두 번째 가입대상은?"):
+            single = self.ask(pick, token)
+            self.assertEqual({c.productName for c in single.citations}, {"정기예금"})
+            for ask in ("다시 각각 가입기간 알려주세요", "두 상품의 가입기간 비교해줘",
+                        "둘 다 가입기간은?", "각 상품 가입기간도 알려줘"):
+                with self.subTest(pick=pick, ask=ask):
+                    result = self.ask(ask, single.tabState)
+                    self.assertIn("|조건|정기적금|정기예금|", result.answer)
+                    self.assertEqual({c.productName for c in result.citations}, {"정기예금", "정기적금"})
+
+    def test_pair_is_not_a_default_for_an_attribute_list_or_a_replacement(self):
+        token = self.ask("정기적금과 정기예금 가입기간 비교해줘").tabState
+        one = self.ask("정기예금 가입기간은?", token)
+        result = self.ask("가입기간이랑 가입대상을 각각 알려줘", one.tabState)
+        self.assertEqual({c.productName for c in result.citations}, {"정기예금"})
+        other = self.ask("정기예금 말고 정기적금 가입기간은?", token)
+        self.assertNotIn("|조건|", self.ask("두 상품 가입기간은?", other.tabState).answer)
