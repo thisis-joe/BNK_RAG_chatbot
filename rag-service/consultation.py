@@ -16,7 +16,7 @@ import grounded
 import fine_passages
 import evidence_search
 from product_scope import resolve
-from guidance import boundaries, guidance, limit_answer
+from guidance import boundaries, guidance, input_help, limit_answer
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
 from dialog_state import direct, plain, sessions, update_conditions, normalized_units
@@ -502,7 +502,7 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
         text = plain(question)
-    navigation = (intake.clarify_revision(state, question) or intake.recall_plan(state, text)
+    navigation = (intake.clarify_revision(state, question) or intake.recall_plan(state, text) or input_help(text)
                   or continuation.interpret(state, question)
                   or discovery.navigation(state, question))
     if navigation and navigation[0] == "PREFER":
