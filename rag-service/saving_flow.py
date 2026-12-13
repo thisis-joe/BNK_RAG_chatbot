@@ -182,13 +182,14 @@ def advance(state, question):
             return prompt(state, step)
         return None
     else:
-        text = normalized_units(question)
+        text = question
         text = re.sub(r"(\d+)\s*months?\b", r"\1개월", text, flags=re.I)
         text = re.sub(r"(\d+)\s*years?\b", r"\1년", text, flags=re.I)
         try:
             amounts = extract(text)
         except ValueError:
             return "CLARIFY", "금액 단위를 정확히 읽지 못해 조건을 바꾸지 않았어요. 원 단위로 다시 적어 주세요."
+        duration = normalized_units(text)
         if not step and not amounts and not mixed:
             if confused and not state.get("held"):
                 return prompt(state, "assets", "상품은 제가 좁혀 볼게요.")
@@ -202,13 +203,13 @@ def advance(state, question):
         if change.ask:
             state.set("plan_unresolved", change.unresolved, "server")
             return prompt(state, change.ask)
-        if not amounts and money and not TERM.search(text):
+        if not amounts and money and not TERM.search(duration):
             return "CLARIFY", "숫자만으로는 단위를 정하기 어려워요. 금액은 원 단위로, 기간은 개월로 알려 주세요."
-        if not amounts and not change.mode and not TERM.search(text):
+        if not amounts and not change.mode and not TERM.search(duration):
             if confused or step:
                 return prompt(state, step or "method")
             return None
-        update_term(state, text)
+        update_term(state, duration)
     state.set("plan_unresolved", None)
     for label, value in change.amounts.items():
         state.set(label, value)
