@@ -193,20 +193,34 @@ def update_term(state, text):
         state.set("ambiguous_term", True if ambiguous else None)
 
 
+_AGE = re.compile(r"(?<!\d)(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?")
+_RELATIVE = r"(?:자녀|아이|아들|딸|동생|부모님|어머니|아버지|배우자)"
+
+
+def remember_age(state, text):
+    """Keep quoted eligibility limits and a relative's age out of the customer's facts."""
+    ages = list(_AGE.finditer(text))
+    for match in reversed(ages):
+        before, after = plain(text[:match.start()]), plain(text[match.end():])
+        if after.startswith(("이상", "이하", "미만", "초과", "부터", "까지", "기준", "제한", "도", "라면", "이면")):
+            continue
+        if re.search(_RELATIVE + r"(?:의?나이)?(?:가|이|는|은|도)?(?:올해|지금|아직)?$", before) or re.match(_RELATIVE, after):
+            continue
+        state.set("age", match[0].strip().replace("살", "세"))
+        return
+    if not ages and (state.get("age") or state.get("intent") == "가입상담" or "가입대상" in state.get("topics", [])):
+        exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
+        if exact and exact[1] in _COUNTS and not re.search(_RELATIVE, text):
+            state.set("age", "만 " + _COUNTS[exact[1]] + "세")
+
+
 def update_conditions(state, question):
     """Read explicit quantities only. Never take numbers from model text."""
     text = separate_amounts(state, normalized_units(question))
     text = re.sub(r"한\s*달에", "매달 ", text)
     if state.get("uncertain") and state.get("unitless") and re.fullmatch(r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", plain(text)):
         text = str(state.get("unitless")) + plain(text)
-    age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
-    if age:
-        state.set("age", age[-1].strip().replace("살", "세"))
-    elif state.get("age") or state.get("intent") == "가입상담":
-        # Bare native counts need both an age context and an explicit 만.
-        exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
-        if exact and exact[1] in _COUNTS:
-            state.set("age", "만 " + _COUNTS[exact[1]] + "세")
+    remember_age(state, text)
     update_term(state, text)
     kind = None
     if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):

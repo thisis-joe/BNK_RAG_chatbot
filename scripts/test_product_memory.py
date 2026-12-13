@@ -135,3 +135,10 @@ class ProductMemoryTests(TestCase):
         self.assertEqual({c.productName for c in result.citations}, {"정기예금"})
         other = self.ask("정기예금 말고 정기적금 가입기간은?", token)
         self.assertNotIn("|조건|", self.ask("두 상품 가입기간은?", other.tabState).answer)
+
+    def test_age_threshold_is_a_question_about_the_product(self):
+        token = self.ask("정기적금 가입대상이 궁금해요. 저는 만 21살입니다").tabState
+        result = self.ask("만 29세 이하만 되나요?", token)
+        self.assertIn("가입대상", result.answer)
+        self.assertEqual({c.productName for c in result.citations}, {"정기적금"})
+        self.assertIn("21세", self.ask("제 나이 기억해?", result.tabState).answer)
