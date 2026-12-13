@@ -176,3 +176,24 @@ class SavingFlowTests(TestCase):
             self.assertEqual(self.state.conditions(), dict(kind="병행", lump=4200000, monthly=250000))
             self.ask("I also have 400 dollars")
             self.assertTrue(self.ask("one year").citations)
+
+    def test_field_order_does_not_change_the_selected_contracts(self):
+        # Same facts, all 24 input orders, both languages, both catalogues.
+        from itertools import permutations
+        for bank in (B, K):
+            for labels in (("보유금 870만원", "목표 2600만원", "예치 510만원", "매월 32만원"),
+                           ("I have KRW 8.7 million", "goal KRW 26 million",
+                            "deposit 5100000 won", "320000 won a month")):
+                for order in permutations(labels):
+                    with self.subTest(bank=bank, order=order):
+                        self.bank, self.token = bank, ""
+                        self.ask("추천해 주세요")
+                        self.ask("둘 다")
+                        for label in order:
+                            self.ask(label)
+                        result = self.ask("1년")
+                        self.assertEqual(self.state.get("held"), 8700000)
+                        self.assertEqual(self.state.get("savings_goal"), 26000000)
+                        self.assertEqual(self.state.conditions(), dict(kind="병행", lump=5100000,
+                                                                       monthly=320000, months=12))
+                        self.assertEqual({c.productName for c in result.citations}, {"정기예금", "정기적금"})
