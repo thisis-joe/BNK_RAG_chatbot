@@ -1,0 +1,119 @@
+"""Synthetic signed-tab conversations. Neither classifier nor model output supplies amounts."""
+from unittest import TestCase
+from unittest.mock import patch
+from uuid import uuid4
+
+import pandas as pd
+import app
+import tab_state
+from test_clauses import B, K, page
+
+
+def catalog(bank):
+    return pd.DataFrame([page(f"상품특징\n{kind} 상품\n가입대상\n제한없음\n가입기간\n6개월 이상 36개월 이하\n가입금액\n{amount}",
+                              i, "정기" + kind, bank)
+                         for i, (kind, amount) in enumerate([("예금", "100만원 이상"), ("적금", "월 1만원 이상 50만원 이하")], 1)])
+
+
+class SavingFlowTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict("os.environ", RAG_DIALOG_VERSION="08", RAG_GENERATION_MODE="local", RAG_REALIZE="0"))
+        self.enterContext(patch.object(app, "fetch_documents", side_effect=catalog))
+        self.model = self.enterContext(patch("conversation.classify_with_budget", return_value=None))
+        self.sid = str(uuid4())
+        self.bank = K
+        self.token = ""
+
+    def ask(self, question):
+        r = app.ask(app.AskRequest(question=question, bank=self.bank, sessionId=self.sid, tabState=self.token))
+        self.token = r.tabState or ""
+        self.state = tab_state.restore(self.token, self.sid, self.bank)
+        self.assertNotIn(r.status, ("FALLBACK", "LLM_FALLBACK"))
+        self.assertTrue(all(c.institution == self.bank for c in r.citations))
+        return r
+
+    def test_question_is_distinct_from_last_evidence(self):
+        for bank in (B, K):
+            self.bank, self.token = bank, ""
+            self.ask("상품 종류 보여주세요")
+            before = self.token
+            choose = self.ask("저한테 맞게 골라주세요")
+            one = self.token
+            self.assertIn("매달", choose.answer)
+            self.ask("응")
+            self.assertIsNone(self.state.get("kind"))
+            self.token = before
+            confused = self.ask("뭘 골라야 할지 헷갈려요")
+            self.assertNotEqual(self.token, one)
+            self.assertIn("있", confused.answer)
+            self.assertTrue(self.state.last["citations"])
+            self.assertIn("얼마", self.ask("ㅇㅇ").answer)
+            self.assertIsNone(self.state.get("lump"))
+            self.assertIn("기간", self.ask("850만원을 맡길게").answer)
+            self.assertEqual(self.state.get("lump"), 8500000)
+
+    def test_holding_is_not_a_deposit_and_a_plan_can_have_two_parts(self):
+        for bank in (B, K):
+            self.bank, self.token = bank, ""
+            self.ask("예적금 상품 보기")
+            self.ask("잘 모르겠어요. 골라주세요")
+            self.ask("네")
+            self.ask("예전에 2억 7천만원 모아뒀어요")
+            self.assertEqual(self.state.get("held"), 270000000)
+            self.assertIsNone(self.state.get("lump"))
+            self.ask("일부는 맡기고 매달 조금씩 더 모을 거야")
+            self.assertEqual(self.state.get("kind"), "병행")
+            self.assertIn("매달", self.ask("그중 600만 원만 예치할래").answer)
+            self.ask("월 23만원")
+            result = self.ask("기간은 일 년")
+            self.assertEqual({c.productName for c in result.citations}, {"정기예금", "정기적금"})
+            self.assertIn("6,000,000", result.answer)
+            self.assertIn("230,000", result.answer)
+            self.assertNotIn("270,000,000", result.answer)
+            remembered = self.ask("내 조건 다시 알려줘").answer
+            for value in ("270,000,000", "6,000,000", "230,000"):
+                self.assertIn(value, remembered)
+            self.ask("새 상담")
+            self.assertNotIn("270,000,000", self.ask("내 조건은?").answer)
+
+    def test_compound_amounts_and_explicit_roles(self):
+        self.ask("목돈 410만원과 매달 16만원을 병행하고 12개월로 할게요")
+        self.assertEqual(self.state.get("kind"), "병행")
+        self.assertEqual((self.state.get("lump"), self.state.get("monthly")), (4100000, 160000))
+        self.ask("보유액은 840만원이야")
+        self.assertEqual((self.state.get("held"), self.state.get("monthly")), (8400000, 160000))
+        self.ask("매달 39만원은 낼 수 없어요")
+        self.assertEqual(self.state.get("monthly"), 160000)
+
+    def test_goal_and_balance_coexist_without_a_unit_or_currency_guess(self):
+        self.ask("최종 목표는 4천조원")
+        self.assertEqual(self.state.get("savings_goal"), 4000000000000000)
+        self.ask("이미 3조 정도 모아 놨어요")
+        self.assertEqual(self.state.get("held"), 3000000000000)
+        self.assertIsNone(self.state.get("lump"))
+        self.assertIn("통화", self.ask("I've saved 2.5 million").answer)
+        self.assertEqual(self.state.get("held"), 3000000000000)
+        self.ask("KRW")
+        self.assertEqual(self.state.get("held"), 2500000)
+        self.assertEqual(self.state.get("savings_goal"), 4000000000000000)
+        self.ask("I have 8 million USD")
+        self.assertEqual(self.state.get("held"), 2500000)
+
+    def test_repair_does_not_loop_or_drop_previous_facts(self):
+        self.ask("모아 놓은 돈은 760만원이에요")
+        self.ask("한 번에 맡기고 매달 저축도 할게")
+        a = self.ask("이미 얘기했잖아요")
+        b = self.ask("이미 얘기했잖아요")
+        self.assertNotEqual(a.answer, b.answer)
+        self.assertIn("7,600,000", b.answer)
+        self.assertIsNone(self.state.get("lump"))
+        self.assertTrue(self.ask("정기예금 가입기간 알려줘").citations)
+
+    def test_rejects_unsupported_amounts_and_changes_in_ownership(self):
+        self.ask("매월 17만 원")
+        self.ask("보유한 돈은 610만원")
+        self.assertEqual((self.state.get("monthly"), self.state.get("held")), (170000, 6100000))
+        for text in ("부모님이 모은 돈은 1억원", "I have 2 million dollars", "모은 돈이 2억 5천이면 어떨까?",
+                     "매월 60만원은 부담할 수 없어요"):
+            self.ask(text)
+            self.assertEqual((self.state.get("monthly"), self.state.get("held")), (170000, 6100000))
