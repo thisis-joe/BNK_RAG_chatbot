@@ -25,10 +25,9 @@ def session_command(text):
                   for ending in ("지마", "지말", "지않"))
     if scope and change and (negated or mentions(("안지워", "안잊", "안해도", "초기화말고"))):
         return "DIRECT", "지금까지 말씀하신 조건을 유지할게요."
-    if asking and scope and (change or (mentions(("상담", "대화", "채팅", "기록", "기억"))
-                                       and mentions(("보관", "저장", "사라")))):
+    if asking and mentions(("상담", "대화", "채팅", "기억")) and (change or mentions(("보관", "저장", "사라"))):
         return "DIRECT", "이 화면의 상담 내용은 이 탭에서만 이어져요. 탭을 닫거나 ‘상담 종료’를 누르면 다음 상담으로 이어지지 않아요."
-    if scope and change and not mentions(("잊어버", "비밀번호", "자동이체삭제", "계좌삭제")):
+    if not asking and scope and change and not mentions(("잊어버", "비밀번호", "자동이체삭제", "계좌삭제")):
         return "RESET", ""
     return None
 

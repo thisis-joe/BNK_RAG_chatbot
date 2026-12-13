@@ -46,6 +46,12 @@ class TabStateTests(TestCase):
                     self.assertNotIn("17세", self.ask("내 나이를 기억해?", r.tabState, bank=bank).answer)
                     self.assertFalse(self.ask("그 상품 가입기간은?", r.tabState, bank=bank).citations)
 
+    def test_product_record_is_not_a_chat_retention_question(self):
+        from guidance import session_command
+        self.assertIsNone(session_command("은행거래기록은언제삭제되나요"))
+        self.assertIsNone(session_command("가입조건을처음부터설명해줘"))
+        self.assertIsNone(session_command("출금기록이사라지면어떻게되나요"))
+
     def test_age_in_a_product_question_does_not_replace_the_question(self):
         token = self.ask("정기예금 가입기간").tabState
         token = self.ask("만 22살이에요", token).tabState
