@@ -145,3 +145,11 @@ class ConsultationTests(TestCase):
             self.ask("1년 반")
             self.assertEqual(lookup.call_args.args[2:4], (["정기예금"], ["기본금리"]))
             self.assertEqual(lookup.call_args.args[4]["months"], 18)
+
+    def test_service_instructions_do_not_open_the_catalog(self):
+        self.assertIn("개월", self.ask("금액 단위는 어떻게 적으면 되죠?").answer)
+        self.assertIn(B, self.ask("제가 선택한 은행은 어디죠?", B).answer)
+        self.assertIn("입력하지", self.ask("계좌번호를 입력해야 하나요?").answer)
+        self.fetch.assert_not_called()
+        self.ask("정기예금 가입금액의 원 단위 한도는 얼마인가요?")
+        self.fetch.assert_called_once()
