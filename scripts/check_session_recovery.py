@@ -20,7 +20,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def check(port, output):
+def check(port, output, extended=False):
     client = build_opener(ProxyHandler({}), NoRedirect())
     api = f"http://127.0.0.1:{port}/api"
     counts, downloaded = Counter(), {}
@@ -104,6 +104,19 @@ def check(port, output):
         ask("두 달 밀렸어요", excludes=("가입기간 ·",))
         ask("만기가 늦어지나요?", excludes=("만기후이율",))
         ask("내 조건은?", includes=("12개월",), excludes=("매달 2원",), products=())
+        if extended:
+            ask = session(bank, "return")
+            pair = ("정기적금", "정기예금")
+            heading = "|조건|정기적금|정기예금|"
+            ask("정기적금과 정기예금 가입기간 비교해줘", includes=(heading,), products=pair)
+            ask("정기예금의 가입대상은?", products=("정기예금",))
+            ask("가입기간이랑 가입대상을 각각 알려줘", products=("정기예금",))
+            ask("다시 각각 가입기간 알려줘", includes=(heading,), products=pair)
+            ask = session(bank, "age_scope")
+            ask("정기적금 가입대상이 궁금해요. 저는 만 21살입니다", products=("정기적금",))
+            ask("만 29세 이하만 되나요?", includes=("가입대상",), products=("정기적금",))
+            ask("우리 아이는 만 8살인데요. 보호자가 필요한가요?", status="INSUFFICIENT_EVIDENCE")
+            ask("내 나이를 기억해?", includes=("21세",), excludes=("29세", "8세"), products=())
     return dict(turns=counts, failed_turns=failures, distinct_downloads=len(downloaded),
                 cross_bank_404=len(downloaded))
 
@@ -111,11 +124,12 @@ def check(port, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--extended", action="store_true", help="Add comparison and age scope checks")
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
         path = Path(folder) / "citations.jsonl"
         with path.open("x") as stream:
-            report = check(args.port, stream)
+            report = check(args.port, stream, args.extended)
         frozen = json.loads(Path("docs/results/08/snapshot.json").read_text())
         report["pdf"] = verify(path, frozen, Path("data/raw/bnk"))
     print(json.dumps(report, ensure_ascii=False, indent=2))
