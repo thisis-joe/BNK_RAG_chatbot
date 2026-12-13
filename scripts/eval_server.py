@@ -113,4 +113,19 @@ async def log_test_request(request, call_next):
 
 if __name__ == "__main__":
     assert os.environ["BNK_SYNC_ENABLED"] == "false"
+    if os.getenv("EVAL_GGUF"):
+        # Keep the product default immutable. Only the isolated evaluation
+        # process accepts the additional hash-pinned candidate.
+        from download_dialog_models import verify
+        from llama_cpp import Llama
+        path = local_models.MODELS / "08-qwen8b.gguf"
+        verify(path, "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785")
+        @functools.lru_cache(maxsize=1)
+        def candidate():
+            return Llama(model_path=str(path), n_ctx=6144, n_threads=4,
+                         n_threads_batch=6, n_gpu_layers=0, verbose=False)
+        local_models._model = candidate
+    if os.getenv("EVAL_PROBES"):
+        import model_probe
+        model_probe.run(os.environ["EVAL_PROBES"])
     uvicorn.run(server, host="127.0.0.1", port=int(os.getenv("EVAL_PORT", "18182")))
