@@ -16,7 +16,7 @@ import grounded
 import fine_passages
 import evidence_search
 from product_scope import resolve
-from guidance import boundaries, guidance, input_help, limit_answer
+from guidance import boundaries, guidance, input_help, limit_answer, session_command
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
 from dialog_state import direct, plain, sessions, update_conditions, normalized_units
@@ -524,9 +524,14 @@ def handle(request, fetch, lookup, answer, requested_banks):
 def turn(state, question, fetch, lookup, answer, requested_banks):
     bank = state.bank
     state.turn += 1
+    text = plain(question)
+    if control := session_command(text):
+        if control[0] == "RESET":
+            state.reset()
+            return message(f"이전 상담 내용을 지웠어요. {bank}에서 새 상담을 시작할게요.", "RESET")
+        return message(control[1], control[0])
     if any(b != bank for b in requested_banks(question)) or all(s in plain(question) for s in ("경남", "부산")):
         return message(f"{bank} 공시만 조회할 수 있어요. 다른 은행은 ‘은행 변경’에서 선택해 주세요.", "DIRECT")
-    text = plain(question)
     if state.get("pending") == "amount_unit" and state.get("unitless") and re.fullmatch(
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
@@ -565,9 +570,6 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
     if help_reply and boundaries(text):
         return limit_answer(boundaries(text), bank)
     if help_reply:
-        if help_reply[0] == "RESET":
-            state.reset()
-            return message(f"이전 상담 내용을 지웠어요. {bank}에서 새 상담을 시작할게요.", "RESET")
         return message(help_reply[1], help_reply[0])
     docs = fetch(bank)
     if not docs.empty:

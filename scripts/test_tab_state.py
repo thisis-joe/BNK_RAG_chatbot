@@ -29,6 +29,29 @@ class TabStateTests(TestCase):
         self.assertNotIn(self.key, sessions.items)
         self.assertEqual(self.ask("새 상담", token).tabState, "")
 
+    def test_session_instruction_takes_priority_over_a_followup(self):
+        with patch("discovery.unclear", return_value="other"):
+            for bank in (K, B):
+                token = self.ask("정기예금에 가입하고 싶어요", bank=bank).tabState
+                token = self.ask("저 만 17살이에요", token, bank=bank).tabState
+                for q in ("상담 내용은 잊지 말아 주세요", "상담 초기화하면 어떻게 돼?",
+                          "기록을 지우지 마", "조건을 처음부터 다시 설명해줘"):
+                    r = self.ask(q, token, bank=bank)
+                    self.assertNotEqual(r.status, "RESET", q)
+                    self.assertIn("17세", self.ask("내 나이 기억해?", r.tabState, bank=bank).answer)
+                for q in ("이전 대화는 잊고 다시 시작하자", "지금까지 말한 내 나이를 지우고 새로 시작해 줘",
+                          "이전에 입력한 조건을 모두 삭제해 주세요", "상담 내용 초기화"):
+                    r = self.ask(q, token, bank=bank)
+                    self.assertEqual((r.status, r.tabState, r.citations), ("RESET", "", []), q)
+                    self.assertNotIn("17세", self.ask("내 나이를 기억해?", r.tabState, bank=bank).answer)
+                    self.assertFalse(self.ask("그 상품 가입기간은?", r.tabState, bank=bank).citations)
+
+    def test_age_in_a_product_question_does_not_replace_the_question(self):
+        token = self.ask("정기예금 가입기간").tabState
+        token = self.ask("만 22살이에요", token).tabState
+        self.assertTrue(self.ask("제 나이랑 가입기간을 같이 보여 줘요", token).citations)
+        self.assertTrue(self.ask("제 나이랑 기간 중 어느 쪽이 중요해요?", token).citations)
+
     def test_rejects_rebinding_changes_and_restart(self):
         token = self.ask("정기예금 가입기간은", "").tabState
         for other in [self.ask("일부 인출", token, bank=B), self.ask("일부 인출", token, key=str(uuid4())),
