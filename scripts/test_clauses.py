@@ -154,3 +154,21 @@ class AnswerTests(unittest.TestCase):
         for body in ("분할인출\n불 가\n이 상품은 인출 가능합니다.", "분할해지\n가능 (단, 6개월"):
             self.assertFalse(self.ask([page(body)], ["일부 인출"])["citations"])
         self.assertFalse(amount_fits("월 1만원 이상 (가입기간 내 저축횟수 5회 이내, 만기일 전일까지 입금 가능)", 10000, 6))
+
+    def test_restriction_overrides_unqualified_no_limit(self):
+        doc = page("가입대상\n개인\n가입좌수\n제한없음\n비대면 개설\n및 해지 제한\n"
+                   "■ 대상\n신규 고객\n■ 비대면 개설 제한\n당일에는 추가 개설 불가. 영업점 가능.\n"
+                   "■ 비대면 해지 제한\n모바일 해지 불가.\n유의사항")
+        result = self.ask([doc], ["가입제한"])
+        self.assertNotIn("제한없음", result["answer"])
+        self.assertIn("신규 고객", result["answer"])
+        self.assertIn("추가 개설 불가", result["answer"])
+        self.assertIn("영업점 가능", result["answer"])
+        self.assertTrue(any("모바일 해지 불가" in c["snippet"] for c in result["citations"]))
+        self.assertNotEqual(result["status"], "OK")
+
+    def test_account_frequency_in_eligibility_row(self):
+        doc = page("가입대상\n개인 (1일 1계좌)\n가입금액\n1만원 ~ 10만원")
+        result = self.ask([doc], ["가입제한"])
+        self.assertIn("1일 1계좌", result["answer"])
+        self.assertTrue(result["citations"])

@@ -200,6 +200,36 @@ def _partial_with_context(topic, text, evidence):
 
 
 def _render(topic, rows, slots):
+    value, evidence, verified = _value(topic, rows, slots)
+    if topic not in ("가입제한", "가입대상", "가입방법", "해지방법", "비대면거래제한"):
+        return value, evidence, verified
+    if topic == "가입제한" and (audience := rows.get("가입대상")):
+        if re.search(r"(?:[0-9]+|한|하나)(?:계좌|좌)", key(audience.value)):
+            evidence.append(audience)
+            value = _clean(audience.value)
+            if topic in rows and "제한없음" not in key(rows[topic].value):
+                value += " · " + _clean(rows[topic].value)
+            if len(value) > 200 or _incomplete(value):
+                value = "가입대상에 계좌 수 조건이 있어요. 답변근거를 확인해 주세요."
+                verified = False
+    restriction = rows.get("비대면거래제한")
+    if restriction is None:
+        return value, evidence, verified
+    if restriction not in evidence:
+        evidence.append(restriction)
+    # Include the full applicability paragraph and all opening exceptions.
+    # Keep the complete row as evidence, even when only the opening rule is requested.
+    full = _clean(restriction.value)
+    opening = re.split(r"■\s*비대면\s*해지\s*제한", full)[0].strip()
+    note = full if topic in ("해지방법", "비대면거래제한") else opening
+    if not note or _incomplete(note) or len(note) > 265:
+        note = "비대면 거래에 별도 제한이 있어요. 대상과 예외는 답변근거를 확인해 주세요."
+    if topic == "비대면거래제한" or not value or key(value) in {"제한없음", "가입좌수제한없음"}:
+        return note, evidence, False
+    return value + " · " + note, evidence, False
+
+
+def _value(topic, rows, slots):
     row = rows.get(topic)
     if row is None:
         if topic == "해지방법" and "거래방법" in rows:

@@ -59,7 +59,8 @@ def contextual_topics(text, question, labels, state, comparison):
     if mentioned(text, ("창구", "지점", "어디가", "어디로", "어디에", "어디서", "폰으로", "앱", "스마트폰",
                         "온라인", "대면", "여는곳", "만들곳", "개설방법", "가입경로")):
         add("가입방법")
-    if mentioned(text, ("몇계좌", "가입좌수", "몇개까지", "하나더", "계좌수", "계좌까지")):
+    if mentioned(text, ("몇계좌", "가입좌수", "몇개까지", "하나더", "계좌수", "계좌까지", "여러통", "두통", "두계좌",
+                        "추가개설", "더개설", "분산가입", "개설제한", "가입횟수", "추가가입", "복수가입")):
         add("가입제한")
     if mentioned(text, ("판매기간", "언제까지파", "언제까지팔", "언제까지판", "판매종료")):
         add("판매기간")
@@ -92,6 +93,8 @@ def contextual_topics(text, question, labels, state, comparison):
         add("이자지급")
     if not labels and mentioned(text, ("정정", "바꿔", "아니", "수정", "다시", "그대로", "그조건", "그건", "그쪽")):
         labels = previous.copy()
+    if "가입제한" in previous and mentioned(text, ("분기", "여러", "남은", "추가", "나눠", "계좌", "제한")):
+        add("가입제한")
     if "가입제한" in labels and not mentioned(text, ("대상", "나이", "누구", "몇살")) and "가입대상" in labels:
         labels.remove("가입대상")
     if "입금한도" in labels and "가입금액" in labels:
