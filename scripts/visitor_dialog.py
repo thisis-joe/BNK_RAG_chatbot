@@ -85,7 +85,7 @@ def run(url, quick):
         import consultation
         os.environ["RAG_REALIZE"] = "0"
         discovery.unclear = lambda *args: "other"
-        consultation.classify = lambda q: []
+        consultation.classify = lambda question, previous=(): []
     for persona, cases in FLOWS.items():
         for i, (title, *steps) in enumerate(cases, 1):
             for initial in ("BNK부산은행", "BNK경남은행"):
