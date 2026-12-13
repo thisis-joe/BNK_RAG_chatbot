@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 import conversation
 import intake
+import saving_flow
 from dialog_state import AMOUNT, SCALE, TERM, normalized_units, plain, update_term
 
 
@@ -120,6 +121,8 @@ def navigation(state, question):
         if state.get("kind") == "적금" or (not state.get("lump") and state.get("months") and "모으" in text):
             state.set("kind", "적금")
             return intake.goal_step(state)
+        if "목표" in text:
+            return saving_flow.prompt(state, "method")
         state.set("pending", "goal_type", "server")
         return "CLARIFY", f"{goal:,}원은 앞으로 모으고 싶은 금액인가요, 아니면 지금 맡길 수 있는 목돈인가요?"
     if state.get("pending") == "goal_type":
@@ -127,13 +130,9 @@ def navigation(state, question):
             state.set("kind", "적금")
             return intake.goal_step(state)
         if any(k in text for k in ("지금", "현재", "이미", "목돈", "있는돈", "후자")) and not re.search(r"\d", text):
-            state.set("lump", state.get("savings_goal"))
+            state.set("held", state.get("savings_goal"))
             state.set("savings_goal", None)
-            state.set("kind", "예금")
-            state.set("pending", "term", "server")
-            if not state.get("months"):
-                return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"
-            return None
+            return saving_flow.prompt(state, "method")
     if state.get("intent") == "비교" and not generic and not any(k in text for k in (
             "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
         return None
@@ -159,6 +158,8 @@ def navigation(state, question):
         if any(k in text for k in ("상품", "종류", "목록", "예금", "적금")) and any(
                 k in text for k in ("뭐", "무슨", "어떤", "뭔", "보여", "보기", "있어", "있나요", "있니", "있죠", "있냐", "종류", "목록", "리스트", "이름만")) and not any(
                 k in text for k in ("질문", "입력", "쓰면", "몇개", "어떻게적", "말하면", "몰라도", "바꾸")):
+            if "예적금" in text or ("예금" in text and "적금" in text):
+                return "BROWSE", "both"
             return "BROWSE", "monthly" if "적금" in text else "lump" if "예금" in text else "both"
         if text in ("상품", "상품명", "상품이름", "상품들", "상품안내", "둘다보여줘"):
             return "BROWSE", "both"

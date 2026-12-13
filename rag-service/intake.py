@@ -15,7 +15,9 @@ def summary(state):
     for label in dict.fromkeys(AMOUNT_ROLES.values()):
         if state.get(label) is not None:
             parts.append(f"{label} {state.get(label):,}원")
-    if state.get("savings_goal") and state.get("kind") != "예금":
+    if state.get("held"):
+        parts.append(f"보유금 {state.get('held'):,}원")
+    if state.get("savings_goal") and (state.get("kind") != "예금" or state.get("held")):
         parts.append(f"목표 {state.get('savings_goal'):,}원")
     if state.get("monthly") and state.get("kind") != "예금":
         parts.append(f"매달 {state.get('monthly'):,}원")

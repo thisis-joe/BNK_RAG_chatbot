@@ -27,6 +27,14 @@ def _eligible(text, age):
 def _candidates(catalog, slots, topics):
     monthly, lump, term = (slots.get(k) for k in ("monthly", "lump", "months"))
     kind = slots.get("kind") or ("적금" if monthly is not None else "예금" if lump is not None else None)
+    if kind == "병행":
+        if not (monthly and lump):
+            return []
+        # Apply each budget and the common term to its own product class only.
+        term_slots = {k: v for k, v in slots.items() if k not in ("monthly", "lump", "kind")}
+        deposits = _candidates(catalog, dict(term_slots, kind="예금", lump=lump), topics)
+        installments = _candidates(catalog, dict(term_slots, kind="적금", monthly=monthly), topics)
+        return deposits[:1] + installments[:1] if deposits and installments else []
     amount = monthly if monthly is not None else lump
     if (monthly is not None and (lump is not None or kind != "적금")) or (lump is not None and kind != "예금"):
         return []
