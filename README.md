@@ -48,7 +48,7 @@ PYTHONPATH=rag-service:scripts python -m unittest discover -s scripts
 - MySQL: 상품설명 자료와 질문 기록 저장
 - Python FastAPI는 08 로컬 모드에서 세션 상태, 공시 조항 검색, Qwen3 문장 생성·검증을 담당합니다. 기존 LangGraph 혼합 검색 경로는 별도로 유지합니다.
 - Frontend: `index.html`, `style.css`, `app.js` 정적 파일 3개
-- Deployment: Vercel 정적 프론트 + Cloudflare Tunnel API 연결
+- 공개 시연은 [MacBook Pro Docker Compose와 공용 Cloudflare Tunnel](deploy/README.md)에서 운영합니다.
 
 ## 실행 순서
 
@@ -81,7 +81,11 @@ RAG_RETRIEVAL_MODE=hybrid RAG_GENERATION_MODE=local python -m uvicorn app:app --
 
 브라우저에서 `http://localhost:8080`에 접속합니다.
 
-## 배포 방향
+## 공개 시연 배포
+
+[비공식 예적금 챗봇](https://bnkchatbot.thisis-joe.com/)은 Spring이 화면과 API를 같은 주소에서 제공합니다. 공개용 프로필에서는 탭 상태가 필수이며 이력과 피드백 API는 비활성화됩니다. [맥북 운영 및 복구 방법](deploy/README.md)을 참고하세요.
+
+### 이전 Vercel 구성
 
 프론트엔드는 Vercel에 정적 사이트로 배포하고, API는 항상 켜져 있는 개인 Mac의 Spring Boot 서버를 Cloudflare Tunnel로 공개한다.
 

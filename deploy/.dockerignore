@@ -1,0 +1,8 @@
+**
+!rag-service/*.py
+!rag-service/*.json
+!rag-service/requirements*.txt
+!scripts/sync_deposits.py
+!scripts/deposit_sources.py
+!scripts/import_busanbank_installment_pdfs.py
+!build/libs/finance-rag-*.jar

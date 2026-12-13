@@ -1,0 +1,108 @@
+name: bnkchatbot
+
+x-app: &app
+  user: "${APP_UID:?}:${APP_GID:?}"
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,mode=1777
+
+x-env: &env
+  DB_USERNAME: finance
+  DB_PASSWORD: ${DB_PASSWORD:?}
+  BNK_PDF_DIR: /pdf
+  TZ: Asia/Seoul
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    stop_grace_period: 1m
+    mem_limit: 768m
+    environment:
+      MYSQL_DATABASE: finance_rag
+      MYSQL_USER: finance
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+      TZ: Asia/Seoul
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u finance finance_rag -Nse 'SELECT 1 FROM financial_documents LIMIT 1' | grep -q 1"]
+      interval: 20s
+      timeout: 5s
+      start_period: 90s
+      start_interval: 3s
+      retries: 4
+
+  rag:
+    <<: *app
+    build:
+      context: ./app
+      dockerfile: deploy/Rag.Dockerfile
+    mem_limit: 4g
+    cpus: 4
+    environment:
+      <<: *env
+      DB_HOST: db
+      DB_NAME: finance_rag
+      RAG_GENERATION_MODE: local
+      RAG_DIALOG_VERSION: "08"
+      RAG_RETRIEVAL_MODE: hybrid
+      RAG_REALIZE: "0"
+      RAG_CLASSIFY_TIMEOUT_MS: "1200"
+      BNK_SYNC_ENABLED: "true"
+    volumes:
+      - ./models:/app/models:ro
+      - ./pdf:/pdf
+    networks: [private, outbound]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      start_period: 60s
+      start_interval: 3s
+
+  bnkchatbot-web:
+    <<: *app
+    build:
+      context: ./app
+      dockerfile: deploy/Web.Dockerfile
+    mem_limit: 640m
+    environment:
+      <<: *env
+      SPRING_PROFILES_ACTIVE: public
+      DB_URL: jdbc:mysql://db:3306/finance_rag?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      RAG_SERVICE_BASE_URL: http://rag:8000
+      SERVER_TOMCAT_THREADS_MAX: "24"
+    volumes:
+      - ./pdf:/pdf:ro
+    networks: [private, edge]
+    depends_on:
+      rag:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 6s
+      start_period: 60s
+      start_interval: 3s
+
+volumes:
+  mysql:
+
+networks:
+  private:
+    internal: true
+  outbound: {}
+  edge:
+    external: true
+    name: bnkchatbot-edge
