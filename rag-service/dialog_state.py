@@ -151,17 +151,16 @@ def separate_amounts(state, text):
         prefix = text[end:m.start()]
         role = ROLE_PATTERN.search(plain(prefix))
         result.append(prefix)
-        if not role:
-            result.append(m[0])
-        else:
+        label = AMOUNT_ROLES[role[1]] if role else None
+        if not label and plain(text[m.end():]).startswith(("이목표", "을목표", "목표")):
+            label = "목표"
+        if label:
             amount = Decimal(m[1]) * SCALE[m[2]]
             if amount == int(amount):
-                label = AMOUNT_ROLES[role[1]]
-                if label == "목표":
-                    state.set("savings_goal", int(amount))
-                else:
-                    state.set(label, int(amount))
+                state.set("savings_goal" if label == "목표" else label, int(amount))
             result.append(" ")
+        else:
+            result.append(m[0])
         end = m.end()
     return "".join(result) + text[end:]
 

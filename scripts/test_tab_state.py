@@ -108,6 +108,35 @@ class TabStateTests(TestCase):
                     self.assertFalse(changed.citations)
                     self.assertNotIn("350", self.ask("내 조건은?", bank=bank).answer)
 
+    def test_goal_math_does_not_set_or_change_a_payment(self):
+        from tab_state import restore
+        for bank in (B, K):
+            r = self.ask("여행비로 1년 안에 250만원 모으려면 매달 얼마씩 넣어야 해요?", bank=bank)
+            self.assertEqual((r.status, r.citations), ("CLARIFY", []))
+            self.assertIn("208,334원", r.answer)
+            self.assertIsNone(restore(r.tabState, self.key, bank).get("monthly"))
+            r = self.ask("매월 20만원이 한계예요", r.tabState, bank=bank)
+            self.assertIn("100,000원", r.answer)
+            r = self.ask("그럼 한 달에 얼마를 넣어야 돼?", r.tabState, bank=bank)
+            self.assertIn("208,334원", r.answer)
+            restored = self.ask("내가 말한 조건은?", r.tabState, bank=bank)
+            self.assertIn("200,000원", restored.answer)
+            self.assertIn("여행 경비", restored.answer)
+            self.assertNotIn("208,334원", restored.answer)
+
+    def test_goal_budget_and_term_in_one_turn(self):
+        from tab_state import restore
+        for q in ("매달 22만원씩 1년, 여행비 300만원이 목표야",
+                  "목표는 300만원이고 매달 22만원씩 1년"):
+            r = self.ask(q)
+            self.assertIn("360,000원", r.answer)
+            state = restore(r.tabState, self.key, K)
+            self.assertEqual((state.get("monthly"), state.get("savings_goal")), (220000, 3000000))
+        r = self.ask("매달 20만원 모으려면 얼마가 필요해요?")
+        state = restore(r.tabState, self.key, K)
+        self.assertEqual(state.get("monthly"), 200000)
+        self.assertIsNone(state.get("savings_goal"))
+
     def test_goal_update_keeps_visible_order_and_lump_is_not_a_monthly_budget(self):
         from tab_state import restore
         token = self.ask("매달 22만원씩 1년").tabState

@@ -62,13 +62,21 @@ def target(text):
     q = normalized_units(text)
     if not any(k in plain(q) for k in ("목표", "모으고싶", "모으려", "모을래", "모으려고", "모을거", "모으려면")):
         return None
-    if any(k in plain(q) for k in ("매달", "매월", "씩", "목돈", "금리", "이자", "가입", "적금", "예금", "통장")):
+    if any(k in plain(q) for k in ("목돈", "금리", "이자", "가입", "적금", "예금", "통장")):
         return None
     q = re.sub(r"(\d+)\s*(천|백|십)\s*억", lambda m: str(int(m[1]) * {"천":1000, "백":100, "십":10}[m[2]]) + "억", q)
     q = re.sub(r"(\d)\s*(억|천만|백만|만)(?!\s*원|\d)", r"\1\2원", q)
     matches = list(AMOUNT.finditer(q))
     if len(matches) == 1 and not any(ch.isdigit() for ch in TERM.sub("", AMOUNT.sub(" ", q))):
         m = matches[0]
+        before, after = plain(q[:m.start()]), plain(q[m.end():])
+        # "매달 20만원" describes an instalment. "매달 얼마" asks for one.
+        frequency = ("매달", "매월", "한달에", "다달이")
+        if before.endswith(frequency) or after.startswith("씩"):
+            return None
+        if any(k in plain(q) for k in (*frequency, "씩")) and not any(
+                k in plain(q) for k in ("얼마", "필요")):
+            return None
         value = Decimal(m[1]) * SCALE[m[2]]
         if value > 0 and value == int(value):
             return int(value)
@@ -103,36 +111,26 @@ def navigation(state, question):
         # products and every independent fact, including the original term.
         state.set("savings_goal", goal)
         update_term(state, normalized_units(question))
-        if state.get("kind") == "적금" or (state.get("months") and "모으" in text):
+        if state.get("kind") == "적금" or (not state.get("lump") and state.get("months") and "모으" in text):
             state.set("kind", "적금")
-            if state.get("uncertain"):
-                state.set("pending", "amount_unit", "server")
-                return "CLARIFY", f"목표는 {goal:,}원으로 기억할게요. 매달 넣을 금액을 원 단위로 알려 주세요."
-            if not state.get("monthly"):
-                state.set("pending", "monthly_budget", "server")
-                return "CLARIFY", f"목표는 {goal:,}원이에요. 매달 얼마까지 모을 수 있으세요?"
-            if not state.get("months"):
-                state.set("pending", "term", "server")
-                return "CLARIFY", f"{intake.summary(state)}으로 기억할게요. 몇 개월 동안 모으실 건가요?"
-            if state.get("pending") in ("goal_type", "term", "monthly_budget"):
-                state.set("pending", None)
-            return "DIRECT", f"목표는 {goal:,}원이에요. " + intake.projection(state)
+            return intake.goal_step(state)
         state.set("pending", "goal_type", "server")
         return "CLARIFY", f"{goal:,}원은 앞으로 모으고 싶은 금액인가요, 아니면 지금 맡길 수 있는 목돈인가요?"
-    if state.get("intent") == "비교" and not generic and not any(k in text for k in (
-            "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
-        return None
     if state.get("pending") == "goal_type":
         if any(k in text for k in ("앞으로", "모을", "모으", "만들", "목표", "전자")) and not re.search(r"\d", text):
-            state.set("pending", "monthly_budget", "server")
             state.set("kind", "적금")
-            return "CLARIFY", "목표 금액과 별개로, 매달 얼마까지 저축할 수 있으세요?"
+            return intake.goal_step(state)
         if any(k in text for k in ("지금", "현재", "이미", "목돈", "있는돈", "후자")) and not re.search(r"\d", text):
             state.set("lump", state.get("savings_goal"))
             state.set("savings_goal", None)
             state.set("kind", "예금")
             state.set("pending", "term", "server")
-            return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"
+            if not state.get("months"):
+                return "CLARIFY", "그 목돈을 얼마 동안 맡겨 두실 계획인가요?"
+            return None
+    if state.get("intent") == "비교" and not generic and not any(k in text for k in (
+            "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
+        return None
     step = intake.next_step(state, question)
     if step:
         return step
