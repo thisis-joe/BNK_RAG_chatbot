@@ -104,7 +104,9 @@ def run(url, quick):
                             prev = json.load(res)
                     elapsed = round((time.perf_counter()-start)*1000)
                     state = prev.pop("tabState", None)
-                    if state is None:
+                    if prev["status"] == "RESET":
+                        sid, state = str(uuid4()), ""
+                    elif state is None:
                         state = payload["tabState"]
                     assert all(c["institution"] == bank for c in prev["citations"])
                     print(json.dumps(dict(case=f"{persona}-{i:02}-{initial[3]}", name=title, turn=j, bank=bank,
