@@ -102,3 +102,70 @@ class DisclosureTests(unittest.TestCase):
         self.rows("가입기간\n4개월~8개월\n기본이율\n(연%, 세전)\n계약기간\n기본이율\n4개월 이상\n1.4",
                   "페이지 2/2\n계약기간\n기본이율\n6개월 이상\n1.6\n우대금리\n지점 가입 시 연 0.01%p")
         self.assertIn("연 1.6%", self.ask("기본금리", months=7)["answer"])
+
+    def test_signup_restrictions_and_deposit_limits_are_not_optional(self):
+        self.rows("가입대상\n개인\n가입제한\n기존 회원만 가능\n가입금액\n제한 없음\n"
+                  "입금한도\n월 70만원\n단, 결산 이자는 제외\n자동이체\n매주 금요일")
+        out = self.ask("가입대상", "가입금액")
+        self.assertIn("기존 회원만", out["answer"])
+        self.assertIn("월 70만원", out["answer"])
+        self.assertIn("결산 이자는 제외", out["answer"])
+        self.assertNotIn("금요일", out["answer"])
+        self.assertEqual(len(out["citations"]), 4)
+
+    def test_distinct_withdrawal_rows_and_markers(self):
+        self.rows("부분 인출\n최초 납입금 제외 1회 가능\n분할해지\nX\n불가")
+        out = self.ask("일부 인출")
+        self.assertEqual(out["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertIn("부분인출", out["answer"])
+        self.assertIn("분할해지", out["answer"])
+        self.assertEqual(len(out["citations"]), 2)
+        for clause in ("X\n가능", "O\n불가", "가능\n할 수 없습니다", "가능\n단,"):
+            self.rows("분할인출\n" + clause)
+            self.assertFalse(self.ask("일부 인출")["citations"])
+
+    def test_holiday_context_and_separate_termination(self):
+        self.rows("자동만기해지\nO\n만기일이 공휴일이면 다음 영업일에 해지\n중도해지이율\n연 0.3%\n"
+                  "특별중도해지\n지정 사유인 경우 우대 가능")
+        out = self.ask("휴일 만기", "중도해지")
+        self.assertIn("자동만기해지 시", out["answer"])
+        self.assertIn("특별중도해지", out["answer"])
+        self.assertEqual(len(out["citations"]), 3)
+        self.assertEqual(out["status"], "INSUFFICIENT_EVIDENCE")
+
+    def test_qualified_long_clause_keeps_citations_without_overclaiming(self):
+        self.rows("가입기간\n9개월\n우대금리\n우대이율은 만기해지 시 제공되며, 중도해지 시에는 제공하지 않습니다.\n"
+                  "최고 우대이율 0.80%p\n" + "적용 여부는 실적별로 다릅니다. " * 25 +
+                  "\n단, 특별중도해지는 예외입니다.")
+        out = self.ask("가입기간", "우대금리")
+        self.assertIn("9개월", out["answer"])
+        self.assertNotIn("0.80%", out["answer"])
+        self.assertIn("답변근거", out["answer"])
+        self.assertIn("특별중도해지", out["citations"][-1]["snippet"])
+        self.assertEqual(out["status"], "INSUFFICIENT_EVIDENCE")
+
+    def test_inline_special_product_and_amount_unit(self):
+        self.rows("▶ 상품특징 : 매월 자동이체로 적립 가능\n• 가 입 자 격 : 거주자\n"
+                  "• 가입금액 : 최초 3만원 이상\n• 의무가입기간 : 9개월 이상\n• 세제혜택 : 해당 없음")
+        out = self.ask("가입금액", "가입기간", "가입대상")
+        self.assertIn("최초 3만원", out["answer"])
+        self.assertNotIn("매월", out["answer"])
+        self.assertIn("거주자", out["answer"])
+        self.assertIn("9개월 이상", out["answer"])
+
+    def test_fixed_term_and_demand_rate_do_not_prompt_for_months(self):
+        self.rows("가입기간\n9개월\n기본이율\n연 1.23%")
+        self.assertIn("9개월 공시 기준 연 1.23%", self.ask("기본금리")["answer"])
+        self.rows("기본이율\n▣ 연 0.12% (저축예금)")
+        out = self.ask("기본금리")
+        self.assertIn("연 0.12% (저축예금)", out["answer"])
+        self.assertNotIn("개월", out["answer"])
+
+    def test_conflicting_inline_rows_and_mixed_table(self):
+        rows = self.rows("• 가입기간 : 3개월\n• 가입기간 : 5개월\n신규초입금\n3만원\n개설보증금\n2만원\n"
+                         "적용이율\n구 분\n기본\n우대\n연 1.1%\n0.2%p")
+        self.assertNotIn("가입기간", rows)
+        self.assertEqual(rows["신규초입금"].value, "3만원")
+        out = self.ask("적용이율")
+        self.assertNotIn("1.1%", out["answer"])
+        self.assertIn("0.2%p", out["citations"][0]["snippet"])

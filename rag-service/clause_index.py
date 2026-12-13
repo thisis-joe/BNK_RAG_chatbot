@@ -12,11 +12,12 @@ SOURCE = "BNK 예적금 공시 PDF"
 HEADINGS = {
     "가입대상": ("가입대상", "가입자격", "가입대상및제출서류"),
     "가입금액": ("가입금액", "가입(월불입)금액", "저축한도", "납입금액", "저축금액", "월불입액",
-             "저축방법", "가입금액및적립한도", "가입금액및가입기간"),
-    "가입기간": ("가입기간", "계약기간", "가입(계약)기간", "납입기간"),
+             "저축방법", "가입금액및적립한도", "가입금액및가입기간", "납입한도"),
+    "가입기간": ("가입기간", "계약기간", "가입(계약)기간", "납입기간", "의무가입기간"),
     "기본금리": ("기본이율", "기본금리"),
     "우대금리": ("우대이율", "우대금리", "이벤트이율"),
-    "이자지급": ("이자지급시기", "이자지급방법", "이자지급방식", "이자산출근거및이자지급방법", "이자산출근거및이자지급시기"),
+    "이자지급": ("이자지급시기", "이자지급방법", "이자지급방식", "이자산출근거및이자지급방법",
+             "이자산출근거및이자지급시기", "결산", "이자지급시기및계산방법"),
     "만기후이율": ("만기후이율", "만기후금리"),
     "중도해지": ("중도해지이율", "중도해지금리", "중도해지"),
     "일부 인출": ("분할인출", "분할해지", "일부인출", "일부해지"),
@@ -26,7 +27,10 @@ HEADINGS = {
     "적립방법": ("적립방법", "적립방식"),
     "자동이체": ("자동이체",),
     "입금한도": ("입금한도",),
-    "입금제한": ("입금제한", "입금가능자금"),
+    "신규초입금": ("신규초입금",),
+    "입금제한": ("입금제한", "입금가능자금", "입금가능자금및거래제한", "입·출금및제한사항"),
+    "목표금액": ("목표금액",),
+    "일시납": ("일시납허용",),
     "판매한도": ("판매한도", "모집한도", "판매좌수"),
     "판매기간": ("판매기간", "모집기간"),
     "특별중도해지": ("특별중도해지",),
@@ -43,13 +47,15 @@ HEADINGS = {
     "특판": ("특판이벤트",),
     "전환가입": ("전환가입",),
     "예금과목": ("예금과목",),
-    "거래제한": ("기타제한사항", "거래제한사항", "거래제한", "제한사항"),
+    "거래제한": ("거래제한사항", "거래제한", "제한사항", "거래제한및상품특성"),
+    "기타제한사항": ("기타제한사항",),
     "가입가능시간": ("가입가능시간",),
+    "거래방법": (),
     "예금자보호": ("예금자보호여부", "예금자보호"),
     "상품특징": ("상품특징",),
     "가입방법": ("가입채널", "가입방법", "거래방법", "신규가입방법"),
     "수수료": ("수수료", "수수료우대", "수수료면제", "수수료혜택", "수수료우대서비스"),
-    "서류": ("필요서류", "제출서류", "구비서류", "가입시필요서류"),
+    "서류": ("필요서류", "제출서류", "구비서류", "가입시필요서류", "가입시제출서류", "징구서류"),
 }
 TOPIC = {heading: topic for topic, headings in HEADINGS.items() for heading in headings}
 # Stop at the next table row, never in the middle of a proviso or a repeated rate header.
@@ -58,12 +64,13 @@ BOUNDARIES = set("""
 원금및이자 원금및이자지급제한 원금또는 원금또는이자지급제한 지급제한 최고이율 최고금리 최종이율
 연계·제휴 연계·제휴서비스내용 무통장거래 양도 양도및담보제공 질권설정 휴면예금및 휴면예금및출연 만기후 처리방법
 위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 부가서비스 기타사항 예금담보대출 담보제공
-계좌분할 거래중지 거래중지계좌 우대서비스
+계좌분할 거래중지 거래중지계좌 우대서비스 개설보증금 교부가능량
 가입기간ㆍ이율 가입기간및고시이자율 계약기간중중도해지수수료 만기일 예금만기 이자소득
-월납입한도변경 가능기간 신규초입금 상품개요및특징 신청및가입 지원금적립
+월납입한도변경 가능기간 상품개요및특징 신청및가입 지원금적립
 최저가입금액 최고가입금액 기본이자율 이자율 자동저축 발행형식 거래방식 신용정보원정보교환
 기준지수 만기지수 만기지급일 모집기간중중도해지금리 원금및 모집기간이자
-지급방법 예금해지 만기해지 가입시제출서류 참고사항 정부기여금 1%이자지원금 신규 착오송금반환
+지급방법 예금해지 만기해지 참고사항 정부기여금 1%이자지원금 신규 착오송금반환
+양도및질권설정 적용세율 세율의적용 적용이자율 금융소비자보호법 편입상품
 """.split())
 TABLES = {"만기후이율", "기본금리", "우대금리", "중도해지", "적용이율"}
 LABELS = BOUNDARIES | TOPIC.keys()
@@ -71,6 +78,9 @@ PREFIXES = {label[:i] for label in LABELS for i in range(1, len(label))}
 LINES = re.compile(r"(?m)^[^\S\n]*\S[^\n]*")
 PAGE_NUMBER = re.compile(r"(?:페이지)?\d+(?:[-/]\d+)?")
 MARK = re.compile("[▣▪•]")
+INLINE = re.compile(r"\s*([•▪▣■□\uf071\uf09f]?)\s*([가-힣() \t]{2,26})[:：]\s*(?=\S)")
+PAYMENT = re.compile(r"\s*이자\s*지급\s*(방법|시기|방식)\s+(?=만기|예금별|월이자)")
+NEGATIVE = re.compile(r"\s*[•▪▣■□\uf071\uf09f]\s*(중도\s*해지|만기\s*후\s*이율)\s+(?=불가|없음)")
 
 
 def key(s):
@@ -183,7 +193,23 @@ def _cuts(text, previous=""):
         plain = raw.lstrip("▶▣■▪")
         before = labels[i-1] if i else ""
         after = labels[end+1] if end + 1 < len(lines) else ""
-        if plain.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")) and previous != "재예치":
+        inline = INLINE.match(line[0])
+        if (inline and (key(inline[2]) in TOPIC or key(inline[2]) == "편입상품")
+                and (previous not in TABLES or inline[1] in {"\uf071", "\uf09f"})
+                and (TOPIC.get(key(inline[2])) != previous or previous in {
+                    "가입대상", "가입금액", "가입기간", "일부 인출", "재예치"})):
+            label = key(inline[2])
+            topic, value = TOPIC.get(label, ""), start + inline.end()
+        elif payment := PAYMENT.match(line[0]):
+            label = "이자지급" + payment[1]
+            topic, value = "이자지급", start + payment.end()
+        elif negative := NEGATIVE.match(line[0]):
+            label = key(negative[1])
+            topic, value = TOPIC[label], start + negative.end()
+        elif raw.startswith("●이계약은예금자보호법"):
+            label = topic = "예금자보호"
+            value = start + line[0].index("●") + 1
+        elif plain.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")) and previous not in {"재예치", "자동만기해지"}:
             label, topic, value = "", "휴일 만기", start
         elif plain.startswith(("상품특징:", "상품특징：")):
             label = topic = "상품특징"
@@ -193,9 +219,16 @@ def _cuts(text, previous=""):
             value = start + re.match(r"\s*계약의\s*해지\s+", line[0]).end()
         elif (plain in {"유의사항", "[유의사항]"} or raw.startswith(("준법감시인", "☞금리등아래", "☞이율등아래",
               "<부록>", "※예금상품설명을위한관련용어", "▶예금자에게발생", "▶만기전해지", "▶동상품은특판",
-              "3.은행이용자가유의", "만기전해지"))
-              or raw.endswith("부가서비스)") or raw == "거래조건"):
+              "3.은행이용자가유의", "만기전해지", "■「주택공급", "■기타유의사항", "●따라서,"))
+              or re.match(r"\d+\.(?:위법계약|자료열람|거래제한에관한|계약해지에관한)", raw)
+              or raw.endswith("부가서비스)") or plain == "거래조건" or raw.lstrip("\uf071").startswith("중도해지수수료:")):
             label = raw
+            if raw.endswith("부가서비스)") and before.startswith("("):
+                # Include the wrapped service title in the boundary.
+                j = i - 1
+                while j and i-j < 3 and re.fullmatch(r"(?:\d+주|[가-힣]{2,6})", labels[j-1]):
+                    j -= 1
+                start = lines[j].start()
         elif raw == "이벤트" and after == "우대이율" and i+2 < len(lines) and "특판" in labels[i+2]:
             label, topic = "이벤트우대이율", "특판"
         elif label == "적립방법" and "장려금" in before:
@@ -206,6 +239,10 @@ def _cuts(text, previous=""):
             continue
         # Special-offer and optional service tables repeat the product headings.
         # Keep their conditions together, never substitute them for ordinary terms.
+        if previous == "일시납" and label in {"가입금액", "가능기간"}:
+            continue
+        if label == "가입기간" and after and labels[end+2:end+3] == ["이자소득"]:
+            continue
         if topic == "특판" or raw.endswith("부가서비스)"):
             nested = True
         elif nested and (topic in {"가입기간", "가입금액", "가입방법", "가입대상", "기본금리",
@@ -215,6 +252,8 @@ def _cuts(text, previous=""):
         else:
             nested = False
         # A repeated period/rate column is not a new contractual term.
+        if topic == "가입기간" and after == "기본이율" and value == lines[end].end():
+            continue
         if previous in TABLES:
             if topic in {"가입기간", "회전기간"} and value == lines[end].end() and not MARK.match(after):
                 continue
@@ -232,7 +271,7 @@ def _cuts(text, previous=""):
         if previous == "특별중도해지" and label == "적용이율":
             continue
         if previous in {"최고금리", "최고이율"} and topic in {"기본금리", "우대금리", "가입기간"} and (
-                before in {"(연,세전)", "(연%,세전)", "가입기간", "기본이율"}):
+                before in {"(연,세전)", "(연%,세전)", "가입기간", "기본이율", "우대이율"}):
             continue
         if topic and (before in {"담보내용", "월납입액"} or after.startswith(
                 ("매칭지원금계산", "세전이자", "상속시", "기존주택청약"))):
@@ -254,19 +293,25 @@ def _continuation(row, prefix):
             break
         if first.startswith(("※", "단,", "(단", "다만", "주)", "☞단", "단서")) or re.match(r"\(?주\d+\)", first):
             return line.start()
-        if row.topic in TABLES and re.match(r"(?:\d+(?:개월|년|[.]|[)])|[①-⑳(]|연\d|구분|☞중도해지|EX\)|[-→]|가입기간|계약기간)", first):
+        if row.topic in TABLES and re.match(r"(?:\d+(?:개월|년|[.]|[)])|[①-⑳(]|연\d|구분|☞중도해지|EX\)|[-→]|가입기간|계약기간|제공조건)", first):
+            return line.start()
+        if row.topic == "이자지급" and first == "산출근거":
+            return line.start()
+        if row.topic == "가입대상" and first.startswith("가.") and "다음" in row.value:
             return line.start()
         if row.topic == "예금자보호" and first.startswith("보호됩니다"):
             return line.start()
         if row.topic == "수수료" and first.startswith(("▣수수료", "①", "②")):
             return line.start()
-        if re.match(r"[가-하]\.", first) and re.search(r"[가-하]\.", row.value):
+        if re.match(r"[가나다라마바사아자차카타파하]\.", first) and re.search(r"(?m)^\s*[가나다라마바사아자차카타파하]\.", row.value):
             return line.start()
         break
     return None
 
 
 def _extend(row, text, positions, start, end):
+    if row.topic == "예금자보호":
+        end = start + len(re.sub(r"\n\s*3$", "", text[start:end]).rstrip())
     return Clause(row.topic, row.label, row.value + "\n" + text[start:end].strip(),
                   row.spans + tuple(_spans(positions, start, end)))
 
@@ -350,6 +395,10 @@ def _combine(rows):
     if pair in {("가입금액", "저축한도"), ("가입통화", "거래가능통화"),
                 ("해지방법", "계약의해지"), ("거래방법", "가입채널")}:
         value = first.value + "\n" + second.label + " " + second.value
+    elif (first.topic in {"중도해지", "만기후이율"} and key(first.value) == "해당사항없음"
+          and key(second.value).startswith(("불가", "없음"))):
+        value = second.value
+        first = replace(first, label=second.label)
     elif first.topic == "재예치" and key(first.value) == "O가능" and "신청고객에한하여" in key(second.value):
         value = second.value
     else:
@@ -357,17 +406,45 @@ def _combine(rows):
     return replace(first, value=value, spans=first.spans + second.spans)
 
 
+def _adjacent(rows):
+    """Retain a common citation for physically adjacent, paired rows. The
+    channel or amount to render still comes from its own cell only."""
+    pairs = {("가입방법", "해지방법"), ("가입기간", "적립방법"),
+             ("판매기간", "판매한도"), ("판매한도", "판매기간")}
+    last = None
+    for row in rows:
+        if last and (last.topic, row.topic) in pairs:
+            left, right = last.spans[-1], row.spans[0]
+            if (left.row.id == right.row.id and left.end < right.start
+                    and left.row.content[left.end:right.start].isspace()):
+                common = last.spans[:-1] + (Span(left.row, left.start, right.end),) + row.spans[1:]
+                last, row = replace(last, spans=common), replace(row, spans=common)
+        if last:
+            yield last
+        last = row
+    if last:
+        yield last
+
+
 def _topics(pages):
     grouped = defaultdict(list)
-    for row in _pdf(pages):
+    for row in _adjacent(_pdf(pages)):
         grouped[row.topic].append(row)
+        if row.label == "거래방법":
+            grouped["거래방법"].append(replace(row, topic="거래방법"))
         if row.label == "가입금액및가입기간":
             grouped["가입기간"].append(replace(row, topic="가입기간"))
         if row.topic == "자동만기해지" and "휴일" in row.value:
             grouped["휴일 만기"].append(replace(row, topic="휴일 만기"))
         if row.topic == "예금과목" and "전환가입" in key(row.value):
             grouped["전환가입"].append(replace(row, topic="전환가입"))
-    return {topic: clause for topic, rows in grouped.items() if (clause := _combine(rows))}
+    result = {topic: clause for topic, rows in grouped.items() if (clause := _combine(rows))}
+    # Some disclosures put restrictions on deposits under transaction limits.
+    limits = result.get("거래제한")
+    if limits and "입금제한" not in grouped and re.search(
+            r"입금제한|입금금액을제한|만입금가능", key(limits.value)):
+        result["입금제한"] = replace(limits, topic="입금제한")
+    return result
 
 
 def index(bank: str, docs: pd.DataFrame, products=()):
@@ -401,6 +478,20 @@ def index(bank: str, docs: pd.DataFrame, products=()):
     return result
 
 
+RELATED = {
+    "가입대상": ("가입제한",),
+    "가입방법": ("가입가능시간",),
+    "가입금액": ("신규초입금", "입금한도", "입금제한", "적립방법", "목표금액", "자동이체"),
+    "해지방법": ("거래방법",),
+    "일부 인출": ("부분인출",),
+    "기본금리": ("적용이율", "특판"),
+    "우대금리": ("거래방법",),
+    "중도해지": ("특별중도해지",),
+    "판매한도": ("판매기간",),
+    "판매기간": ("판매한도",),
+}
+
+
 def rank(catalog, names, topics):
     """Search across the bank. Interleave requested topics across named products."""
     order = dict.fromkeys(topics)
@@ -408,6 +499,9 @@ def rank(catalog, names, topics):
         order.setdefault("가입기간")
     if "가입기간" in order or "가입금액" in order:
         order.setdefault("상품특징")
+    for topic in list(order):
+        for related in RELATED.get(topic, ()):
+            order.setdefault(related)
     preferred = dict.fromkeys(n for n in names if n in catalog)
     for products in (preferred, sorted(catalog.keys() - preferred.keys())):
         for topic in order:

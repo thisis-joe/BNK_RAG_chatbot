@@ -37,7 +37,9 @@ def _candidates(catalog, slots, topics):
             continue
         if any(word in name for word in ("외화", "특판", "전용", "퇴직", "폐지", "지수연동")):
             continue
-        if "판매기간" in key(rows["가입대상"].spans[0].row.content):
+        if any(t in rows for t in ("판매기간", "판매한도", "특판", "입금제한", "입금한도", "가입통화", "목표금액")):
+            continue
+        if "가입제한" in rows and rows["가입제한"].label != "가입좌수":
             continue
         if not _eligible(rows["가입대상"].value, slots.get("age")):
             continue
@@ -57,11 +59,11 @@ def _candidates(catalog, slots, topics):
 
 
 def _clean(value):
-    text = " ".join(value.split()).lstrip("▣■▪•▶ ")
+    text = " ".join(value.split()).lstrip("▣■▪•▶□\uf06d ")
     text = re.sub(r"\s*[▣▪•]\s*", " / ", text)
     text = text.replace("불 가", "불가").replace("가 능", "가능")
     text = re.sub(r"(\d) 개월", r"\1개월", text)
-    return text.removeprefix("해 당 ").removeprefix("해당 ").replace("합하 여", "합하여").replace("보 호됩니다", "보호됩니다")
+    return text.replace("합하 여", "합하여").replace("보 호됩니다", "보호됩니다")
 
 
 def _opening(value):
@@ -73,7 +75,7 @@ def _opening(value):
         return None
     # An unqualified note below the closing channel can apply to both.
     for note in re.split("(?=※)", rest)[1:]:
-        if "해지" not in note:
+        if not any(s in note for s in ("해지", "입금", "출금")):
             text += " " + _clean(note)
     return re.sub(r"^신규\s*[:：]\s*", "", text)
 
@@ -83,75 +85,219 @@ def _early(value):
     # illustration and its disclaimer, which are not terms of the contract.
     text = _clean(value).removeprefix("및 산출근거 ").lstrip("▣ /")
     if "중도해지 이율 계산 예시" in text and "위 그림은" in text:
-        text = text.split("※ 위 그림은")[0].replace("(중도해지 이율 계산 예시)", "").strip()
+        text = re.sub(r"※ 위 그림은 [^※☞▣.]*?실제 적용되는 중도해지이율이 아닙니다\.", "", text)
+        text = text.replace("(중도해지 이율 계산 예시)", "").strip()
         text = text.replace(" / 긴급 자금수요 등으로 중도해지할 경우 정기예금 중도해지이자율에 비해 회전식 정기예금이 유리할 수 있음", "")
         factors = re.findall(r"기본이율 x (\d+%) x 경과일수/계약일수", text)
         if len(factors) == 4 and "예치기간 이 율" in text:
             text = re.sub(r"기본이율 x (\d+%) x 경과일수/계약일수", r"\1", text)
             text = text.replace("예치기간 이 율", "기본이율 × 적용률 × 경과일수/계약일수. 예치기간별 적용률")
     text = text.replace("※ 적용율 가입기간 적용율", "가입기간별 적용률").replace("중도 해지이율", "중도해지이율")
-    return text if len(text) <= 330 else None
+    text = re.sub(r"신규가입일 당시 영업점 및 인터넷 홈페이지에 고시한 예치\s*기간\s*별 "
+                  r"중도해지이율로 셈한 이자를 합계하여 지급", "신규 가입일의 예치기간별 중도해지이율 적용", text)
+    text = re.sub(r"☞ 중도해지 이율은 가입일 당시 이 (적금|예금)의 기본이율을 초과 할 수 없습니다\.\s*"
+                  r"☞ 중도해지\s*이자는 가입 당시 약정한 세전 이자금액을 초과할 수 없습니다\.",
+                  "이율은 가입일 기본이율, 이자는 가입 당시 약정한 세전 이자금액을 넘을 수 없어요.", text)
+    return " ".join(text.split())
+
+
+def _incomplete(text):
+    if not text or text.endswith(("단,", "다만,", "※", "~", "및", "(", "경우에는", "다음과 같이", "다만", "단, 다음")):
+        return True
+    if re.search(r"(?:^|\s)주\d*\)$", text):
+        return True
+    return text.count("(") > text.count(")") or text.count("[") > text.count("]")
+
+
+def _availability(text):
+    """Preserve the scope of O/X cells, conditions and exceptions."""
+    sign = re.match(r"^([OXxㅇ])(?:\s+|$)", text)
+    if sign:
+        text = text[sign.end():]
+        negative = sign[1] in {"X", "x"}
+        if not text:
+            return "불가" if negative else "가능"
+        if negative and not text.startswith("불가"):
+            return None
+        if not negative and text.startswith("불가"):
+            return None
+    compact = key(text)
+    positive = re.search(r"(?<!불)가능|할수있", compact)
+    negative = re.search(r"불가|할수없|되지않", compact)
+    if positive and negative and not any(x in compact for x in (
+            "단,", "다만", "제외", "경우", "한해", "시에는", "당일에는", "최초입금", "한하여")):
+        return None
+    if not (positive or negative or re.match(r"\d+회(?:이내|까지|분할해지후)", compact)):
+        return None
+    if text.startswith("불가 이 ") and "불가합니다" in text:
+        text = text[3:]
+    return text
+
+
+def _bonus(text):
+    if len(text) <= 180 and re.search(r"\d\s*%", text):
+        return text
+    # Only a total explicitly labelled as such can be quoted without its table.
+    # A subcategory ceiling or an exception can change the conclusion.
+    flat = key(text)
+    ceilings = re.findall(r"최고우대(?:금리|이율)(\d+(?:\.\d+)?%p?)", flat)
+    if (len(ceilings) == 1 and flat.count("중도해지") == 1
+            and "만기해지시제공되며,중도해지시에는제공하지않습니다" in flat
+            and not any(s in flat for s in ("특별중도", "예외", "다만", "단,", "미만", "제외"))):
+        return (f"조건 충족 시 최고 {ceilings[0]}로, 만기 해지 시 제공되며 중도해지 시에는 제공되지 않아요. "
+                "세부 조건과 중복 적용 제한은 답변근거를 확인해 주세요.")
+    return None
+
+
+def _reference(evidence):
+    return "세부 조건과 예외는 답변근거의 공시 원문에서 확인해 주세요.", evidence, False
+
+
+def _rate_answer(rows, term):
+    row = rows["기본금리"]
+    text = _clean(row.value)
+    if "가입기간" not in rows:
+        # A single quoted demand-deposit rate has no contractual month.
+        if term is None and re.fullmatch(r"연\s*\d+(?:\.\d+)?%(?:\s*\([가-힣, ]+\))?", text):
+            return "공시 기준 " + text, [row], True
+        return _reference([row])
+    periods = available_periods(rows)
+    if term is None:
+        if len(periods) == 1:
+            term = next(iter(periods))
+        elif periods:
+            return "확인할 가입기간이 필요해요.", [], False
+        else:
+            return _reference([row, rows["가입기간"]])
+    if not (value := basic_rate(rows, term)):
+        return None, [], False
+    evidence = [row, rows["가입기간"]]
+    if "특판" in rows:
+        evidence.append(rows["특판"])
+        value += " · 일반 조건 기준이며 특판 적용 여부는 답변근거에서 별도로 확인해 주세요."
+    return value, evidence, True
+
+
+def _deposit_limits(row):
+    # Keep a complete deposit restriction, including its balance/interest
+    # exception, separate from subsequent withdrawal or payment instructions.
+    text = _clean(row.value)
+    if row.topic == "입금제한":
+        text = re.split(r"￭\s*출금제한|(?:②|/)\s*신용카드 결제", text)[0].strip()
+        text = re.sub(r"^￭\s*입금제한\s*-\s*", "", text)
+    return text
+
+
+def _partial_with_context(topic, text, evidence):
+    if topic == "가입금액" and len(evidence) > 1 and len(text) < 120:
+        limits = " · ".join(_deposit_limits(r) for r in evidence[1:])
+        if key(text) == "제한없음":
+            if len(limits) <= 215:
+                return "입금 제한 · " + limits, evidence, False
+            return "입금에 별도 제한이 있어요. 답변근거에서 적용 범위와 예외를 확인해 주세요.", evidence, False
+        return f"{text} · {evidence[-1].topic} 조건은 답변근거에서 함께 확인해 주세요.", evidence, False
+    return _reference(evidence)
 
 
 def _render(topic, rows, slots):
     row = rows.get(topic)
     if row is None:
+        if topic == "해지방법" and "거래방법" in rows:
+            trade = rows["거래방법"]
+            if re.search(r"해지\s*[:：]", trade.value):
+                return _render("거래방법", rows, slots)
+        if topic == "가입금액" and ("입금한도" in rows or "입금제한" in rows):
+            limits = [rows[t] for t in ("입금한도", "입금제한") if t in rows]
+            condition = " · ".join(_deposit_limits(r) for r in limits)
+            if len(condition) <= 220 and not _incomplete(condition):
+                return "가입금액은 확인되지 않아요. 입금 조건 · " + condition, limits, False
+            return "가입금액은 확인되지 않아요. 입금 조건은 답변근거를 확인해 주세요.", limits, False
+        if topic == "기본금리" and "적용이율" in rows:
+            return "기본금리만 따로 확인하기 어려워요. 적용이율은 답변근거에서 확인해 주세요.", [rows["적용이율"]], False
         return None, [], False
     term = slots.get("months")
     evidence = [row]
     text = _clean(row.value)
+    if _incomplete(text):
+        return None, [], False
     minimum = feature_minimum(rows)
     if topic in {"가입기간", "상품특징", "기본금리"} and minimum:
         if topic != "기본금리" or term is None or term < minimum:
             period, feature = rows["가입기간"], rows["상품특징"]
             message = (f"설명서의 가입기간 표에는 {_clean(period.value)}, 상품특징에는 "
                        f"{minimum}개월 이상으로 적혀 있어 최소 기간은 은행 확인이 필요해요.")
-            if topic == "상품특징":
-                message = _clean(feature.value) + ". " + message
+            if topic == "상품특징" and len(text) < 120:
+                message = text + ". " + message
             if topic == "기본금리":
                 message += " 이 기간의 기본금리는 확정하기 어려워요."
             return message, [period, feature], False
     if topic == "기본금리":
-        if term is None:
-            return None, [], False
-        text = basic_rate(rows, term)
-        if text:
-            evidence.append(rows["가입기간"])
-    elif topic == "우대금리":
-        if len(text) > 165 or "%" not in text:
-            # Prefer a complete conditional ceiling over a truncated list of
-            # bonuses. Never turn a combined maximum into a basic rate.
-            ceiling = re.search(r"최고우대(?:금리|이율)(\d+(?:\.\d+)?%p?)", key(row.value))
-            if ceiling and "만기해지시제공되며,중도해지시에는제공하지않습니다" in key(row.value):
-                text = (f"조건 충족 시 최고 {ceiling[1]}로, 만기 해지 시 제공되며 중도해지 시에는 제공되지 않아요. "
-                        "세부 조건과 중복 적용 제한은 답변근거를 확인해 주세요.")
-            else:
-                text = None
-    elif topic == "만기후이율":
-        text = text.removeprefix("및 산출근거 ").lstrip("/ ")
+        return _rate_answer(rows, term)
+    if topic == "우대금리":
+        trade = rows.get("거래방법")
+        if trade and re.search("우대(?:이율|금리)", key(trade.value)):
+            evidence.append(trade)
+            return "거래 채널에 따른 우대 조건도 있어요. 답변근거에서 적용 조건을 함께 확인해 주세요.", evidence, False
+        text = _bonus(text)
+        if not text:
+            return _reference(evidence)
+    elif topic in {"만기후이율", "이자지급"}:
+        text = text.removeprefix("및 산출근거 ").removeprefix("및 / ").lstrip("/ ")
     elif topic == "중도해지":
         text = _early(row.value)
-    elif topic in {"재예치", "일부 인출"}:
-        text = text.removeprefix("X ").removeprefix("O ")
-        if (text.startswith("불가 ") and "가능" in text or text.startswith("가능 ") and "불가" in text):
-            if not any(marker in text for marker in ("단,", "다만", "제외", "경우", "한해", "시에는")):
+        special = rows.get("특별중도해지")
+        if special and key(special.value) not in {"해당사항없음", "불가", "없음"}:
+            evidence.append(special)
+            return ("일반 중도해지와 특별중도해지 조건이 따로 있어요. "
+                    "적용 사유와 이율은 답변근거에서 함께 확인해 주세요."), evidence, False
+    elif topic in {"재예치", "일부 인출", "부분인출", "자동만기해지", "만기앞당김", "휴일 만기"}:
+        if row.label == "자동만기해지" and "휴일" in text:
+            text = re.sub(r"^O\s+", "", text)
+            if topic == "휴일 만기":
+                text = "자동만기해지 시 · " + text
+        elif topic != "휴일 만기":
+            text = _availability(text)
+            if not text:
                 return None, [], False
-        if text.startswith("불가 이 ") and "불가합니다" in text:
-            text = text[3:]
-        if not any(word in text for word in ("불가", "가능", "없습니다", "있습니다")):
-            text = None
-    elif topic == "수수료" and row.label == "수수료우대":
-        text = "우대 조건 · " + text
+        if topic == "일부 인출" and "부분인출" in rows:
+            separate = rows["부분인출"]
+            evidence.append(separate)
+            return ("부분인출과 분할해지가 별도 항목이에요. "
+                    "인출 가능한 금액과 제한은 답변근거에서 함께 확인해 주세요."), evidence, False
+    elif topic == "수수료" and row.label != "수수료":
+        text = row.label + " 조건 · " + text
     elif topic == "가입방법" and row.label == "거래방법":
         text = _opening(row.value)
     elif topic == "가입대상" and text == "제한없음":
         text = "제한 없음"
-    elif topic == "가입금액" and row.label in {"가입(월불입)금액", "월불입액"}:
+    elif topic == "가입금액" and row.label in {"가입(월불입)금액", "월불입액"} and not text.startswith("월"):
         text = "월 불입액 " + text
-    if text and text.count("(") > text.count(")"):
+    elif topic == "입금제한":
+        text = _deposit_limits(row)
+    elif topic == "가입제한" and row.label == "가입좌수":
+        text = "가입 좌수 " + text
+    elif topic == "예금자보호":
+        text = text.removeprefix("해 당 ").removeprefix("해당 ")
+    elif topic == "적용이율" and (text.count("%") > 2 or re.search("구분|우대이율|우대금리", key(text))):
+        return _reference(evidence)
+    if _incomplete(text):
         return None, [], False
-    if not text or len(text) > 330 or text.endswith(("단,", "다만,", "※", "~", "및", "(", "주1)")):
-        return None, [], False
+    # Never state an unrestricted amount or eligibility when an adjacent row
+    # qualifies it. Include both complete rows or point to both in the PDF.
+    related = {
+        "가입대상": ("가입제한",), "가입금액": ("신규초입금", "입금한도", "입금제한", "목표금액"),
+        "가입방법": ("가입가능시간",), "판매기간": ("판매한도",), "판매한도": ("판매기간",),
+    }
+    primary = text
+    for name in related.get(topic, ()):
+        other = rows.get(name)
+        if other and not (other.label == "가입좌수" and key(other.value) == "제한없음"):
+            evidence.append(other)
+            if _incomplete(other.value):
+                return None, [], False
+            text += f" · {name} {_deposit_limits(other)}"
+    if len(text) > (255 if topic == "중도해지" else 215):
+        return _partial_with_context(topic, primary, evidence)
     return text, evidence, True
 
 
@@ -180,6 +326,7 @@ def answer(bank: str, docs: pd.DataFrame, products: list[str], topics: list[str]
     catalog = selected
     lines = []
     complete = True
+    needs_period = False
     if explore:
         conditions = []
         if "monthly" in slots:
@@ -201,15 +348,14 @@ def answer(bank: str, docs: pd.DataFrame, products: list[str], topics: list[str]
             lines.append(topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
         for name in names:
             value, evidence, verified = _render(topic, catalog.get(name, {}), slots)
-            if topic == "기본금리" and not value and topic in catalog.get(name, {}) and "months" not in slots:
-                value = "확인할 가입기간이 필요해요."
+            needs_period |= topic == "기본금리" and value == "확인할 가입기간이 필요해요."
             complete &= verified
             label = name if len(names) > 1 else (topic if topic in HEADINGS or topic == "납입 지연" else "기타 조건")
             lines.append(f"{label} · {value or '공시에서 확인하지 못했어요.'}")
             for clause in evidence:
                 for span in clause.spans:
                     citations[(span.row.id, span.start, span.end)] = span.citation()
-    if "기본금리" in fields and slots.get("months") is None and any("기본금리" in catalog.get(n, {}) for n in names):
+    if needs_period:
         lines.append("몇 개월 기준으로 기본금리를 확인할까요?")
     return dict(answer="\n".join(lines), status="OK" if complete else "INSUFFICIENT_EVIDENCE",
                 citations=list(citations.values()), products=names)
