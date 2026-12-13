@@ -105,18 +105,35 @@ AMOUNT = re.compile(r"(?<![\d.])(\d{1,12}(?:\.\d+)?)\s*(억|천만|백만|만|�
 SCALE = {None: 1, "천": 1000, "만": 10000, "백만": 1000000, "천만": 10000000, "억": 100000000}
 
 
+# Count words adjacent to explicit units only. Keep approximations and idioms textual.
+_ONES = ("", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉")
+_TENS = ("", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔")
+_COUNTS = {ten + one: str(i * 10 + j) for i, ten in enumerate(_TENS) for j, one in enumerate(_ONES)
+           if i or j}
+_COUNTS["스무"] = "20"
+_COUNT_WORD = re.compile(r"(?<![가-힣0-9])(" + "|".join(sorted(_COUNTS, key=len, reverse=True)) +
+                         r")(?=\s*(?:살|세(?!금|전)|달(?!에\s*\d)|개월))")
+
+
+def normalized_units(text):
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)
+    text = re.sub(r"(?<![가-힣])반년", "6개월", text)
+    return _COUNT_WORD.sub(lambda m: _COUNTS[m[1]], text)
+
+
 def update_conditions(state, question):
     """Read explicit quantities only. Never take numbers from model text."""
-    text = re.sub(r"(?<=\d),(?=\d)", "", question)
+    text = normalized_units(question)
     age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
     if age:
         state.set("age", age[-1].strip().replace("살", "세"))
-    durations = re.findall(r"(\d{1,3})\s*(년(?!생|도)|개월|달)", text)
+    durations = list(re.finditer(r"(?<![\d.])(\d{1,3})\s*(년(?!생|도)|개월|달)", text))
     if durations:
-        number, unit = durations[-1]
+        number, unit = durations[-1].groups()
         months = int(number) * (12 if unit.startswith("년") else 1)
-        if len(durations) > 1 and durations[-2][1] == "년" and unit != "년":
-            months += int(durations[-2][0]) * 12
+        if (len(durations) > 1 and durations[-2][2] == "년" and unit != "년"
+                and not text[durations[-2].end():durations[-1].start()].strip()):
+            months += int(durations[-2][1]) * 12
         state.set("months", months)
     kind = None
     if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):
@@ -135,6 +152,6 @@ def update_conditions(state, question):
             if amount == int(amount):
                 state.set("monthly" if monthly else "lump", int(amount))
         state.set("uncertain", None)
-    elif re.search(r"(?:매달|매월|(?<!개)월|목돈|아니)\s*\d+(?![\d.]|\s*(?:개월|달|년|세|살|대|%))", text) or re.fullmatch(r"\s*\d+\s*", text):
+    elif re.search(r"(?:매달|매월|다달이|(?<!개)월|목돈|아니)\s*\d+(?![\d.]|\s*(?:개월|달|년|세|살|대|%))", text) or re.fullmatch(r"\s*\d+\s*", text):
         state.set("uncertain", True)
     return state.get("uncertain", False)

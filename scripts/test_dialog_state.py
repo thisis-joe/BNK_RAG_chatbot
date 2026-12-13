@@ -49,3 +49,14 @@ class SessionTest(unittest.TestCase):
             self.assertEqual(direct(s, q)[0], "DIRECT")
         for q in ["안녕 정기예금 중간에 깰 수 있어?", "감사해 근데 가입은?", "가입방법도 도와줘"]:
             self.assertIsNone(direct(s, q))
+
+    def test_duration_correction_and_explicit_korean_count(self):
+        state = Consultation("K", turn=1)
+        update_conditions(state, "만 스물세 살이고 아홉 달만요")
+        self.assertEqual(state.conditions(), {"age": "만 23 세", "months": 9})
+        update_conditions(state, "1년 말고 3개월")
+        self.assertEqual(state.get("months"), 3)
+        update_conditions(state, "반년 동안 한 달에 3만원")
+        self.assertEqual((state.get("months"), state.get("monthly")), (6, 30000))
+        update_conditions(state, "2026년생")
+        self.assertEqual(state.get("months"), 6)
