@@ -285,3 +285,36 @@ class ConsultationTests(TestCase):
         self.assertNotEqual(response.status, "RESET")
         self.assertIn("160,000원", self.ask("내 조건 다시 알려줘").answer)
         self.assertEqual(self.ask("상담 기록을 지워줘").status, "RESET")
+
+    def test_general_category_can_supply_a_clearly_labeled_example(self):
+        self.ask("정기예금과 정기예금 기간 비교")
+        result = self.ask("적금이랑 비교해줘")
+        self.assertIn("예시", result.answer)
+        self.assertIn("|조건|정기예금|정기적금|", result.answer)
+        self.assertIn("정기적금", self.ask("두 번째 상품의 가입기간").answer)
+
+    def test_opening_for_child_does_not_reask_whose_account(self):
+        result = self.ask("아이 이름으로 정기적금 들고 싶어요")
+        self.assertNotIn("본인 명의로", result.answer)
+        self.assertIn("대리 개설", result.answer)
+
+    def test_selecting_and_opening_is_not_a_repeat_of_prior_amounts(self):
+        self.ask("정기예금과 정기적금 금액하고 기간 비교해 줘")
+        reply = self.ask("두 번째 거 가입할래요")
+        self.assertIn("정기적금", reply.answer)
+        self.assertIn("본인 명의", reply.answer)
+        self.assertNotIn("가입금액", reply.answer)
+
+    def test_holiday_followup_clarifies_the_actual_redemption_date(self):
+        from test_clauses import page
+        self.fetch.side_effect = None
+        self.fetch.return_value = pd.DataFrame([page("휴일 만기\n만기가 휴일인 경우 전 영업일에 해지할 수 있습니다.\n이자지급\n만기일시지급식")])
+        self.ask("정기예금 만기가 일요일이면 어떻게 해요?")
+        reply = self.ask("그날도 이자가 붙나요?")
+        self.assertEqual(reply.status, "CLARIFY")
+        self.assertIn("휴일", reply.answer)
+        self.assertNotIn("만기일시지급식", reply.answer)
+        reply = self.ask("지나고 나서요")
+        self.assertEqual(reply.status, "INSUFFICIENT_EVIDENCE")
+        self.assertIn("은행에 확인", reply.answer)
+        self.assertIn("휴일", reply.answer)
