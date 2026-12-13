@@ -1,0 +1,32 @@
+import unittest
+from unittest.mock import patch
+
+import grounded
+
+
+class ClaimTests(unittest.TestCase):
+    def test_accept_only_the_same_claim(self):
+        v = "만기일 전일까지 2회 이내 가능"
+        ok = "일부 인출은 만기일 전일까지 2회 이내 가능입니다."
+        self.assertEqual(grounded.verified_sentence(ok, "일부 인출", v), ok)
+        for replacement in ["불가", "2회 이내 가능", "만기일 이후 2회 이내 가능", "만기일 전일까지 2회 이상 가능"]:
+            self.assertIsNone(grounded.verified_sentence(ok.replace(v, replacement), "일부 인출", v))
+
+    def test_units_beneficiary_ceiling_and_proviso(self):
+        for topic, source, generated in [
+            ("가입대상", "실명의 개인", "법인"),
+            ("가입금액", "월 10만원 이하", "연 10만원 이하"),
+            ("가입금액", "최소 100원", "최대 100원"),
+            ("가입기간", "1개월 이상 (단, 외화 제외)", "1개월 이상"),
+            ("기본금리", "만기 연 2.1%, 월이자 연 2.0%", "만기 연 2.0%, 월이자 연 2.1%"),
+            ("우대금리", "급여 이체 시 연 0.2%p", "기본금리 연 0.2%p"),
+        ]:
+            self.assertIsNone(grounded.verified_sentence(f"{topic}은 {generated}입니다.", topic, source))
+
+    @patch("grounded.infer")
+    def test_model_disagreement_and_exception(self, infer):
+        source = dict(status="OK", citations=[{}], answer="상품\n가입대상 · 개인")
+        infer.return_value = grounded.Sentence(answer="가입대상은 법인입니다.")
+        self.assertEqual(grounded.realize(source, ["상품"], ["가입대상"], "누가?"), source)
+        infer.side_effect = RuntimeError("offline")
+        self.assertEqual(grounded.realize(source, ["상품"], ["가입대상"], "누가?")["status"], "LLM_FALLBACK")

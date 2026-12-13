@@ -10,6 +10,9 @@ from contextvars import ContextVar
 import uvicorn
 import app
 import local_models
+import consultation
+import grounded
+import clauses
 
 trace = ContextVar("trace", default=None)
 
@@ -25,6 +28,14 @@ def measure(module, name):
         start = time.perf_counter()
         try:
             result = original(*args, **kwargs)
+            if name == "answer":
+                record.update(products=args[2], topics=args[3], slots=args[4])
+            if name == "generate":
+                record["generated"] = result is not None
+            if name == "lookup_conditions":
+                record["direct"] = bool(result)
+            if name == "save":
+                record["state"] = {k: vars(v) for k, v in args[0].facts.items()}
             if name == "complete":
                 record["calls"].append(list(args[3]["properties"]))
             if name in ("plan_search", "retrieve_documents"):
@@ -42,6 +53,12 @@ def measure(module, name):
 for step in ("load_documents", "fetch_documents", "plan_search", "retrieve_documents", "generate_answer"):
     measure(app, step)
 measure(local_models, "complete")
+measure(local_models, "_model")
+measure(consultation, "classify")
+measure(consultation, "save")
+measure(grounded, "generate")
+measure(clauses, "answer")
+measure(app, "lookup_conditions")
 app.compiled_graph = app.build_langgraph()
 server = app.app
 

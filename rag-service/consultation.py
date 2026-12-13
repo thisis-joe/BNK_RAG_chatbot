@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 import condition_rows
 import conversation
+import grounded
 from dialog_state import direct, plain, sessions, update_conditions
 
 
@@ -195,6 +196,7 @@ def respond(state, question, docs, lookup, answer):
             result["answer"] = f"{names[0]}은 목돈을 정해진 기간 동안 은행에 맡겨 두는 상품이에요."
     if len(names) == 1 and "가입대상" in labels:
         result = enrollment_reply(state, result, enrollment, alone, age_now)
+    result = grounded.realize(result, names, labels, question)
     return save(state, result, names, labels, docs, origin)
 
 
