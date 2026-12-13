@@ -80,6 +80,8 @@ def run(url, quick):
         import os
         import app
         import discovery
+        import continuation
+        continuation.infer_move = lambda *args: "unknown"
         import consultation
         os.environ["RAG_REALIZE"] = "0"
         discovery.unclear = lambda *args: "other"
