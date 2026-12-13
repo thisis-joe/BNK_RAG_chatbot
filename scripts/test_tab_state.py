@@ -82,11 +82,58 @@ class TabStateTests(TestCase):
         token = self.ask("일 년", token).tabState
         self.assertIn("2,600,000원", self.ask("얼마 부족해?", token).answer)
         token = self.ask("목표는 600만원", token).tabState
-        self.assertNotIn("2,600,000원", self.ask("얼마 부족해?", token).answer)
+        self.assertIn("3,600,000원", self.ask("얼마 부족해?", token).answer)
         token = self.ask("앞으로 모을 돈", token).tabState
         token = self.ask("한 달에 25만원", token).tabState
         token = self.ask("6개월", token).tabState
         self.assertIn("4,500,000원", self.ask("얼마 부족해?", token).answer)
+
+    def test_goal_and_term_order_and_new_title_do_not_lose_budget(self):
+        from tab_state import restore
+        for bank in (B, K):
+            for sequence in (("매달 22만원씩", "1년", "여행비 300만원이 목표예요"),
+                             ("1년 안에 300만원 모으고 싶어요", "매달 22만원"),
+                             ("매월 22만원", "목표는 300만원", "일 년")):
+                with self.subTest(bank=bank, sequence=sequence):
+                    token = ""
+                    for q in sequence:
+                        result = self.ask(q, token, bank=bank)
+                        token = result.tabState
+                    state = restore(token, self.key, bank)
+                    self.assertEqual(state.conditions(), dict(months=12, kind="적금", monthly=220000))
+                    self.assertEqual(state.get("savings_goal"), 3000000)
+                    self.assertIn("360,000원", self.ask("얼마 부족해?", token, bank=bank).answer)
+                    changed = self.ask("목표를 350만원으로 바꿔줘", token, bank=bank)
+                    self.assertIn("860,000원", changed.answer)
+                    self.assertFalse(changed.citations)
+                    self.assertNotIn("350", self.ask("내 조건은?", bank=bank).answer)
+
+    def test_goal_update_keeps_visible_order_and_lump_is_not_a_monthly_budget(self):
+        from tab_state import restore
+        token = self.ask("매달 22만원씩 1년").tabState
+        token = self.ask("정기예금과 정기적금 가입기간 비교", token).tabState
+        token = self.ask("목표는 330만원", token).tabState
+        self.assertIn("정기적금", self.ask("두 번째 상품 가입기간은?", token).answer)
+        token = self.ask("목돈 100만원 6개월").tabState
+        token = self.ask("목표는 300만원", token).tabState
+        state = restore(token, self.key, K)
+        self.assertEqual((state.get("lump"), state.get("months")), (1000000, 6))
+        self.assertIsNone(state.get("monthly"))
+
+    def test_age_recall_is_scoped_and_preserves_the_product(self):
+        with patch("discovery.unclear", return_value="other"):
+            for bank in (B, K):
+                token = self.ask("정기예금에 가입하고 싶어요", bank=bank).tabState
+                token = self.ask("전 10대예요", token, bank=bank).tabState
+                token = self.ask("만 18살입니다", token, bank=bank).tabState
+                for q in ("내가 몇 살이라고 했지?", "내 나이 기억해?"):
+                    r = self.ask(q, token, bank=bank)
+                    self.assertEqual(r.status, "DIRECT")
+                    self.assertIn("18세", r.answer)
+                    self.assertNotIn("10대", r.answer)
+                    self.assertNotIn("18세", self.ask(q, bank=bank).answer)
+                    token = r.tabState
+                self.assertTrue(self.ask("몇 살부터 가입할 수 있어?", token, bank=bank).citations)
 
     def test_ambiguous_amount_change_needs_a_role_and_stays_in_tab(self):
         from tab_state import restore
