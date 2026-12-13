@@ -67,13 +67,42 @@ def catalog_names(docs):
     return tuple(sorted(names))
 
 
+def disclosure_aliases(docs, names):
+    """An abbreviated filename may omit the deposit type shown on its cover."""
+    if not {"title", "content"}.issubset(docs):
+        return {}
+    covers = docs[docs.title.fillna("").str.endswith("상품설명서 p1-1")]
+    aliases = defaultdict(set)
+    for name, content in covers[["product_name", "content"]].itertuples(index=False, name=None):
+        if name not in names or not isinstance(content, str) or len(plain(name)) < 4:
+            continue
+        header, _, body = content.partition("\n\n")
+        if f"[상품명] {name}" not in header.splitlines():
+            continue
+        for line in body[:500].splitlines():
+            title = plain(line)
+            if title.endswith("상품설명서"):
+                form = title.removesuffix("상품설명서")
+                if form.startswith(plain(name)) and form[len(plain(name)):] in FAMILIES:
+                    aliases[form].add(name)
+    return {k: tuple(sorted(v)) for k, v in aliases.items()}
+
+
 def resolve(question, docs, previous=()):
     names = catalog_names(docs)
     # Preserve character positions so amounts embedded in a product never set a slot.
     positions = [i for i, char in enumerate(question) if plain(char)]
     text = plain(question)
     spans = []
-    for key, products in vocabulary(names):
+    options = dict(vocabulary(names))
+    for alias, choices in disclosure_aliases(docs, names).items():
+        if alias in options:
+            # Never hide a second explicitly labelled disclosure.
+            others = docs[docs.product_name.isin(options[alias])].title
+            if others.str.contains("상품설명서", na=False).any():
+                choices = tuple(sorted(set(choices) | set(options[alias])))
+        options[alias] = choices
+    for key, products in options.items():
         start = text.find(key)
         while start >= 0:
             if key.isascii() and key.isalpha() and (

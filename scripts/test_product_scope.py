@@ -47,3 +47,13 @@ class ProductScopeTests(unittest.TestCase):
         self.assertFalse(resolve("XYZ는?", rows).products)
         rows.loc[2] = ["XY 전용예금"]
         self.assertTrue(resolve("XY는?", rows).clarify)
+
+    def test_cover_extends_truncated_filename_only_with_product_type(self):
+        docs = pd.DataFrame([
+            ("사내전용", "BNK경남은행 사내전용 상품설명서 p1-1",
+             "[상품명] 사내전용\n\n사내전용 정기예금 상품설명서\n"),
+            ("사내전용 정기예금", "BNK경남은행 사내전용 정기예금 특약 p1-1", ""),
+        ], columns=["product_name", "title", "content"])
+        self.assertEqual(resolve("사내전용 정기예금은요?", docs).products, ("사내전용",))
+        docs.loc[0, "content"] = "[상품명] 다른상품\n\n사내전용 정기예금 상품설명서"
+        self.assertEqual(resolve("사내전용 정기예금은요?", docs).products, ("사내전용 정기예금",))
