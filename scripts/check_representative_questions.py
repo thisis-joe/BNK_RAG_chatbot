@@ -398,7 +398,7 @@ def parse_args() -> argparse.Namespace:
 
 def ask(base_url: str, question: str, timeout: float, history: list[dict[str, str]] | None = None) -> dict[str, Any]:
     url = base_url.rstrip("/") + "/api/ask"
-    body = json.dumps({"question": question, "history": history or []}, ensure_ascii=False).encode("utf-8")
+    body = json.dumps({"bank": "BNK부산은행", "question": question, "history": history or []}, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         url,
         data=body,

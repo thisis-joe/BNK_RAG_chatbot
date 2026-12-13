@@ -24,11 +24,15 @@ public class DocumentDownloadService {
 
     private final FinancialDocumentRepository documentRepository;
     private final Path rawPdfDirectory;
+    private final Path syncedDirectory;
+    private static final Pattern DIGEST = Pattern.compile("(?m)^\\[SHA256] ([a-f0-9]{64})$");
 
     public DocumentDownloadService(
             FinancialDocumentRepository documentRepository,
-            @Value("${documents.raw-pdf-dir:data/raw/busanbank/product-disclosure/deposit/installment}") String rawPdfDirectory
+            @Value("${documents.raw-pdf-dir:data/raw/busanbank/product-disclosure/deposit/installment}") String rawPdfDirectory,
+            @Value("${BNK_PDF_DIR:data/raw/bnk}") String syncedDirectory
     ) {
+        this.syncedDirectory = Path.of(syncedDirectory).toAbsolutePath().normalize();
         this.documentRepository = documentRepository;
         this.rawPdfDirectory = Path.of(rawPdfDirectory).toAbsolutePath().normalize();
     }
@@ -38,9 +42,12 @@ public class DocumentDownloadService {
         FinancialDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("문서를 찾을 수 없습니다."));
         String fileName = sourceFileName(document);
-        Path pdfPath = rawPdfDirectory.resolve(fileName).normalize();
+        Matcher digest = DIGEST.matcher(document.getContent());
+        boolean synced = document.getSource().startsWith("BNK 예적금 공시 PDF") && digest.find();
+        Path directory = synced ? syncedDirectory : rawPdfDirectory;
+        Path pdfPath = directory.resolve(synced ? digest.group(1) + ".pdf" : fileName).normalize();
 
-        if (!pdfPath.startsWith(rawPdfDirectory) || !Files.isRegularFile(pdfPath)) {
+        if (!pdfPath.startsWith(directory) || !Files.isRegularFile(pdfPath)) {
             throw new ResourceNotFoundException("원본 PDF 파일을 찾을 수 없습니다.");
         }
 

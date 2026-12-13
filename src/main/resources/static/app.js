@@ -1,4 +1,5 @@
-const openButton = document.querySelector("#chatbot-button");
+const picker = document.querySelector("#bank-picker");
+const bankTitle = document.querySelector("#bank-title");
 const panel = document.querySelector("#chatbot-panel");
 const closeButton = document.querySelector("#chatbot-close");
 const chatDate = document.querySelector("#chat-date");
@@ -6,52 +7,29 @@ const messages = document.querySelector("#chat-messages");
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#chat-input");
 const mobileMedia = window.matchMedia("(max-width: 640px)");
-let lastQuestionContext = "";
-const chatSessionId = getOrCreateSessionId();
+let pending = false;
+let chatSessionId = null;
+let selectedBank = null;
 let chatHistory = [];
 
 const quickQuestions = {
-    "예금": "청년 주택드림 청약통장의 가입대상과 우대이율은 무엇을 확인해야 하나요?",
-    "대출": "대출 상품은 아직 제공된 자료가 없나요?",
-    "카드": "카드 상품은 아직 제공된 자료가 없나요?",
-    "외환": "외환 상품은 아직 제공된 자료가 없나요?",
-    "모락": "모락 관련 상품공시 자료는 있나요?",
-    "동백전": "동백전 관련 상품공시 자료는 있나요?",
-    "사고신고": "사고신고 관련 안내 자료는 있나요?",
-    "주요질문": "적립식예금 상품에서 중도해지와 우대이율은 무엇을 봐야 하나요?"
+    "정기예금": "정기예금 가입기간은 어떻게 되나요?",
+    "정기적금": "정기적금 가입금액은 얼마인가요?",
+    "중도해지": "정기예금 중도해지 시 이율은 어떻게 되나요?",
+    "주요질문": ""
 };
 
 const representativeQuestions = [
-    "예금 종류를 알려주세요",
-    "적립식예금 상품 목록을 알려주세요",
-    "50대인데 추천해주세요",
-    "만 50세인데 추천해주세요",
-    "펫 적금 혜택 받으려면 뭘 해야 해?",
-    "장병내일준비적금 만기 때 어떤 서류가 필요해?",
-    "청년도약계좌 가입대상 알려줘",
-    "주택청약종합저축 가입자격 알려줘",
-    "BNK내맘대로 적금 우대이율 조건은?",
-    "정기적금 가입기간과 이율은?"
-];
-
-const followUpMarkers = ["찾아", "찾아줘", "추천", "골라", "알려줘", "설명해줘", "해줘", "응", "그래"];
-const explicitContextTerms = [
-    "청년", "청년층", "청년대상", "사회초년", "사회초년생", "대학생", "취준생",
-    "군인", "장병", "전역", "입대", "현역",
-    "펫", "강아지", "고양이", "반려동물",
-    "자이언츠", "롯데", "야구", "농구",
-    "직장인", "회사원", "과장", "급여", "월급", "주거래",
-    "소액", "소규모", "작은금액", "단기", "짧은기간",
-    "임산부", "임신", "출산", "결혼", "신혼", "여성", "여자",
-    "시니어", "실버", "어르신", "고령", "노인"
-];
-const productContextHints = [
-    {pattern: /(롯데\s*)?자이언츠|가을\s*야구|야구\s*적금/i, context: "BNK가을야구적금"},
-    {pattern: /펫\s*적금|반려동물|강아지|고양이/i, context: "펫 적금"},
-    {pattern: /장병|군인|군복무|현역|전역/i, context: "부산은행 장병내일준비적금"},
-    {pattern: /청년\s*도약|도약계좌/i, context: "부산은행 청년도약계좌"},
-    {pattern: /주택\s*드림|청년\s*주택\s*드림/i, context: "청년 주택드림 청약통장"},
-    {pattern: /주택\s*청약\s*종합\s*저축/i, context: "주택청약종합저축"}
+    "정기예금 가입대상은 누구인가요?",
+    "정기예금 가입기간은 어떻게 되나요?",
+    "정기예금 만기 후 이율은 어떻게 되나요?",
+    "정기예금 자동 재예치가 가능한가요?",
+    "정기예금 일부 해지가 가능한가요?",
+    "정기적금 가입금액은 얼마인가요?",
+    "정기적금 우대이율 조건은 무엇인가요?",
+    "정기적금 납입을 늦게 하면 어떻게 되나요?",
+    "정기적금 중도해지 이율은 어떻게 되나요?",
+    "정기적금 가입기간은 어떻게 되나요?"
 ];
 
 function todayText() {
@@ -82,19 +60,6 @@ function scrollMessagesToBottom() {
     messages.scrollTop = messages.scrollHeight;
 }
 
-function getOrCreateSessionId() {
-    const storageKey = "finance-rag-chat-session-id";
-    const existing = window.localStorage.getItem(storageKey);
-    if (existing) {
-        return existing;
-    }
-    const next = window.crypto?.randomUUID
-        ? window.crypto.randomUUID()
-        : `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    window.localStorage.setItem(storageKey, next);
-    return next;
-}
-
 function rememberChatTurn(role, content) {
     if (!content) {
         return;
@@ -109,53 +74,6 @@ function focusChatInput() {
     } catch (error) {
         input.focus();
     }
-}
-
-function rememberQuestionContext(question) {
-    const ageMatch = question.match(/(?:만\s*)?\d{1,3}\s*세|\d{2,3}\s*대/);
-    if (ageMatch) {
-        lastQuestionContext = `${ageMatch[0].replace(/\s+/g, " ")} 조건`;
-        return;
-    }
-
-    for (const hint of productContextHints) {
-        if (hint.pattern.test(question)) {
-            lastQuestionContext = hint.context;
-            return;
-        }
-    }
-}
-
-function hasExplicitQuestionContext(question) {
-    const compact = question.replace(/\s+/g, "");
-    if (/(?:만\s*)?\d{1,3}\s*세|\d{2,3}\s*대/.test(question)) {
-        return true;
-    }
-    if (productContextHints.some((hint) => hint.pattern.test(question))) {
-        return true;
-    }
-    return explicitContextTerms.some((term) => compact.includes(term));
-}
-
-function isFollowUpQuestion(question) {
-    const compact = question.replace(/\s+/g, "");
-    if (!lastQuestionContext || compact.length > 8) {
-        return false;
-    }
-    if (hasExplicitQuestionContext(question)) {
-        return false;
-    }
-    return followUpMarkers.some((marker) => compact.includes(marker));
-}
-
-function resolveQuestionForRequest(question) {
-    if (!isFollowUpQuestion(question)) {
-        return question;
-    }
-    if (/조건$/.test(lastQuestionContext)) {
-        return `${lastQuestionContext}에 맞는 적립식예금 추천해줘`;
-    }
-    return `${lastQuestionContext} 설명해줘`;
 }
 
 function setChatOpen(isOpen) {
@@ -420,20 +338,19 @@ function welcome() {
     appendBot(`
         <div class="welcome-card">
             <p><strong>안녕하세요.</strong></p>
-            <p>BNK부산은행 상품공시 AI챗봇입니다.</p>
-            <p>현재는 <strong>예금상품 &gt; 적립식예금</strong> PDF 기준으로 답변합니다.</p>
+            <p><strong>${selectedBank}</strong> 예적금 공시에서만 답변을 찾아드려요.</p>
+            <p>상품명과 궁금한 조건을 입력해 주세요.</p>
         </div>
     `);
 
     const quickGrid = document.createElement("div");
     quickGrid.className = "quick-grid";
     quickGrid.innerHTML = Object.keys(quickQuestions).map((label) => {
-        const disabled = label === "예금" || label === "주요질문" ? "" : "disabled";
-        return `<button class="quick-button" type="button" ${disabled} data-label="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
+        return `<button class="quick-button" type="button" data-label="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
     }).join("");
     messages.appendChild(quickGrid);
 
-    quickGrid.querySelectorAll(".quick-button:not([disabled])").forEach((button) => {
+    quickGrid.querySelectorAll(".quick-button").forEach((button) => {
         button.addEventListener("click", () => {
             if (button.dataset.label === "주요질문") {
                 showRepresentativeQuestions();
@@ -445,7 +362,11 @@ function welcome() {
     });
 }
 
-async function ask(question, requestQuestion = question) {
+async function ask(question) {
+    if (!selectedBank || pending) return;
+    pending = true;
+    form.querySelector(".chat-send").disabled = true;
+    const sessionId = chatSessionId;
     appendUser(question);
     const loading = appendBot(`<span class="loading">답변을 찾고 있습니다...</span>`);
     const requestHistory = chatHistory.slice(-10);
@@ -455,11 +376,17 @@ async function ask(question, requestQuestion = question) {
         const result = await requestJson("/api/ask", {
             method: "POST",
             body: JSON.stringify({
-                question: requestQuestion,
-                sessionId: chatSessionId,
+                question,
+                bank: selectedBank,
+                sessionId,
                 history: requestHistory
             })
         });
+        if (sessionId !== chatSessionId) return;
+        if (result.citations?.some(citation => citation.institution !== selectedBank)) {
+            loading.querySelector(".bot-bubble").textContent = "선택한 은행의 근거를 확인할 수 없어 답변을 표시하지 않았습니다.";
+            return;
+        }
         loading.querySelector(".bot-bubble").innerHTML = `
             ${renderAnswer(result.answer)}
             ${renderCitations(result.citations)}
@@ -491,7 +418,13 @@ async function ask(question, requestQuestion = question) {
             });
         });
     } catch (error) {
+        if (sessionId !== chatSessionId) return;
         loading.querySelector(".bot-bubble").textContent = "답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    } finally {
+        if (sessionId === chatSessionId) {
+            pending = false;
+            form.querySelector(".chat-send").disabled = false;
+        }
     }
     scrollMessagesToBottom();
 }
@@ -512,9 +445,14 @@ if (window.visualViewport) {
     window.visualViewport.addEventListener("scroll", updateChatViewport);
 }
 
-openButton.addEventListener("click", () => {
+picker.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-bank]");
+    if (!button) return;
+    selectedBank = button.dataset.bank;
+    chatSessionId = window.crypto?.randomUUID?.() ?? `session-${Date.now()}-${Math.random()}`;
+    bankTitle.textContent = selectedBank;
+    picker.hidden = true;
     panel.hidden = false;
-    openButton.hidden = true;
     setChatOpen(true);
     chatDate.textContent = todayText();
     welcome();
@@ -526,7 +464,15 @@ openButton.addEventListener("click", () => {
 closeButton.addEventListener("click", () => {
     input.blur();
     panel.hidden = true;
-    openButton.hidden = false;
+    picker.hidden = false;
+    picker.querySelector(`[data-bank="${selectedBank}"]`).focus();
+    selectedBank = null;
+    chatSessionId = null;
+    chatHistory = [];
+    pending = false;
+    form.querySelector(".chat-send").disabled = false;
+    input.value = "";
+    messages.replaceChildren();
     setChatOpen(false);
 });
 
@@ -540,11 +486,9 @@ input.addEventListener("blur", updateChatViewport);
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question) {
+    if (!selectedBank || pending || !question) {
         return;
     }
     input.value = "";
-    const requestQuestion = resolveQuestionForRequest(question);
-    rememberQuestionContext(question);
-    await ask(question, requestQuestion);
+    await ask(question);
 });

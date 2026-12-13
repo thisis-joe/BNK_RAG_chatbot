@@ -1,13 +1,44 @@
-# Busan Bank Product RAG
+# BNK 예적금 상품공시 RAG
 
-부산은행 상품설명 자료를 기반으로 질문 의도에 맞는 답변을 생성하는 Spring Boot MVC + Python RAG 학습 프로젝트입니다.
+BNK부산은행과 BNK경남은행의 예적금 상품설명서·약관을 기반으로 질문 의도에 맞는 답변을 생성하는 Spring Boot MVC + Python RAG 학습 프로젝트입니다.
+
+## 은행 선택
+
+첫 화면에서 부산은행 또는 경남은행을 선택하면 해당 은행의 예적금 문서만 검색합니다. 상담을 닫고 은행을 다시 선택하면 대화가 초기화됩니다. 다른 은행을 지정하거나 두 은행을 비교하는 질문에는 은행 변경 방법을 안내합니다.
+
+Spring `POST /api/ask`와 Python `POST /ask` 모두 `bank`에 `BNK부산은행` 또는 `BNK경남은행`을 지정해야 합니다.
+
+```json
+{"bank":"BNK경남은행","question":"정기예금 가입기간은?"}
+```
+
+## 예적금 공시 자동 갱신
+
+Python RAG 서버가 실행 중이면 매일 **한국 시간 02:00**에 별도 프로세스로 두 은행의 PDF를 확인한다. 서버가 꺼져 있던 시간의 작업은 자동으로 보충하지 않는다. 여러 서버를 운영할 때는 같은 MySQL과 PDF 저장소를 사용하고 스케줄러 한 곳만 활성화한다. 자동 실행을 끄려면 서버 시작 전에 `BNK_SYNC_ENABLED=false`로 설정한다.
+
+- 부산은행은 [적립식](https://www.busanbank.co.kr/ib20/mnu/BHPCSC319002001), [거치식](https://www.busanbank.co.kr/ib20/mnu/BHPCSC320002002), [입출금](https://www.busanbank.co.kr/ib20/mnu/BHPCSC321002003), [주택청약](https://www.busanbank.co.kr/ib20/mnu/BHPCSC322002004), [외화](https://www.busanbank.co.kr/ib20/mnu/BHPCSC323002005) 공시에서 PDF 링크를 읽는다.
+- 경남은행은 [예금 약관·상품설명서](https://www.knbank.co.kr/ib20/mnu/BHPCSC030205000)의 모든 페이지를 순회하고 행 번호가 연속인지 검사한다.
+- 두 은행 모두 판매중단·종료 표시가 있는 항목을 제외한다. 공시 목록만으로 실제 가입 가능 여부를 확정할 수 없다.
+- 동일 URL의 파일 교체도 감지하도록 매번 PDF를 내려받아 SHA-256을 비교한다. 원본은 `data/raw/bnk/<SHA256>.pdf`로 보관한다. 경로를 변경하려면 Spring과 Python에 동일한 절대 경로를 `BNK_PDF_DIR`로 지정한다.
+- 신규·변경 문서만 PyMuPDF로 분할한다. 다운로드 오류, 잘린 PDF, 추출 본문이 없는 PDF 또는 은행별 분류 내 기존 항목의 25% 초과 누락 시 전체 반영을 중단한다. 대량 개정 시 원본 목록과 서버 로그를 확인한다. 이미지 전용 PDF에는 별도 OCR이 필요하다.
+- 활성 버전은 MySQL 트랜잭션으로 함께 전환한다. 삭제·변경된 이전 버전은 과거 질문의 다운로드를 위해 유지하므로 디스크 사용량을 주기적으로 확인한다. 기존 시연 데이터와 고정 답변은 첫 동기화 후 예적금 검색에서 제외한다.
+
+프로젝트 루트에서 Python 3.12 환경으로 실행한다. Spring이 먼저 `financial_documents` 테이블을 생성해야 한다. DB 접속 설정은 RAG 서버와 같은 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`를 사용한다.
+
+```bash
+source rag-service/.venv-rag-py312/bin/activate
+python -m pip install -r rag-service/requirements.txt
+python scripts/sync_deposits.py           # 원격 목록과 PDF 검증만 수행
+python scripts/sync_deposits.py --apply   # 최초 적재 또는 수동 갱신
+PYTHONPATH=rag-service:scripts python -m unittest discover -s scripts
+```
 
 ## 구성
 
 - Spring Boot MVC: 정적 챗봇 화면, RAG REST API, 질문 기록 저장
 - Spring Data JPA: 질문 이력과 답변 피드백 저장
 - MySQL: 상품설명 자료와 질문 기록 저장
-- Python FastAPI: 대화 맥락 재해석, 질문 유형 분류, MySQL 문서 기반 하이브리드 검색, LangGraph 워크플로, Gemma MLX 답변 생성
+- Python FastAPI: 대화 맥락 재해석, 질문 유형 분류, MySQL 문서 기반 하이브리드 검색, LangGraph 워크플로, Qwen3 기반 로컬 상담 및 근거 검증
 - Frontend: `index.html`, `style.css`, `app.js` 정적 파일 3개
 - Deployment: Vercel 정적 프론트 + Cloudflare Tunnel API 연결
 
@@ -27,17 +58,17 @@ Spring Boot를 실행합니다.
 ./gradlew bootRun
 ```
 
-다른 터미널에서 RAG 서비스를 실행합니다.
+다른 터미널에서 프로젝트 루트를 기준으로 대화형 RAG를 실행합니다. Python 3.12를 사용하며 최초 설치 시 Qwen3 4B와 multilingual-e5-small 모델 파일 약 2.6GB를 내려받습니다. 기존에 설치했다면 다운로드 단계는 생략할 수 있습니다.
 
 ```bash
+source rag-service/.venv-rag-py312/bin/activate
+python -m pip install -r rag-service/requirements.txt
+python -m pip install -r rag-service/requirements-local.txt
+# Metal을 사용할 수 없는 macOS 환경에서만 CPU 전용으로 재빌드
+python scripts/build_llama_cpu.py
+python scripts/download_dialog_models.py
 cd rag-service
-source .venv-rag-py312/bin/activate
-export DYLD_LIBRARY_PATH=/opt/homebrew/opt/expat/lib
-RAG_RETRIEVAL_MODE=hybrid \
-RAG_GENERATION_MODE=mlx \
-MLX_GENERATION_MODEL=mlx-community/gemma-4-e4b-it-4bit \
-HF_MAX_NEW_TOKENS=260 \
-uvicorn app:app --reload --port 8000
+RAG_RETRIEVAL_MODE=hybrid RAG_GENERATION_MODE=local python -m uvicorn app:app --port 8000
 ```
 
 브라우저에서 `http://localhost:8080`에 접속합니다.
@@ -56,6 +87,8 @@ Vercel에서 404가 뜨면 프로젝트가 정적 파일 폴더를 output으로 
 
 문서는 번호 순서대로 읽으면 자연스럽게 이해되도록 정리했습니다.
 
+- [대화형 RAG, PDF 청킹과 임베딩 실측](docs/07-dialog-rag.md)
+- [로컬 예적금 상담 챗봇 개선 계획과 합격 기준](docs/08-local-model-plan.md)
 - `docs/00-project-guide.md`: 전체 개요와 읽는 순서
 - `docs/01-runbook.md`: 실행, 빌드, API 확인
 - `docs/02-architecture-and-rag.md`: 도메인, Spring, RAG, LangGraph, embedding, Gemma, LoRA/QLoRA
@@ -65,7 +98,7 @@ Vercel에서 404가 뜨면 프로젝트가 정적 파일 폴더를 output으로 
 - `docs/05-lora-qlora-dataset.md`: LoRA/QLoRA 학습 데이터셋 포맷
 - `docs/06-interview-qa.md`: 면접 예상 질문과 답변
 
-## 적립식예금 PDF 적재
+## 기존 부산은행 적금 시연 자료 재현
 
 시연 재현을 위해 부산은행 적립식예금 원본 PDF는 `data/raw/busanbank/product-disclosure/deposit/installment` 아래에 포함한다.
 `data/processed` 산출물은 Git에 포함하지 않고 필요할 때 다시 생성한다.

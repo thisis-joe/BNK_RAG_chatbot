@@ -1,6 +1,7 @@
 package com.example.financerag.rag;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 import java.util.List;
 
@@ -9,9 +10,21 @@ public class RagQuestionRequest {
     @NotBlank
     private String question;
 
+    @NotBlank
+    @Pattern(regexp = "BNK부산은행|BNK경남은행", message = "상담할 은행을 선택해 주세요.")
+    private String bank;
+
     private String sessionId;
 
     private List<RagChatMessage> history = List.of();
+
+    public String getBank() {
+        return bank;
+    }
+
+    public void setBank(String bank) {
+        this.bank = bank;
+    }
 
     public String getQuestion() {
         return question;

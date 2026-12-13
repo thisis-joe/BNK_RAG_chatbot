@@ -6,8 +6,7 @@ import java.util.List;
 
 public interface FinancialDocumentRepository extends JpaRepository<FinancialDocument, Long> {
 
-    List<FinancialDocument> findTop5ByTitleContainingIgnoreCaseOrContentContainingIgnoreCaseOrderByCreatedAtDesc(
-            String titleKeyword,
-            String contentKeyword
-    );
+    boolean existsBySource(String source);
+
+    List<FinancialDocument> findByInstitutionAndSourceOrderByIdDesc(String institution, String source);
 }

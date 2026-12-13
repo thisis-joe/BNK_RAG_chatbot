@@ -29,6 +29,14 @@ public class RagClient {
 
     public RagAnswerResponse ask(RagQuestionRequest request) {
         String question = request.getQuestion();
+        String bank = request.getBank();
+        String other = bank.equals("BNK부산은행") ? "경남" : "부산";
+        String compact = question.replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT);
+        if (compact.contains(other + "은행") || compact.contains(other + "뱅크") || compact.contains("bnk" + other)) {
+            return new RagAnswerResponse(null, question,
+                    bank + " 예적금 공시만 조회할 수 있습니다. 다른 은행을 조회하려면 은행을 변경해 주세요.",
+                    List.of(), "DIRECT");
+        }
         try {
             RagAnswerResponse response = restClient.post()
                     .uri("/ask")
@@ -37,7 +45,8 @@ public class RagClient {
                     .retrieve()
                     .body(RagAnswerResponse.class);
 
-            if (response != null) {
+            if (response != null && response.citations() != null
+                    && response.citations().stream().allMatch(citation -> bank.equals(citation.institution()))) {
                 return response;
             }
         } catch (RuntimeException e) {
@@ -45,13 +54,14 @@ public class RagClient {
             log.warn("Python RAG service call failed. fallback search will be used. reason={}", e.getMessage());
         }
 
-        return fallback(question);
+        return fallback(question, bank);
     }
 
     private String toJson(RagQuestionRequest request) {
         try {
             return objectMapper.writeValueAsString(new RagApiRequest(
                     request.getQuestion(),
+                    request.getBank(),
                     request.getSessionId(),
                     request.getHistory()
             ));
@@ -60,8 +70,8 @@ public class RagClient {
         }
     }
 
-    private RagAnswerResponse fallback(String question) {
-        List<RagAnswerResponse.Citation> citations = documentService.searchFallback(question)
+    private RagAnswerResponse fallback(String question, String bank) {
+        List<RagAnswerResponse.Citation> citations = documentService.searchFallback(question, bank)
                 .stream()
                 .map(this::toCitation)
                 .toList();
@@ -74,7 +84,7 @@ public class RagClient {
     }
 
     private RagAnswerResponse.Citation toCitation(FinancialDocument document) {
-        String content = document.getContent();
+        String content = document.getContent().replaceFirst("(?s)^\\[출처파일].*?\\n\\n", "");
         String snippet = content.length() > 180 ? content.substring(0, 180) + "..." : content;
         return new RagAnswerResponse.Citation(
                 document.getId(),
