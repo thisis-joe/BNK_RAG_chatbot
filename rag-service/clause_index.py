@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 import pandas as pd
@@ -10,32 +10,67 @@ import pandas as pd
 
 SOURCE = "BNK 예적금 공시 PDF"
 HEADINGS = {
-    "가입대상": ("가입대상", "가입자격"),
-    "가입금액": ("가입금액", "가입(월불입)금액", "저축한도", "납입금액"),
-    "가입기간": ("가입기간", "계약기간"),
+    "가입대상": ("가입대상", "가입자격", "가입대상및제출서류"),
+    "가입금액": ("가입금액", "가입(월불입)금액", "저축한도", "납입금액", "저축금액", "월불입액",
+             "저축방법", "가입금액및적립한도", "가입금액및가입기간"),
+    "가입기간": ("가입기간", "계약기간", "가입(계약)기간", "납입기간"),
     "기본금리": ("기본이율", "기본금리"),
-    "우대금리": ("우대이율", "우대금리"),
-    "이자지급": ("이자지급시기", "이자지급방법", "이자지급방식"),
+    "우대금리": ("우대이율", "우대금리", "이벤트이율"),
+    "이자지급": ("이자지급시기", "이자지급방법", "이자지급방식", "이자산출근거및이자지급방법", "이자산출근거및이자지급시기"),
     "만기후이율": ("만기후이율", "만기후금리"),
     "중도해지": ("중도해지이율", "중도해지금리", "중도해지"),
     "일부 인출": ("분할인출", "분할해지", "일부인출", "일부해지"),
     "재예치": ("재예치", "자동재예치"),
     "휴일 만기": (),
+    "가입제한": ("가입제한", "가입좌수"),
+    "적립방법": ("적립방법", "적립방식"),
+    "자동이체": ("자동이체",),
+    "입금한도": ("입금한도",),
+    "입금제한": ("입금제한", "입금가능자금"),
+    "판매한도": ("판매한도", "모집한도", "판매좌수"),
+    "판매기간": ("판매기간", "모집기간"),
+    "특별중도해지": ("특별중도해지",),
+    "해지방법": ("계약의해지", "계약해지방법", "해지방법"),
+    "자동만기해지": ("자동만기해지",),
+    "만기앞당김": ("만기앞당김", "만기앞당김해지", "만기앞당김지급"),
+    "부분인출": ("부분인출",),
+    "납부유예": ("납부유예",),
+    "가입통화": ("가입통화", "거래가능통화"),
+    "회전기간": ("회전기간",),
+    "세제혜택": ("세제혜택",),
+    "적용이율": ("적용이율",),
+    "지원금": ("지원금", "매칭지원금"),
+    "특판": ("특판이벤트",),
+    "전환가입": ("전환가입",),
+    "예금과목": ("예금과목",),
+    "거래제한": ("기타제한사항", "거래제한사항", "거래제한", "제한사항"),
+    "가입가능시간": ("가입가능시간",),
     "예금자보호": ("예금자보호여부", "예금자보호"),
     "상품특징": ("상품특징",),
     "가입방법": ("가입채널", "가입방법", "거래방법", "신규가입방법"),
-    "수수료": ("수수료", "수수료우대"),
+    "수수료": ("수수료", "수수료우대", "수수료면제", "수수료혜택", "수수료우대서비스"),
     "서류": ("필요서류", "제출서류", "구비서류", "가입시필요서류"),
 }
 TOPIC = {heading: topic for topic, headings in HEADINGS.items() for heading in headings}
 # Stop at the next table row, never in the middle of a proviso or a repeated rate header.
 BOUNDARIES = set("""
-대상예금 가입좌수 상품유형 판매기간 판매한도 적립방법 적립방식 회전기간 만기이자 이자계산방법
-원금및이자 원금또는 지급제한 최고이율 최고금리 연계·제휴 연계·제휴서비스내용 만기앞당김 만기앞당김해지 자동만기해지 무통장거래
-세제혜택 자동이체 양도 질권설정 계약의해지 계약해지방법 휴면예금및 만기후 처리방법
-위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 특별중도해지 부가서비스 기타사항
+대상예금 상품유형 만기이자 이자계산방법 이자계산방식 이자산출근거
+원금및이자 원금및이자지급제한 원금또는 원금또는이자지급제한 지급제한 최고이율 최고금리 최종이율
+연계·제휴 연계·제휴서비스내용 무통장거래 양도 양도및담보제공 질권설정 휴면예금및 휴면예금및출연 만기후 처리방법
+위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 부가서비스 기타사항 예금담보대출 담보제공
+계좌분할 거래중지 거래중지계좌 우대서비스
+가입기간ㆍ이율 가입기간및고시이자율 계약기간중중도해지수수료 만기일 예금만기 이자소득
+월납입한도변경 가능기간 신규초입금 상품개요및특징 신청및가입 지원금적립
+최저가입금액 최고가입금액 기본이자율 이자율 자동저축 발행형식 거래방식 신용정보원정보교환
+기준지수 만기지수 만기지급일 모집기간중중도해지금리 원금및 모집기간이자
+지급방법 예금해지 만기해지 가입시제출서류 참고사항 정부기여금 1%이자지원금 신규 착오송금반환
 """.split())
-TABLES = {"만기후이율", "기본금리", "우대금리", "중도해지"}
+TABLES = {"만기후이율", "기본금리", "우대금리", "중도해지", "적용이율"}
+LABELS = BOUNDARIES | TOPIC.keys()
+PREFIXES = {label[:i] for label in LABELS for i in range(1, len(label))}
+LINES = re.compile(r"(?m)^[^\S\n]*\S[^\n]*")
+PAGE_NUMBER = re.compile(r"(?:페이지)?\d+(?:[-/]\d+)?")
+MARK = re.compile("[▣▪•]")
 
 
 def key(s):
@@ -110,94 +145,229 @@ def _spans(positions, start, end):
             start = stop
 
 
-def _heading(line):
-    label = key(line)
-    if "▣" in label and not label.startswith("▣"):
-        label = label.split("▣", 1)[0]
-    if label in TOPIC:
-        return label, TOPIC[label]
-    if label in BOUNDARIES or label.startswith("☞") and "고객의이해" in label:
-        return label, ""
-    stripped = label.lstrip("▶▣■")
-    if stripped.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")):
-        return "", "휴일 만기"
-    if stripped.startswith(("상품특징:", "상품특징：")):
-        return "상품특징", "상품특징"
-    if label.startswith(("▣해지:", "▣해지：")):
-        return label, ""
+@dataclass(frozen=True)
+class _Cut:
+    start: int
+    value_start: int
+    label: str
+    topic: str
+
+
+def _cuts(text, previous=""):
+    """Read only whole labels. Keep the offsets even when a label spans lines."""
+    lines = list(LINES.finditer(text))
+    labels = [key(line[0]) for line in lines]
+    skip = -1
+    nested = False
+    for i, line in enumerate(lines):
+        if i <= skip:
+            continue
+        raw = labels[i]
+        label = MARK.split(raw, 1)[0]
+        end = i
+        best = (label, i)
+        while label in PREFIXES and end + 1 < len(lines) and not MARK.search(labels[end]):
+            end += 1
+            part = MARK.split(labels[end], 1)[0]
+            if not part:
+                break
+            label += part
+            if label in LABELS:
+                best = label, end
+        label, end = best
+        start = line.start()
+        value = lines[end].end()
+        if match := MARK.search(lines[end][0]):
+            value = lines[end].start() + match.start()
+        topic = TOPIC.get(label, "")
+        plain = raw.lstrip("▶▣■▪")
+        before = labels[i-1] if i else ""
+        after = labels[end+1] if end + 1 < len(lines) else ""
+        if plain.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")) and previous != "재예치":
+            label, topic, value = "", "휴일 만기", start
+        elif plain.startswith(("상품특징:", "상품특징：")):
+            label = topic = "상품특징"
+            value = start + re.search("[:：]", line[0]).end()
+        elif raw.startswith("계약의해지") and re.match(r"계약의\s*해지\s+\S", line[0].strip()):
+            label, topic = "계약의해지", "해지방법"
+            value = start + re.match(r"\s*계약의\s*해지\s+", line[0]).end()
+        elif (plain in {"유의사항", "[유의사항]"} or raw.startswith(("준법감시인", "☞금리등아래", "☞이율등아래",
+              "<부록>", "※예금상품설명을위한관련용어", "▶예금자에게발생", "▶만기전해지", "▶동상품은특판",
+              "3.은행이용자가유의", "만기전해지"))
+              or raw.endswith("부가서비스)") or raw == "거래조건"):
+            label = raw
+        elif raw == "이벤트" and after == "우대이율" and i+2 < len(lines) and "특판" in labels[i+2]:
+            label, topic = "이벤트우대이율", "특판"
+        elif label == "적립방법" and "장려금" in before:
+            topic = ""
+        elif label == "가입금액" and after.startswith("(자동이체금액)"):
+            topic = ""
+        elif label not in LABELS:
+            continue
+        # Special-offer and optional service tables repeat the product headings.
+        # Keep their conditions together, never substitute them for ordinary terms.
+        if topic == "특판" or raw.endswith("부가서비스)"):
+            nested = True
+        elif nested and (topic in {"가입기간", "가입금액", "가입방법", "가입대상", "기본금리",
+                                   "우대금리", "적용이율"} or label == "상품유형" or
+                         topic == "자동이체" and not after.startswith("▣")):
+            continue
+        else:
+            nested = False
+        # A repeated period/rate column is not a new contractual term.
+        if previous in TABLES:
+            if topic in {"가입기간", "회전기간"} and value == lines[end].end() and not MARK.match(after):
+                continue
+            if topic == previous or label == "이자율":
+                continue
+            if previous == "기본금리" and topic == "우대금리" and before in HEADINGS["기본금리"]:
+                continue
+            if previous == "우대금리" and (before == "공과금" or topic == "기본금리" and
+                                       (after.endswith("%") or after == "최고이벤트이율")):
+                continue
+            if previous == "우대금리" and before == "최고이벤트이율":
+                continue
+        if previous == "수수료" and label in {"수수료", "우대서비스", "수수료면제"}:
+            continue
+        if previous == "특별중도해지" and label == "적용이율":
+            continue
+        if previous in {"최고금리", "최고이율"} and topic in {"기본금리", "우대금리", "가입기간"} and (
+                before in {"(연,세전)", "(연%,세전)", "가입기간", "기본이율"}):
+            continue
+        if topic and (before in {"담보내용", "월납입액"} or after.startswith(
+                ("매칭지원금계산", "세전이자", "상속시", "기존주택청약"))):
+            continue
+        if label == "저축금액" and not re.search(r"\d|매월", after):
+            continue
+        skip = end
+        previous = topic or label
+        yield _Cut(start, value, label, topic)
+
+
+def _continuation(row, prefix):
+    """Only explicit notes, numbered lists and table cells cross page breaks."""
+    for line in LINES.finditer(prefix):
+        first = key(line[0])
+        if PAGE_NUMBER.fullmatch(first):
+            continue
+        if first.startswith("※예금상품설명을위한관련용어"):
+            break
+        if first.startswith(("※", "단,", "(단", "다만", "주)", "☞단", "단서")) or re.match(r"\(?주\d+\)", first):
+            return line.start()
+        if row.topic in TABLES and re.match(r"(?:\d+(?:개월|년|[.]|[)])|[①-⑳(]|연\d|구분|☞중도해지|EX\)|[-→]|가입기간|계약기간)", first):
+            return line.start()
+        if row.topic == "예금자보호" and first.startswith("보호됩니다"):
+            return line.start()
+        if row.topic == "수수료" and first.startswith(("▣수수료", "①", "②")):
+            return line.start()
+        if re.match(r"[가-하]\.", first) and re.search(r"[가-하]\.", row.value):
+            return line.start()
+        break
     return None
 
 
-def _page(text, positions):
-    lines = list(re.finditer(r"(?m)^[^\S\n]*\S[^\n]*", text))
-    cuts = []
-    for line in lines:
-        heading = _heading(line[0])
-        if heading is None:
-            continue
-        label, topic = heading
-        previous = cuts[-1][2] if cuts else ""
-        if previous in TABLES and topic in {previous, "가입기간"}:
-            continue
-        cuts.append((line.start(), label, topic))
-    for i, (start, label, topic) in enumerate(cuts):
-        if not topic:
-            continue
-        end = cuts[i + 1][0] if i + 1 < len(cuts) else len(text)
-        block = text[start:end].rstrip()
-        if topic in {"상품특징", "예금자보호", "기본금리"}:
-            block = re.split(r"\n\s*[23]\s*\n\s*(?:거래\s*조건|유의\s*사항)", block)[0].rstrip()
-        block = re.sub(r"\n\s*구\s*분\s*\n\s*내\s*용$", "", block).rstrip()
-        if topic == "예금자보호":
-            block = re.sub(r"\n\s*3$", "", block).rstrip()
-        if not label:
-            value = block.lstrip(" ▶▣")
-        elif topic == "상품특징" and re.match(r"^\s*[▶▣■]", block):
-            value = re.split("[:：]", block, maxsplit=1)[-1]
-        elif "▣" in block.splitlines()[0]:
-            value = block.partition("▣")[2]
-        else:
-            value = block.partition("\n")[2]
-        yield Clause(topic, label, value.strip(), tuple(_spans(positions, start, start + len(block))))
+def _extend(row, text, positions, start, end):
+    return Clause(row.topic, row.label, row.value + "\n" + text[start:end].strip(),
+                  row.spans + tuple(_spans(positions, start, end)))
 
 
 def _pdf(pages):
-    # An explicit continuation at the top of the next page belongs to the last
-    # row only within this version and only if page numbers are consecutive.
-    pending = None
-    last = None
+    pending = last = None
+    summary = False
     for number, rows in sorted(pages.items()):
         text, positions = _join_chunks(rows)
+        # Some PDFs prepend a short summary with different limits or omitted
+        # provisos. Only parse the detailed disclosure, even on a shared page.
+        for title in re.finditer(r"(?m)^[^\n]{1,80}상품\s*설명서[ \t]*$", text):
+            if key(title[0]).endswith(("요약상품설명서", "핵심상품설명서")):
+                summary = True
+            elif summary:
+                text = " " * title.end() + text[title.end():]
+                summary = False
+        if summary:
+            continue
+        text = re.sub(r"(?:\n\s*[123]\s*\n\s*(?:상품\s*개요\s*및\s*특징|유의\s*사항|거래\s*조건)\s*)+$", "", text)
+        carry = pending and number == last + 1
+        # A column header may be the very first line of a continued table.
+        previous = ""
+        if carry and pending.topic in TABLES and re.match(
+                r"^(?:페이지)?(?:\d+(?:[-/]\d+)?)?(?:구분)?(?:(?:가입|계약)기간(?:이율|기본이율|적용[율률]|연이율)|"
+                r"\(연%,세전\)|제공조건|[①-⑳])", key(text)):
+            previous = pending.topic
+        cuts = list(_cuts(text, previous))
         if pending:
-            if number == last + 1:
-                start = end = None
-                for line in re.finditer(r"(?m)^[^\S\n]*\S[^\n]*", text):
-                    if _heading(line[0]):
-                        break
-                    if start is None:
-                        if re.fullmatch(r"(?:페이지)?\d+(?:[-/]\d+)?", key(line[0])):
-                            continue
-                        note = line[0].strip().startswith(("※", "단,", "(단", "다만", "주1)", "(주1)"))
-                        cell = re.match(r"(?:\d+(?:개월|년|[.]|[)])|[①-⑳(]|연\d|구분)", key(line[0]))
-                        if not note and not (pending.topic in TABLES and cell):
-                            break
-                        start = line.start()
-                    end = line.end()
+            if carry:
+                prefix = text[:cuts[0].start] if cuts else text
+                start = _continuation(pending, prefix)
                 if start is not None:
-                    pending = Clause(pending.topic, pending.label, pending.value + "\n" + text[start:end],
-                                     pending.spans + tuple(_spans(positions, start, end)))
+                    pending = _extend(pending, text, positions, start, len(prefix.rstrip()))
+                    if not cuts:
+                        last = number
+                        continue
+                # A repeated title can precede the remaining cells or caps.
+                if (cuts and pending.topic in TABLES | {"수수료"} and cuts[0].topic == pending.topic
+                        and (not prefix.strip() or start is not None or PAGE_NUMBER.fullmatch(key(prefix)))):
+                    end = cuts[1].start if len(cuts) > 1 else len(text)
+                    pending = _extend(pending, text, positions, cuts[0].start, len(text[:end].rstrip()))
+                    cuts.pop(0)
+                    if not cuts:
+                        last = number
+                        continue
             yield pending
             pending = None
-        for clause in _page(text, positions):
-            if pending:
-                yield pending
-            pending = clause
-        if pending and not text.rstrip().endswith(pending.spans[-1].text):
-            yield pending
-            pending = None
+        for i, cut in enumerate(cuts):
+            if not cut.topic:
+                continue
+            final = i == len(cuts) - 1
+            end = len(text) if final else cuts[i+1].start
+            block = text[cut.start:end].rstrip()
+            block = re.sub(r"\n\s*구\s*분\s*\n\s*내\s*용$", "", block).rstrip()
+            if not final and cuts[i+1].label in {"거래조건", "유의사항", "상품개요및특징"}:
+                block = re.sub(r"\n\s*[123]$", "", block).rstrip()
+            if cut.topic == "예금자보호":
+                block = re.sub(r"\n\s*3$", "", block).rstrip()
+            end = cut.start + len(block)
+            value = text[cut.value_start:end].strip()
+            row = Clause(cut.topic, cut.label, value, tuple(_spans(positions, cut.start, end)))
+            if final:
+                pending = row
+            else:
+                yield row
         last = number
     if pending:
         yield pending
+
+
+def _combine(rows):
+    """Merge complementary rows without resolving conflicting values by order."""
+    first = rows[0]
+    if len({key(row.value) for row in rows}) == 1:
+        return first if first.value else None
+    if len(rows) != 2:
+        return None
+    second = rows[1]
+    pair = first.label, second.label
+    if pair in {("가입금액", "저축한도"), ("가입통화", "거래가능통화"),
+                ("해지방법", "계약의해지"), ("거래방법", "가입채널")}:
+        value = first.value + "\n" + second.label + " " + second.value
+    elif first.topic == "재예치" and key(first.value) == "O가능" and "신청고객에한하여" in key(second.value):
+        value = second.value
+    else:
+        return None
+    return replace(first, value=value, spans=first.spans + second.spans)
+
+
+def _topics(pages):
+    grouped = defaultdict(list)
+    for row in _pdf(pages):
+        grouped[row.topic].append(row)
+        if row.label == "가입금액및가입기간":
+            grouped["가입기간"].append(replace(row, topic="가입기간"))
+        if row.topic == "자동만기해지" and "휴일" in row.value:
+            grouped["휴일 만기"].append(replace(row, topic="휴일 만기"))
+        if row.topic == "예금과목" and "전환가입" in key(row.value):
+            grouped["전환가입"].append(replace(row, topic="전환가입"))
+    return {topic: clause for topic, rows in grouped.items() if (clause := _combine(rows))}
 
 
 def index(bank: str, docs: pd.DataFrame, products=()):
@@ -214,22 +384,20 @@ def index(bank: str, docs: pd.DataFrame, products=()):
         if "약관" in row.title or "특약" in row.title:
             continue
         digest = re.search(r"(?m)^\[SHA256\] ([0-9a-f]{64})$", row.content)
-        if row.content.startswith("[출처파일]"):
-            if not digest or f"[상품명] {row.product_name}\n" not in row.content:
-                continue
-        version = digest[1] if digest else getattr(row, "source_url", None)
         page = re.search(r" p(\d+)-(\d+)$", row.title)
         number, part = (int(page[1]), int(page[2])) if page else (int(row.id), 1)
+        if row.content.startswith("[출처파일]"):
+            meta = row.content.partition("\n\n")[0].splitlines()
+            if (not digest or digest[0] not in meta or f"[상품명] {row.product_name}" not in meta
+                    or not page or f"[페이지] {number}" not in meta):
+                continue
+        version = digest[1] if digest else getattr(row, "source_url", None)
         files[row.product_name][version][number].append((part, row))
     result = {}
     for name, versions in files.items():
         if len(versions) != 1:
             continue
-        by_topic = defaultdict(list)
-        for clause in _pdf(next(iter(versions.values()))):
-            by_topic[clause.topic].append(clause)
-        result[name] = {topic: rows[0] for topic, rows in by_topic.items()
-                        if len({key(row.value) for row in rows}) == 1 and rows[0].value}
+        result[name] = _topics(next(iter(versions.values())))
     return result
 
 

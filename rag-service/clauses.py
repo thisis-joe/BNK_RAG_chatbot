@@ -57,10 +57,25 @@ def _candidates(catalog, slots, topics):
 
 
 def _clean(value):
-    text = " ".join(value.split()).lstrip("▣■ ").replace(" ▣ ", " / ")
+    text = " ".join(value.split()).lstrip("▣■▪•▶ ")
+    text = re.sub(r"\s*[▣▪•]\s*", " / ", text)
     text = text.replace("불 가", "불가").replace("가 능", "가능")
     text = re.sub(r"(\d) 개월", r"\1개월", text)
     return text.removeprefix("해 당 ").removeprefix("해당 ").replace("합하 여", "합하여").replace("보 호됩니다", "보호됩니다")
+
+
+def _opening(value):
+    """The full row is evidence. Closing-only channels never imply signup."""
+    split = re.search(r"(?:[▣▪•,\-]\s*|\n\s*)해지\s*[:：]", value)
+    opening, rest = (value[:split.start()], value[split.end():]) if split else (value, "")
+    text = _clean(opening).removeprefix("- ")
+    if not (text.startswith("신규") or "가입가능" in key(text)):
+        return None
+    # An unqualified note below the closing channel can apply to both.
+    for note in re.split("(?=※)", rest)[1:]:
+        if "해지" not in note:
+            text += " " + _clean(note)
+    return re.sub(r"^신규\s*[:：]\s*", "", text)
 
 
 def _early(value):
@@ -128,14 +143,11 @@ def _render(topic, rows, slots):
     elif topic == "수수료" and row.label == "수수료우대":
         text = "우대 조건 · " + text
     elif topic == "가입방법" and row.label == "거래방법":
-        text = text.removeprefix("신규 : ") if text.startswith("신규") else None
+        text = _opening(row.value)
     elif topic == "가입대상" and text == "제한없음":
         text = "제한 없음"
-    elif topic == "가입금액" and row.product.endswith("적금") and "월" not in text and "매회" not in text:
-        feature = rows.get("상품특징")
-        if feature and "매월" in feature.value and "적립" in feature.value:
-            text = "매월 " + text
-            evidence.append(feature)
+    elif topic == "가입금액" and row.label in {"가입(월불입)금액", "월불입액"}:
+        text = "월 불입액 " + text
     if text and text.count("(") > text.count(")"):
         return None, [], False
     if not text or len(text) > 330 or text.endswith(("단,", "다만,", "※", "~", "및", "(", "주1)")):
