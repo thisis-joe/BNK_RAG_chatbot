@@ -234,6 +234,10 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = contextual_topics(text, quantities, topics(text), state, compare)
+    flexible = state.get("menu") == "flexible" and origin in ("context", "ordinal")
+    skipped_deposit = flexible and has(text, ("못넣", "건너뛰", "쉬어", "안넣", "거르", "못내", "빼먹"))
+    if skipped_deposit or flexible and text in ("네", "응", "예", "그래", "좋아", "보여줘", "알려줘"):
+        labels = ["가입금액"]
     if planning and state.get("preference") and names and not compare:
         labels = ["가입금액", "가입기간"]
     if state.get("ambiguous_term") and (has(text, ("금리", "이자", "이율", "연몇", "세전"))
@@ -315,6 +319,14 @@ def respond(state, question, docs, lookup, answer):
             result["answer"] = f"{names[0]}은 목돈을 정해진 기간 동안 은행에 맡겨 두는 상품이에요."
     if len(names) == 1 and "가입대상" in labels:
         result = enrollment_reply(state, result, enrollment, alone, age_now)
+    if skipped_deposit:
+        result = dict(result, status="INSUFFICIENT_EVIDENCE",
+                      answer="납입을 한 달 건너뛰어도 되는지는 금액 조건만으로 확인하기 어려워요.\n" + result["answer"])
+    if labels == ["서류"] and not result["citations"]:
+        result = dict(result, status="INSUFFICIENT_EVIDENCE",
+                      answer=f"{'와 '.join(names)} 개설에 필요한 서류를 공시에서 확인하지 못했어요. 방문 전에 {state.bank}에 필요한 서류를 확인해 주세요.")
+    if origin == "user" or explore:
+        state.set("menu", None)
     if limits:
         result = limit_answer(limits, state.bank, result)
     result = grounded.realize(result, result.get("products", names), labels, question)
@@ -455,6 +467,7 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
         if menu:
             seen = state.get("seen", []) if menu == "more" else []
             state.set("intent", "목록", "user")
+            state.set("menu", menu, "server")
             result = discovery.menu(bank, docs, menu, seen)
             if boundaries(text):
                 result = limit_answer(boundaries(text), bank, result)

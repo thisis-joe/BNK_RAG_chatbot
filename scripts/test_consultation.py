@@ -229,3 +229,28 @@ class ConsultationTests(TestCase):
         self.assertIn("설명서 2개", reply.answer)
         self.assertIn("4개 구절", reply.answer)
         self.assertNotIn("|", reply.answer)
+
+    def test_flexible_deposit_uses_disclosed_method_and_does_not_infer_skipping(self):
+        from test_clauses import page
+        common = "상품특징\n적립식 예금\n가입대상\n{}\n가입금액\n월 1만원 이상\n적립방법\n자유적립식"
+        self.fetch.side_effect = None
+        self.fetch.return_value = pd.DataFrame([
+            page(common.format("현역병"), name="특별적금"),
+            page(common.format("실명의 개인"), name="예시적금", number=2)])
+        reply = self.ask("생활비 빼면 남는 돈이 달마다 달라요")
+        self.assertEqual({c.productName for c in reply.citations}, {"예시적금"})
+        self.assertTrue(any("자유적립식" in c.snippet for c in reply.citations))
+        self.assertIn("1만원", self.ask("네").answer)
+        skipped = self.ask("바쁠 때는 한 달씩 건너뛰기도 해요")
+        self.assertEqual(skipped.status, "INSUFFICIENT_EVIDENCE")
+        self.assertIn("건너뛰", skipped.answer)
+        self.assertNotIn("휴일", skipped.answer)
+
+    def test_foreign_savings_menu_does_not_list_other_products(self):
+        from test_clauses import page
+        self.fetch.side_effect = None
+        self.fetch.return_value = pd.DataFrame([
+            page("상품특징\n외화 거치식", name="외화예금"),
+            page("상품특징\n외화 적립식", name="샘플외화적금", number=2)])
+        reply = self.ask("외화적금도 있나요?")
+        self.assertEqual({c.productName for c in reply.citations}, {"샘플외화적금"})
