@@ -460,31 +460,61 @@ def index(bank: str, docs: pd.DataFrame, products=()):
     return {name: dict(rows) for name, rows in snapshot.items()}
 
 
+def _disclosure_version(row, page):
+    """Check the import envelope before grouping pages by public product name."""
+    meta, separator, _ = row.content.partition("\n\n")
+    fields = meta.splitlines()
+    if not separator or not page or len(fields) != 4:
+        return None
+    name = row.product_name
+    titles = (name, name + " 상품설명서")
+    digest = re.fullmatch(r"\[SHA256\] ([0-9a-f]{64})", fields[1])
+    if (not digest or row.title[:page.start()] not in {f"{row.institution} {t}" for t in titles}
+            or fields[0] not in {f"[출처파일] {t}.pdf" for t in titles}
+            or fields[2:] != [f"[상품명] {name}", f"[페이지] {int(page[1])}"]):
+        return None
+    return digest[1]
+
+
+def _terms_cover(pages):
+    # Some imports have only a product name in both the PDF filename and DB
+    # title. Check the cover, not references to the contract in the body.
+    text, _ = _join_chunks(pages[min(pages)])
+    for line in LINES.finditer(text):
+        title = key(line[0])
+        if PAGE_NUMBER.fullmatch(title) or title.startswith(("준법감시인", "유효기일")):
+            continue
+        return title.endswith(("특약", "약관"))
+    return False
+
+
 @lru_cache(maxsize=2)
 def _index(columns, rows):
     # Cache public rows only. Schema, content and every source field take
     # part in equality, even when an import reuses IDs and page numbers.
     files = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for row in rows:
-        if not row.product_name or not isinstance(row.content, str):
+        if (not isinstance(row.product_name, str) or not row.product_name
+                or not isinstance(row.title, str) or not isinstance(row.content, str)):
             continue
         if "약관" in row.title or "특약" in row.title:
             continue
-        digest = re.search(r"(?m)^\[SHA256\] ([0-9a-f]{64})$", row.content)
         page = re.search(r" p(\d+)-(\d+)$", row.title)
         number, part = (int(page[1]), int(page[2])) if page else (int(row.id), 1)
         if row.content.startswith("[출처파일]"):
-            meta = row.content.partition("\n\n")[0].splitlines()
-            if (not digest or digest[0] not in meta or f"[상품명] {row.product_name}" not in meta
-                    or not page or f"[페이지] {number}" not in meta):
+            version = _disclosure_version(row, page)
+            if not version or not number or not part:
                 continue
-        version = digest[1] if digest else getattr(row, "source_url", None)
+        else:
+            version = getattr(row, "source_url", None)
         files[row.product_name][version][number].append((part, row))
     result = {}
     for name, versions in files.items():
         if len(versions) != 1:
             continue
-        result[name] = _topics(next(iter(versions.values())))
+        pages = next(iter(versions.values()))
+        if not _terms_cover(pages):
+            result[name] = _topics(pages)
     return result
 
 
