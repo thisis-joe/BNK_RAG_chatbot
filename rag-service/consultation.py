@@ -121,10 +121,13 @@ def save(state, result, names, topics, docs, origin):
         active = state.get("active")
         prior = state.get("candidates", [])
         recent = None
-        if origin == "user" and len(names) == 1 and prior == [active] and result["citations"]:
-            if active == names[0]:
+        if origin == "user" and len(names) == 1 and result["citations"]:
+            if len(prior) == 2 and names[0] in prior and state.last and (
+                    {c["productName"] for c in state.last["citations"]} == set(prior) or active in prior):
+                recent = prior
+            elif prior == [active] and active == names[0]:
                 recent = state.get("recent_pair")
-            elif state.last and state.last.get("citations"):
+            elif prior == [active] and state.last and state.last.get("citations"):
                 recent = [active, names[0]]
         state.set("recent_pair", recent, "context")
     state.set("active", names[0] if len(names) == 1 else None, origin)
@@ -181,10 +184,12 @@ def respond(state, question, docs, lookup, answer):
         state.set("recent_pair", None)
     partner = state.get("pending") == "compare_partner" and not replacing
     comparing = has(text, ("비교", "차이", "그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑"))
-    both = has(text, ("두상품", "둘다", "둘중", "둘을", "둘이", "양쪽", "나란히", "어느쪽"))
+    both = has(text, ("두상품", "각상품", "둘다", "둘중", "둘을", "둘이", "양쪽", "나란히", "어느쪽"))
+    # A list of attributes can belong to one contract even when it ends in 각각.
+    each = "각각" in text and len(topics(text)) <= 1 and not has(text, ("첫번째", "두번째", "말고"))
     order = has(text, ("첫번째상품", "두번째상품", "처음물어본", "앞상품", "뒤상품"))
     recent = state.get("recent_pair")
-    resumed = bool(not names and recent and (both or order) and not partner)
+    resumed = bool(not names and recent and (both or order or each) and not partner)
     if resumed:
         if not set(recent).issubset(set(docs.product_name)):
             state.clear_product()
@@ -269,7 +274,7 @@ def respond(state, question, docs, lookup, answer):
     elif slots.get("kind") == "예금":
         slots.pop("monthly", None)
     compare = len(names) == 2 or has(text, ("비교", "두상품", "차이"))
-    if not names and len(previous) > 1 and (both or has(text, ("두개", "각각"))):
+    if not names and len(previous) > 1 and (both or "두개" in text or each):
         compare = True
     planning = state.get("pending") in ("monthly_budget", "term") and bool(slots.get("monthly") or slots.get("lump"))
     refine = state.get("intent") == "탐색" and any(
