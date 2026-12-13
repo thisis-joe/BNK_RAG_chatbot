@@ -394,6 +394,8 @@ main {
     padding: 12px 14px;
     line-height: 1.38;
     font-size: 14px;
+    overflow-wrap: anywhere;
+    min-width: 0;
     white-space: normal;
 }
 
@@ -426,10 +428,30 @@ main {
     min-width: 0;
 }
 
-.answer-text + .citation-list {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid #eceef3;
+.answer-text table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9375em;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+
+.answer-text th,
+.answer-text td {
+    padding: 8px 5px;
+    vertical-align: top;
+    border-bottom: 1px solid #dde1e9;
+}
+
+.answer-text th:first-child {
+    width: 24%;
+}
+
+.answer-text thead {
+    background: #f3f5f9;
+    color: #172038;
 }
 
 .answer-text p {
@@ -558,133 +580,65 @@ main {
     font-weight: 800;
 }
 
-.citation-list {
-    margin-top: 8px;
-    display: grid;
-    gap: 5px;
+.evidence-panel {
+    max-width: 41rem;
+    margin-top: 12px;
+    border-top: 1px solid #e1e5ec;
+    color: #374056;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    scroll-margin-block: 12px;
 }
 
-.citation-card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 7px;
-    border-left: 3px solid #ff4a4f;
-    background: #fafafa;
-    border-radius: 7px;
-    padding: 6px 8px;
-    font-size: 13px;
-    line-height: 1.45;
-}
-
-.citation-card span {
-    display: inline-block;
-    margin: 0;
-    color: #858891;
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.citation-card strong {
-    display: block;
-    min-width: 0;
-    color: #343741;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.citation-card a {
-    display: inline-block;
-    margin: 0;
-    color: #d83238;
-    font-size: 12px;
+.evidence-panel summary {
+    cursor: pointer;
     font-weight: 700;
-    text-decoration: none;
+    padding: 10px 0;
 }
 
-.evidence-actions {
+.evidence-panel section {
+    background: #f6f8fb;
+    border-radius: 10px;
+    padding: 14px 14px 4px;
+}
+
+.evidence-panel section + section {
     margin-top: 10px;
 }
 
-.evidence-toggle {
-    min-height: 22px;
-    border: 1px solid #ececec;
-    border-radius: 6px;
-    background: #fff;
-    color: #777b84;
-    padding: 0 7px;
-    font-size: 11px;
-    font-weight: 800;
+.evidence-panel strong {
+    color: #172038;
+    font-size: 15px;
 }
 
-.evidence-toggle:hover,
-.evidence-toggle:focus {
-    color: #d83238;
-    border-color: #ffd1d3;
-    background: #fff8f8;
+.evidence-page {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 10px;
 }
 
-.evidence-toggle:disabled {
-    color: #aaa;
-    background: #f5f5f5;
-    cursor: default;
-}
-
-.evidence-status {
-    margin-left: 6px;
-    color: #888;
-    font-size: 11px;
+.evidence-page span {
+    color: #546078;
     font-weight: 700;
 }
 
-.evidence-panel {
-    margin-top: 8px;
-    border: 1px solid #eeeeee;
-    border-radius: 8px;
-    background: #fcfcfc;
-    padding: 8px;
-    color: #454851;
-    font-size: 12px;
-    line-height: 1.38;
-}
-
-.evidence-panel p {
-    margin: 0 0 7px;
-}
-
-.evidence-panel ol {
+.evidence-page blockquote {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 8px;
+    white-space: pre-line;
 }
 
-.evidence-panel li {
-    border-top: 1px solid #eeeeee;
-    padding-top: 7px;
-}
-
-.evidence-item-head {
-    display: grid;
-    gap: 3px;
-}
-
-.evidence-item-head strong {
-    color: #333640;
-    font-size: 12px;
-}
-
-.evidence-item-head span {
-    color: #8a8d94;
-    font-size: 11px;
-    font-weight: 800;
+.evidence-page blockquote + blockquote {
+    margin-top: 8px;
 }
 
 .evidence-panel a {
-    color: #d83238;
-    font-weight: 800;
+    display: inline-block;
+    padding-block: 10px;
+    text-underline-offset: 3px;
+    color: #a81727;
+    font-weight: 700;
 }
 
 .feedback-actions {
@@ -750,7 +704,7 @@ main {
     background: #fff;
     color: #333;
     font-size: 14px;
-    outline: none;
+    outline-offset: 2px;
 }
 
 .chat-send {
@@ -839,6 +793,24 @@ main {
         width: auto;
     }
 
+    .bot-bubble:has(.answer-text) {
+        padding: 14px;
+    }
+
+    .evidence-panel section {
+        padding: 12px 10px 2px;
+    }
+
+    .evidence-page {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+    }
+
+    .answer-text table {
+        font-size: 14px;
+        word-break: normal;
+    }
+
     .welcome-card {
         max-width: none;
     }
@@ -856,7 +828,6 @@ main {
         min-width: 0;
         font-size: 16px;
     }
-
 }
 
 @media (max-width: 380px) {

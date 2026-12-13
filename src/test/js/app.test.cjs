@@ -103,3 +103,52 @@ test("new chat rotates the UUID even on LAN previews without randomUUID", async 
     requests[1].reply("새 답변");
     await second;
 });
+
+test("only the expandable evidence contains the PDF, exact excerpts and page numbers", async () => {
+    const {requests, messages, ask} = chat();
+    const turn = ask("가입 조건");
+    const snippet = "원문".repeat(80);
+    const citation = {documentId: 17, institution: bank, title: "정기예금 <설명서> · 3쪽", score: 0.987, snippet};
+    requests[0].reply(["답변: 확인했어요.", "확인했어요.", "단, 예외가 있어요.", "status: OK", "[CLARIFY]", "- score: 0.987", snippet].join("\n"),
+        "OK", [citation, citation, {...citation, documentId: 18, title: "정기예금 <설명서> · 4쪽", snippet: "다른 문구\n<발췌>"}]);
+    await turn;
+    const html = messages.children[3].querySelector(".bot-bubble").innerHTML;
+    assert.doesNotMatch(html, /status|CLARIFY|score|0\.987|<설명서>|<발췌>/);
+    assert.equal(html.split("확인했어요.").length, 2);
+    assert.match(html, /단, 예외가 있어요./);
+    const [answer, evidence] = html.split("<details");
+    assert.ok(!answer.includes(snippet));
+    assert.match(evidence, /<summary>답변근거<\/summary>/);
+    assert.equal(evidence.split(snippet).length, 2);
+    assert.equal(evidence.split("PDF 원문 다운로드").length, 2);
+    assert.ok(evidence.includes("/api/documents/17/download?bank=" + encodeURIComponent(bank)));
+    assert.match(evidence, /정기예금 &lt;설명서&gt;[\s\S]*3쪽[\s\S]*4쪽[\s\S]*다른 문구[\s\S]*&lt;발췌&gt;/);
+    assert.equal(requests.length, 1);
+});
+
+test("foreign citations and outages stay out of the next request history", async () => {
+    const {requests, messages, ask} = chat();
+    const first = ask("질문");
+    requests[0].reply("다른 은행 답변", "OK", [{institution: "BNK부산은행", documentId: 2, title: "상품", snippet: "다른 출처"}]);
+    await first;
+    assert.match(messages.children[3].querySelector(".bot-bubble").textContent, /표시하지 않았습니다/);
+    const second = ask("질문");
+    requests[1].reply("잠시 후 다시 시도해 주세요.", "FALLBACK");
+    await second;
+    const third = ask("안녕");
+    assert.deepEqual(requests[2].body.history, []);
+    requests[2].reply("안녕하세요.");
+    await third;
+    assert.doesNotMatch(messages.children[7].querySelector(".bot-bubble").innerHTML, /답변근거|DIRECT|PDF/);
+});
+
+test("comparison columns keep the supplied order, escaping and exceptions", async () => {
+    const {requests, messages, ask} = chat();
+    const turn = ask("비교");
+    requests[0].reply("조건을 비교했어요.\n| 항목 | A | B |\n| --- | --- | --- |\n| 기간 | 6개월 | <미확인> |\n단, 예외가 있어요.");
+    await turn;
+    const html = messages.children[3].querySelector(".bot-bubble").innerHTML;
+    assert.match(html, /<th scope="col">A<\/th><th scope="col">B<\/th>/);
+    assert.match(html, /<th scope="row">기간<\/th><td>6개월<\/td><td>&lt;미확인&gt;<\/td>/);
+    assert.match(html, /<\/table><p>단, 예외가 있어요./);
+});
