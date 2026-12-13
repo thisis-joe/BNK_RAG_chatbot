@@ -79,3 +79,18 @@ Spring 응답의 선택 필드 `trace` 또는 별도 JSONL을 사용한다. 별�
 ## 2026-12-13 평가 이력
 
 위 기본 데이터는 제품 d7f25c3에서 120건 219턴을 한 번 실행했다. 110개 상담이 자동 검사에서 실패했고 10개는 검수 대기로 남았다. 이후 이 세트를 **회귀 시험 전용**으로 전환했다. 새 제품의 승인 점수에 재사용하지 않는다. 첫 평가 원본은 로컬의 `private/final/`, 문항을 제외한 집계는 [first.json](../../docs/results/08/first.json)에 있다. 집계 파일은 `python report.py private/final`로 만든다.
+
+두 번째 시험은 `BNK_EVAL_CORPUS=replacement`로 [교체 데이터](replacement/README.md)를 선택했다. 실행 전부터 화면 생성과 판정이 끝날 때까지 동일한 환경 변수를 설정해야 한다. 제품은 `e37fd67`이며 120개 243턴을 1회 실행했다. [집계](../../docs/results/08/replacement.json)와 [단계별 진단](../../docs/results/08/diagnosis.json)을 참고한다.
+
+저장소 루트에서 아래와 같이 이미 수집한 결과를 읽을 수 있다. `diagnose.py`는 같은 활성 공시의 DB 연결도 필요하다. `stages.jsonl`은 해당 실행의 Python 요청만 모은 파일이다. 필수 근거를 기준으로 누락된 단계를 사후에 집계하며 질의를 다시 보내지 않는다.
+
+```bash
+export PYTHONPATH="$PWD/rag-service:$PWD/scripts"
+export BNK_EVAL_CORPUS=replacement
+D=scripts/holdout/private/replacement
+python scripts/holdout/diagnose.py "$D"
+python scripts/verify_citations.py "$D/results.jsonl"
+python scripts/holdout/review_ui.py "$D"
+```
+
+생성된 `review.html`을 원래 폴더에서 열면 로컬 PDF, 재생 화면과 연결된다. 입력한 내용은 창 안에서만 유지한다. 검수표 저장 단추로 내려받은 CSV를 별도 경로에 보관하고 `score.py`의 `--review` 인수로 지정한다. 필수 항목이 비어 있으면 미확인이다. 자동 결과의 `critical_turns=0`은 사람이 중대 오류가 없다고 판정한 값이 아니다.
