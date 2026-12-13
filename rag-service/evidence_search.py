@@ -149,3 +149,40 @@ def related(ranked, product, question):
     if not fine._has_detail(key(question), key(first.entry.clause.value)):
         return None
     return first.entry.clause
+
+
+def feature_rows(bank, docs, question, family, candidates=()):
+    """Rank exact descriptions, not incidental references in contract fine print."""
+    from clause_index import index
+    rows = []
+    for name, topics in index(bank, docs).items():
+        if family and family not in name or candidates and name not in candidates:
+            continue
+        if "폐지" in name or not (row := topics.get("상품특징")) or len(row.value) > 200:
+            continue
+        rows.append(row)
+    if not rows:
+        return []
+    # Require distinctive words actually present in a feature description.
+    # Multiple matches can be surfaced in the normal comparison UI.
+    terms = sorted(set(anchors(question)), key=lambda t: (-len(t), t))
+    texts = [normalize(row.value) for row in rows]
+    scores = defaultdict(int)
+    used = set()
+    for term in terms:
+        if any(term in other for other in used) or term in {"상품", "저축", "적립", "입출금", "예치", "우대", "자유",
+                "자동", "등록", "목돈", "수신", "자금", "일정", "특별", "통해", "제공", "거치", "마련", "관리", "적합"}:
+            continue
+        matches = [i for i, body in enumerate(texts) if term in body]
+        if len(matches) > 2:
+            continue
+        if len(term) == 2:
+            matches = [i for i in matches if any(normalize(w).startswith(term) for w in
+                       fine._WORDS.findall(rows[i].value.lower()))]
+        if not matches:
+            continue
+        used.add(term)
+        for i in matches:
+            scores[i] += len(term)
+    return [rows[i] for i in sorted(scores, key=lambda i: -scores[i])
+            if scores[i] >= (2 if candidates else 4) and scores[i] == max(scores.values())]

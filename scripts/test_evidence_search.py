@@ -74,3 +74,22 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn("특약 1쪽", intake.recall(state, "source")["answer"])
         r = consultation.respond(state, NAME + " 특약상 가입기간이 몇 년?", docs, fallback, fallback)
         self.assertFalse(r["citations"])
+
+    def test_feature_discovery_preserves_the_product_across_turns(self):
+        import consultation
+        import clauses
+        from dialog_state import Consultation
+        from unittest.mock import Mock
+        state = Consultation(BANK)
+        def example(name, benefit):
+            return page(f"상품특징\n{benefit} 참여 고객을 위한 적금\n가입기간\n12개월", product=name, kind="상품설명서")
+        docs = pd.DataFrame([example("초록적금", "나무심기"), dict(example("파랑적금", "바다청소"), id=2)])
+        def ask(question):
+            state.turn += 1
+            return consultation.respond(state, question, docs, Mock(return_value=None), clauses.answer)
+        self.assertIn("초록적금", ask("나무심기 관련 적금 있어요?")["answer"])
+        self.assertEqual(state.get("active"), "초록적금")
+        self.assertIn("12개월", ask("가입기간은?")["answer"])
+        state.set("candidates", ["초록적금", "파랑적금"])
+        r = ask("바다청소 쪽의 가입기간은?")
+        self.assertEqual({c["productName"] for c in r["citations"]}, {"파랑적금"})

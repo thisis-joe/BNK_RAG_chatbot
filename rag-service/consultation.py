@@ -205,6 +205,18 @@ def respond(state, question, docs, lookup, answer):
         pick = re.fullmatch(r"([12])(?:번)?(?:이요|요|으로|할게요|보여줘)?", text)
         if pick and int(pick[1]) <= len(previous):
             names, origin = [previous[int(pick[1]) - 1]], "ordinal"
+    # Feature descriptions can identify an unnamed product, or distinguish
+    # two visible options. Do not use this route for an unknown proper name.
+    family_words = [w for w in ("예금", "적금", "통장") if w in text]
+    family_hint = family_words[0] if len(family_words) == 1 else ""
+    by_feature = not names and len(previous) == 2 and has(text, ("쪽", "걸로", "그중", "있는거"))
+    looking = (not names and not by_feature and family_hint and not comparing
+               and has(text, ("있어", "있니", "있나", "찾", "추천", "이름", "뭐", "어떤", "알아보", "골라")))
+    if by_feature or looking:
+        features = evidence_search.feature_rows(state.bank, docs, question, family_hint, previous if by_feature else ())
+        if len(features) == 1:
+            names = [features[0].product]
+            origin = "ordinal" if by_feature else "feature"
     quantities = scope.remainder
     if origin == "ordinal" and state.get("intent") == "목록" and re.fullmatch(r"[12]", text):
         quantities = ""
@@ -298,8 +310,12 @@ def respond(state, question, docs, lookup, answer):
             return intake.recall(state, "source")
         status, reply = continuation.invite(state, action if action != "evidence" else "unknown")
         return message(reply, status)
+    if origin == "feature":
+        labels = ["상품특징", *[label for label in labels if label != "상품특징"]]
     if origin == "ordinal" and state.get("intent") == "목록" and not labels:
         labels = ["가입금액", "가입기간"]
+    if origin == "ordinal" and by_feature and not labels:
+        labels = ["상품특징"]
     if origin == "ordinal" and not labels:
         labels = ["가입대상"] if has(text, ("가입할래", "가입하고", "들고싶")) else state.get("topics", [])
     holiday_interest = (origin == "context" and "휴일 만기" in state.get("topics", [])
@@ -314,7 +330,7 @@ def respond(state, question, docs, lookup, answer):
             return found
         return save(state, message("요청하신 약관이나 특약에서 해당 조항을 확인하기 어려워요. 상품설명서로도 확인하려면 ‘설명서의 가입기간’처럼 묻고 싶은 항목을 알려 주세요.", "INSUFFICIENT_EVIDENCE"),
                     names, labels, docs, origin)
-    if len(names) == 1 and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
+    if len(names) == 1 and origin != "feature" and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
         result = lookup({"bank": state.bank}, docs[docs.product_name == names[0]], question,
                         [dict(role="user", content=names[0])])
         if result:
@@ -391,7 +407,10 @@ def respond(state, question, docs, lookup, answer):
     if labels == ["서류"] and not result["citations"]:
         result = dict(result, status="INSUFFICIENT_EVIDENCE",
                       answer=f"{'와 '.join(names)} 개설에 필요한 서류를 공시에서 확인하지 못했어요. 방문 전에 {state.bank}에 필요한 서류를 확인해 주세요.")
-    if origin == "user" or explore:
+    if origin == "feature" and result["citations"]:
+        result["answer"] = ("설명서에서 질문과 관련된 상품을 찾았어요.\n" + result["answer"]
+                            + "\n현재 판매 여부와 실제 가입 가능 여부는 은행에 확인해 주세요.")
+    if origin in ("user", "feature") or explore:
         state.set("menu", None)
     if limits:
         result = limit_answer(limits, state.bank, result)
