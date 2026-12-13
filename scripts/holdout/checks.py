@@ -136,8 +136,12 @@ def inspect_turn(case, turn, row, facts, banks, history_text, trace):
                 and isinstance(trace.get("stage_ms"), dict) and bool(trace["stage_ms"])
                 and all(timing(v) for v in trace["stage_ms"].values()))
     hits = {}
-    for key in ("candidates", "excerpts", "bank_top5", "bank_top5_no_direct"):
-        ranking = key.startswith("bank_")
+    keys = ["candidates", "excerpts", "bank_top5", "bank_top5_no_direct"]
+    if trace.get("product_top5") is not None:
+        keys.append("product_top5")
+        flags.append("product_restricted_ranking")
+    for key in keys:
+        ranking = "top5" in key
         items = trace.get(key)
         valid = isinstance(items, list) and (not ranking or len(items) <= 5)
         if valid:
@@ -156,7 +160,7 @@ def inspect_turn(case, turn, row, facts, banks, history_text, trace):
         if ranking:
             hits[key] = {k: any(source_match(i, f) for i in items) if valid else None
                          for k, f in expected.items() if not fault}
-        elif not valid:
+        if not valid:
             complete = False
     if case["group"] == "talk" and numbers(answer):
         flags.append("verify_no_new_financial_facts")
