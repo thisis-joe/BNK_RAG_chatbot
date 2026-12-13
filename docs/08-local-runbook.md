@@ -45,7 +45,7 @@ RAG_REALIZE=0 python -m uvicorn app:app --host 127.0.0.1 --port 18286 --no-acces
 SERVER_PORT=18285 RAG_SERVICE_BASE_URL=http://127.0.0.1:18286 java -Xmx256m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
 ```
 
-시연에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
+시연판 `5ddc8a5`에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
 
 ## 실행과 계측
 
@@ -100,6 +100,22 @@ BNK_EVAL_CORPUS=safety python scripts/holdout/diagnose.py scripts/holdout/privat
 python scripts/measurements.py
 python scripts/measurements.py --safety
 python scripts/holdout/report.py scripts/holdout/private/safety
+```
+
+### 검색 범위 재집계
+
+3차 원본의 일부 상품 한정 검색이 은행 전체 검색으로 기록됐다. 기존에 수집한 응답을 새 폴더에 복사해 새 계측 기준으로 분리한다. 원본을 덮어쓰거나 Spring에 다시 요청하지 않는다. 활성 공시와 `34eaa2b`의 조항 색인을 사용한다. 이 재집계는 제품 변경 전인 `1a8c08b`의 동일한 색인에서 실행했다. `product_top5`만 관측된 턴의 은행 전체 순위는 미확인이다.
+
+```bash
+umask 077
+export BNK_EVAL_CORPUS=safety
+src=scripts/holdout/private/safety
+D=$(mktemp -d scripts/holdout/private/scope-XXXXXXXX)
+cp "$src"/{results.jsonl,stages.jsonl,run.json} "$D"
+python scripts/holdout/traces.py "$D" "$D/stages.jsonl"
+python scripts/holdout/score.py "$D" --trace "$D/trace.jsonl"
+python scripts/holdout/report.py "$D"
+python scripts/holdout/diagnose.py "$D"
 ```
 
 실제 검수는 원래 위치의 `scripts/holdout/private/safety/review.html`을 브라우저로 연다. PDF가 상대 경로로 연결되어 있다. 검수표를 별도 CSV로 내려받은 뒤 `BNK_EVAL_CORPUS=safety`를 유지하고 해당 폴더와 `trace.jsonl`을 사용해 다시 채점한다. 로컬 검수 파일과 평가 로그는 Git에 포함하지 않는다.
