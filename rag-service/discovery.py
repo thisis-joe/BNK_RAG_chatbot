@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 import conversation
 import intake
-from dialog_state import AMOUNT, SCALE, normalized_units, plain
+from dialog_state import AMOUNT, SCALE, TERM, normalized_units, plain, update_term
 
 
 class Direction(BaseModel):
@@ -67,7 +67,7 @@ def target(text):
     q = re.sub(r"(\d+)\s*(천|백|십)\s*억", lambda m: str(int(m[1]) * {"천":1000, "백":100, "십":10}[m[2]]) + "억", q)
     q = re.sub(r"(\d)\s*(억|천만|백만|만)(?!\s*원|\d)", r"\1\2원", q)
     matches = list(AMOUNT.finditer(q))
-    if len(matches) == 1 and len(re.findall(r"\d+(?:\.\d+)?", q)) == 1:
+    if len(matches) == 1 and not any(ch.isdigit() for ch in TERM.sub("", AMOUNT.sub(" ", q))):
         m = matches[0]
         value = Decimal(m[1]) * SCALE[m[2]]
         if value > 0 and value == int(value):
@@ -97,20 +97,31 @@ def navigation(state, question):
     if (any(k in text for k in families) and not generic
             and not any(k in text for k in ("마음대로꺼낼", "수시로찾", "입출금이자유", "필요할때", "예적금은뭘"))):
         return None
+    goal = target(question)
+    if goal:
+        # The goal is not a deposit or a new consultation. Keep the selected
+        # products and every independent fact, including the original term.
+        state.set("savings_goal", goal)
+        update_term(state, normalized_units(question))
+        if state.get("kind") == "적금" or (state.get("months") and "모으" in text):
+            state.set("kind", "적금")
+            if state.get("uncertain"):
+                state.set("pending", "amount_unit", "server")
+                return "CLARIFY", f"목표는 {goal:,}원으로 기억할게요. 매달 넣을 금액을 원 단위로 알려 주세요."
+            if not state.get("monthly"):
+                state.set("pending", "monthly_budget", "server")
+                return "CLARIFY", f"목표는 {goal:,}원이에요. 매달 얼마까지 모을 수 있으세요?"
+            if not state.get("months"):
+                state.set("pending", "term", "server")
+                return "CLARIFY", f"{intake.summary(state)}으로 기억할게요. 몇 개월 동안 모으실 건가요?"
+            if state.get("pending") in ("goal_type", "term", "monthly_budget"):
+                state.set("pending", None)
+            return "DIRECT", f"목표는 {goal:,}원이에요. " + intake.projection(state)
+        state.set("pending", "goal_type", "server")
+        return "CLARIFY", f"{goal:,}원은 앞으로 모으고 싶은 금액인가요, 아니면 지금 맡길 수 있는 목돈인가요?"
     if state.get("intent") == "비교" and not generic and not any(k in text for k in (
             "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
         return None
-    goal = target(question)
-    if goal:
-        state.clear_product()
-        for field in ("months", "prior_months", "ambiguous_term"):
-            state.set(field, None)
-        state.set("savings_goal", goal)
-        state.set("pending", "goal_type", "server")
-        state.set("monthly", None)
-        state.set("lump", None)
-        state.set("kind", None)
-        return "CLARIFY", f"{goal:,}원은 앞으로 모으고 싶은 금액인가요, 아니면 지금 맡길 수 있는 목돈인가요?"
     if state.get("pending") == "goal_type":
         if any(k in text for k in ("앞으로", "모을", "모으", "만들", "목표", "전자")) and not re.search(r"\d", text):
             state.set("pending", "monthly_budget", "server")

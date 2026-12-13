@@ -166,6 +166,25 @@ def separate_amounts(state, text):
     return "".join(result) + text[end:]
 
 
+TERM = re.compile(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))")
+
+
+def update_term(state, text):
+    terms = []
+    last_end = 0
+    for match in TERM.finditer(text):
+        if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
+            terms.clear()
+        last_end = match.end()
+        terms.append(int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0))
+    if terms:
+        ambiguous = len(set(terms)) > 1
+        if state.get("months") and state.get("months") != terms[0]:
+            state.set("prior_months", state.get("months"))
+        state.set("months", None if ambiguous else terms[0])
+        state.set("ambiguous_term", True if ambiguous else None)
+
+
 def update_conditions(state, question):
     """Read explicit quantities only. Never take numbers from model text."""
     text = separate_amounts(state, normalized_units(question))
@@ -180,19 +199,7 @@ def update_conditions(state, question):
         exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
         if exact and exact[1] in _COUNTS:
             state.set("age", "만 " + _COUNTS[exact[1]] + "세")
-    terms = []
-    last_end = 0
-    for match in re.finditer(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))", text):
-        if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
-            terms.clear()
-        last_end = match.end()
-        terms.append(int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0))
-    if terms:
-        ambiguous = len(set(terms)) > 1
-        if state.get("months") and state.get("months") != terms[0]:
-            state.set("prior_months", state.get("months"))
-        state.set("months", None if ambiguous else terms[0])
-        state.set("ambiguous_term", True if ambiguous else None)
+    update_term(state, text)
     kind = None
     if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):
         kind = "적금"

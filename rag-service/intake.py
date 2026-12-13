@@ -86,6 +86,11 @@ def recall_plan(state, text):
         return None
     if any(ch.isdigit() for ch in text) or any(word in text for word in ("비교", "추천", "가능한", "가입", "맞는", "금리", "한도", "적합", "어떤상품")):
         return None
+    if (any(word in text for word in ("몇살", "몇세", "나이", "연령"))
+            and any(word in text for word in ("내가", "내나이", "제나이", "말한", "기억", "라고했", "라했"))
+            and not any(word in text for word in ("부터", "까지", "제한", "대상", "우대", "기준", "개설", "자격"))):
+        age = state.get("age")
+        return "DIRECT", f"앞서 {age}라고 말씀하셨어요." if age else "이 상담에서 아직 나이를 말씀하지 않으셨어요."
     if any(word in text for word in ("내조건", "얼마로바꿨", "얼마라했", "말한조건", "내가말한금액", "얼마라고했",
                                      "몇달로잡", "조건기억", "내가뭐라고했", "내가말한기간", "내가말한예산")):
         values = summary(state)
