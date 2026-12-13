@@ -28,7 +28,12 @@ def excerpt(row, question):
                          "거래제한", "일부 인출", "특별중도해지", "서류", "이자지급", "목표금액"}:
         return None
     block = row.value
-    if not block or key(block) not in key("".join(s.text for s in row.spans)):
+    # An otherwise valid row can name the other bank's ATM network.
+    # Leave that row in the evidence panel under the original bank filter.
+    other = "경남" if row.spans[0].row.institution == "BNK부산은행" else "부산"
+    if any(w in key(block).lower() for w in (other + "은행", other + "뱅크", "bnk" + other)):
+        return None
+    if key(block) not in key("".join(s.text for s in row.spans)):
         return None
     if len(_clean(block)) <= 350 and _complete(row.label, _clean(block), 350):
         return _clean(block)

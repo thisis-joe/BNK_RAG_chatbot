@@ -21,6 +21,12 @@ class FocusTests(TestCase):
         self.assertNotIn("헌혈", r["answer"])
         self.assertIn(key(other), key(r["citations"][0]["snippet"]))
 
+    def test_partner_network_stays_in_source_only(self):
+        body = "부산은행 ATM 인출수수료 면제 " + "세부 항목별 우대이율 " * 21
+        r = self.ask(body)
+        self.assertNotIn("부산은행", r["answer"])
+        self.assertIn("부산은행", r["citations"][0]["snippet"])
+
     def test_incomplete_or_ambiguous_item_stays_in_evidence(self):
         intro = "① 산책인증 우대이율\n월 6회 인증 시 0.20%p"
         more = "세부 조건 안내 " * 50
