@@ -35,6 +35,9 @@ def guide(state, action):
     count = state.get("guide_count", 0) + 1 if previous == action else 1
     state.set("guide", action, "server")
     state.set("guide_count", count, "server")
+    if action == "purpose" and count > 1:
+        return ("예를 들어 설명서 두 개에서 중간에 돈을 찾는 조건을 일일이 찾을 필요가 없어요. "
+                "‘정기예금과 정기적금에서 일부만 뺄 수 있어?’라고 물으시면 확인된 내용과 각 쪽수를 함께 보여 드려요.")
     if action == "purpose":
         return ("제가 잘하는 일은 두 상품의 같은 조건을 나란히 보여 드리고, 설명서 원문과 쪽수를 찾아드리는 거예요. "
                 "판매 중인지나 실제 가입 승인은 확인할 수 없어요. ‘중간에 돈을 빼도 되는지 비교해 줘’처럼 물어보세요.")
@@ -99,9 +102,9 @@ def navigation(state, question):
         return None
     goal = target(question)
     if goal:
-        for field in ("active", "candidates", "months", "evidence", "topics", "intent"):
+        state.clear_product()
+        for field in ("months", "prior_months", "ambiguous_term", "projection"):
             state.set(field, None)
-        state.last = None
         state.set("savings_goal", goal)
         state.set("pending", "goal_type", "server")
         state.set("monthly", None)

@@ -147,7 +147,7 @@ def respond(state, question, docs, lookup, answer):
     previous = state.get("candidates", [])
     scope = resolve(question, docs, previous)
     if scope.clarify:
-        state.reset()
+        state.clear_product()
         return message("비슷한 이름의 상품이 있어요. 공시에 나온 상품명을 정확히 알려주시겠어요?")
     names = list(scope.products)
     text = plain(scope.remainder)
@@ -208,7 +208,7 @@ def respond(state, question, docs, lookup, answer):
     explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
     unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
     if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
-        state.reset()
+        state.clear_product()
         return message("말씀하신 상품을 정확히 확인하지 못했어요. 공시에 적힌 전체 이름을 알려주세요.")
     new_plan = has(text, ("매달", "매월", "목돈", "다달이")) and state.get("intent") == "목록"
     explore = not names and (explicit_search or refine or planning or new_plan or not previous and (

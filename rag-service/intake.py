@@ -6,6 +6,8 @@ from dialog_state import normalized_units, plain, update_conditions
 
 def summary(state):
     parts = []
+    if state.get("purpose") and state.get("purpose") != "나중에 쓸 돈":
+        parts.append(state.get("purpose"))
     if state.get("age"):
         parts.append(state.get("age"))
     if state.get("savings_goal") and state.get("kind") != "예금":
