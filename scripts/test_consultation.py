@@ -207,3 +207,8 @@ class ConsultationTests(TestCase):
         self.assertIn("정기예금", result.answer)
         self.assertIn("가입제한", result.answer)
         self.assertNotIn("몇 개월로", result.answer)
+
+    def test_named_pair_outranks_savings_intake(self):
+        result = self.ask("정기예금과 정기적금에 매달 20만원씩 넣는다면?")
+        self.assertIn("|조건|정기예금|정기적금|", result.answer)
+        self.assertNotIn("몇 개월로", result.answer)

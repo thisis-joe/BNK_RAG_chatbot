@@ -81,9 +81,22 @@ def navigation(state, question):
         selected = [name for name in state.get("candidates") if name.endswith(text[:2])]
         if len(selected) == 1:
             return "SELECT", selected[0]
-    if any(k in text for k in ("서비스가", "봇이", "이걸쓰", "왜써", "왜필요", "어떤장점", "직접읽", "내가직접설명서")) and any(
+    if not re.search(r"\d", text) and any(k in text for k in ("서비스가", "봇이", "이걸쓰면", "왜써", "왜필요", "어떤장점", "직접읽", "내가직접설명서")) and any(
             k in text for k in ("장점", "편해", "달라", "다른", "쓸모", "왜", "도움")):
         return "DIRECT", guide(state, "purpose")
+    # An explicit product or an ongoing comparison takes priority over discovery.
+    # Only short category-level requests are eligible for the generic menu.
+    families = ("예금", "적금", "부금", "통장", "저금통")
+    category = text.removeprefix("혹시").removeprefix("그럼").removeprefix("여기")
+    generic = category.startswith(("예금", "적금", "예적금", "상품", "어떤상품", "어떤적금", "어떤예금",
+                                   "무슨상품", "자유롭게넣는", "지금팔고있는", "외화", "달러", "유로"))
+    generic = generic and len(category) <= 20 and not re.search(r"\d", text)
+    if (any(k in text for k in families) and not generic
+            and not any(k in text for k in ("마음대로꺼낼", "수시로찾", "입출금이자유", "필요할때", "예적금은뭘"))):
+        return None
+    if state.get("intent") == "비교" and not generic and not any(k in text for k in (
+            "몇쪽", "페이지", "원문", "설명서어디", "근거", "선정", "골랐", "고른이유", "기억", "내조건다시")):
+        return None
     goal = target(question)
     if goal:
         for field in ("active", "candidates", "months", "evidence", "topics", "intent"):
