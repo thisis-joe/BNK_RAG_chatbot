@@ -1,0 +1,459 @@
+{
+  "baseline": {
+    "turns": 38,
+    "cases": 20,
+    "status": {
+      "OK": 12,
+      "CLARIFY": 19,
+      "INSUFFICIENT_EVIDENCE": 5,
+      "DIRECT": 2
+    },
+    "elapsed_ms": {
+      "n": 38,
+      "median": 22131.0,
+      "p95": 57180,
+      "max": 100301
+    },
+    "spring_direct": 2,
+    "llm_calls": 51,
+    "model_turns": 32,
+    "direct_rows": 0,
+    "accepted_sentences": 0,
+    "stage_ms": {
+      "complete": {
+        "n": 32,
+        "median": 21686.0,
+        "p95": 55277,
+        "max": 99339
+      },
+      "fetch_documents": {
+        "n": 36,
+        "median": 11.0,
+        "p95": 20,
+        "max": 22
+      },
+      "generate_answer": {
+        "n": 36,
+        "median": 16647.5,
+        "p95": 35717,
+        "max": 77418
+      },
+      "load_documents": {
+        "n": 36,
+        "median": 11.0,
+        "p95": 20,
+        "max": 22
+      },
+      "plan_search": {
+        "n": 36,
+        "median": 6446.0,
+        "p95": 22137,
+        "max": 27306
+      },
+      "retrieve_documents": {
+        "n": 36,
+        "median": 43.0,
+        "p95": 2576,
+        "max": 4045
+      }
+    }
+  },
+  "first": {
+    "turns": 38,
+    "cases": 20,
+    "status": {
+      "OK": 17,
+      "CLARIFY": 8,
+      "INSUFFICIENT_EVIDENCE": 5,
+      "DIRECT": 6,
+      "RESET": 2
+    },
+    "elapsed_ms": {
+      "n": 38,
+      "median": 29.0,
+      "p95": 6307,
+      "max": 11232
+    },
+    "spring_direct": 2,
+    "llm_calls": 7,
+    "model_turns": 7,
+    "direct_rows": 4,
+    "accepted_sentences": 5,
+    "stage_ms": {
+      "_model": {
+        "n": 7,
+        "median": 0,
+        "p95": 5765,
+        "max": 5765
+      },
+      "answer": {
+        "n": 20,
+        "median": 20.5,
+        "p95": 28,
+        "max": 104
+      },
+      "classify": {
+        "n": 2,
+        "median": 3228.5,
+        "p95": 3875,
+        "max": 3875
+      },
+      "complete": {
+        "n": 7,
+        "median": 3384,
+        "p95": 11085,
+        "max": 11085
+      },
+      "fetch_documents": {
+        "n": 30,
+        "median": 8.0,
+        "p95": 12,
+        "max": 25
+      },
+      "generate": {
+        "n": 5,
+        "median": 3384,
+        "p95": 11089,
+        "max": 11089
+      },
+      "handle": {
+        "n": 36,
+        "median": 20.0,
+        "p95": 6264,
+        "max": 11115
+      },
+      "lookup_conditions": {
+        "n": 20,
+        "median": 0.0,
+        "p95": 1,
+        "max": 1
+      },
+      "save": {
+        "n": 24,
+        "median": 0.0,
+        "p95": 2,
+        "max": 5
+      }
+    }
+  },
+  "warm_first": {
+    "talk_ms": {
+      "n": 50,
+      "median": 6.0,
+      "p95": 8,
+      "max": 17
+    },
+    "talk_with_search": 0,
+    "generated_ms": {
+      "n": 50,
+      "median": 2091.5,
+      "p95": 2997,
+      "max": 3052
+    },
+    "attempted_ms": {
+      "n": 55,
+      "median": 2158,
+      "p95": 3025,
+      "max": 3052
+    },
+    "excluded": 5
+  },
+  "warm_final": {
+    "talk_ms": {
+      "n": 50,
+      "median": 5.0,
+      "p95": 8,
+      "max": 14
+    },
+    "talk_with_search": 0,
+    "generated_ms": {
+      "n": 50,
+      "median": 2102.5,
+      "p95": 3285,
+      "max": 3519
+    },
+    "attempted_ms": {
+      "n": 55,
+      "median": 2074,
+      "p95": 3285,
+      "max": 3519
+    },
+    "excluded": 5
+  },
+  "soak": {
+    "elapsed": 1800.01,
+    "samples": 360,
+    "max_gap_s": 5.259999999999991,
+    "peak_rss_mib": {
+      "36891": 5904.375,
+      "30220": 181.9375,
+      "26778": 42.5
+    },
+    "max_sum_mib": 6086.09375,
+    "swap_mib": {
+      "start": 8421.5,
+      "end": 7104.25,
+      "peak": 8421.5,
+      "low": 6954.88,
+      "five_minute_medians": [
+        7925.5,
+        7493.5,
+        7402.88,
+        6970.88,
+        7220.25,
+        7160.25
+      ]
+    }
+  },
+  "traffic": {
+    "OK": 208
+  },
+  "dev-v2-4b": {
+    "turns": 38,
+    "cases": 20,
+    "status": {
+      "OK": 17,
+      "CLARIFY": 8,
+      "INSUFFICIENT_EVIDENCE": 5,
+      "DIRECT": 6,
+      "RESET": 2
+    },
+    "elapsed_ms": {
+      "n": 38,
+      "median": 45.0,
+      "p95": 4398,
+      "max": 5412
+    },
+    "spring_direct": 2,
+    "llm_calls": 9,
+    "model_turns": 9,
+    "direct_rows": 4,
+    "accepted_sentences": 7,
+    "stage_ms": {
+      "_model": {
+        "n": 9,
+        "median": 0,
+        "p95": 2566,
+        "max": 2566
+      },
+      "answer": {
+        "n": 20,
+        "median": 45.0,
+        "p95": 56,
+        "max": 57
+      },
+      "classify": {
+        "n": 2,
+        "median": 2484.5,
+        "p95": 2490,
+        "max": 2490
+      },
+      "complete": {
+        "n": 9,
+        "median": 2934,
+        "p95": 5363,
+        "max": 5363
+      },
+      "fetch_documents": {
+        "n": 30,
+        "median": 8.0,
+        "p95": 9,
+        "max": 44
+      },
+      "find": {
+        "n": 2,
+        "median": 2.0,
+        "p95": 3,
+        "max": 3
+      },
+      "generate": {
+        "n": 7,
+        "median": 3709,
+        "p95": 5363,
+        "max": 5363
+      },
+      "handle": {
+        "n": 36,
+        "median": 38.0,
+        "p95": 4389,
+        "max": 5403
+      },
+      "lookup_conditions": {
+        "n": 20,
+        "median": 0.0,
+        "p95": 1,
+        "max": 2
+      },
+      "save": {
+        "n": 24,
+        "median": 0.0,
+        "p95": 1,
+        "max": 1
+      }
+    }
+  },
+  "probes-4b": {
+    "cold_seconds": 2.992,
+    "max_rss_mib": 5311.125,
+    "intent_n": 14,
+    "intent_correct": 12,
+    "exceptions": 0
+  },
+  "dev-v2-8b": {
+    "turns": 38,
+    "cases": 20,
+    "status": {
+      "OK": 17,
+      "CLARIFY": 8,
+      "INSUFFICIENT_EVIDENCE": 5,
+      "DIRECT": 6,
+      "RESET": 2
+    },
+    "elapsed_ms": {
+      "n": 38,
+      "median": 46.0,
+      "p95": 10320,
+      "max": 22562
+    },
+    "spring_direct": 2,
+    "llm_calls": 9,
+    "model_turns": 9,
+    "direct_rows": 4,
+    "accepted_sentences": 6,
+    "stage_ms": {
+      "answer": {
+        "n": 20,
+        "median": 53.5,
+        "p95": 57,
+        "max": 102
+      },
+      "classify": {
+        "n": 2,
+        "median": 4718.5,
+        "p95": 5235,
+        "max": 5235
+      },
+      "complete": {
+        "n": 9,
+        "median": 5234,
+        "p95": 22481,
+        "max": 22481
+      },
+      "fetch_documents": {
+        "n": 30,
+        "median": 8.0,
+        "p95": 12,
+        "max": 15
+      },
+      "find": {
+        "n": 2,
+        "median": 1.5,
+        "p95": 2,
+        "max": 2
+      },
+      "generate": {
+        "n": 7,
+        "median": 7302,
+        "p95": 22482,
+        "max": 22482
+      },
+      "handle": {
+        "n": 36,
+        "median": 38.0,
+        "p95": 10288,
+        "max": 22522
+      },
+      "lookup_conditions": {
+        "n": 20,
+        "median": 0.0,
+        "p95": 1,
+        "max": 2
+      },
+      "save": {
+        "n": 24,
+        "median": 0.0,
+        "p95": 2,
+        "max": 2
+      }
+    }
+  },
+  "probes-8b": {
+    "cold_seconds": 20.601,
+    "max_rss_mib": 6648.859375,
+    "intent_n": 14,
+    "intent_correct": 12,
+    "exceptions": 0
+  },
+  "dev-v2-no-direct": {
+    "turns": 38,
+    "cases": 20,
+    "status": {
+      "OK": 17,
+      "CLARIFY": 8,
+      "INSUFFICIENT_EVIDENCE": 5,
+      "DIRECT": 6,
+      "RESET": 2
+    },
+    "elapsed_ms": {
+      "n": 38,
+      "median": 38.0,
+      "p95": 4250,
+      "max": 4347
+    },
+    "spring_direct": 2,
+    "llm_calls": 10,
+    "model_turns": 10,
+    "direct_rows": 0,
+    "accepted_sentences": 8,
+    "stage_ms": {
+      "_model": {
+        "n": 10,
+        "median": 0.0,
+        "p95": 0,
+        "max": 0
+      },
+      "answer": {
+        "n": 24,
+        "median": 31.5,
+        "p95": 40,
+        "max": 41
+      },
+      "classify": {
+        "n": 2,
+        "median": 2474.0,
+        "p95": 2481,
+        "max": 2481
+      },
+      "complete": {
+        "n": 10,
+        "median": 2758.0,
+        "p95": 4290,
+        "max": 4290
+      },
+      "fetch_documents": {
+        "n": 30,
+        "median": 8.0,
+        "p95": 9,
+        "max": 10
+      },
+      "generate": {
+        "n": 8,
+        "median": 2808.0,
+        "p95": 4291,
+        "max": 4291
+      },
+      "handle": {
+        "n": 36,
+        "median": 33.5,
+        "p95": 4236,
+        "max": 4341
+      },
+      "save": {
+        "n": 24,
+        "median": 0.0,
+        "p95": 1,
+        "max": 1
+      }
+    }
+  }
+}

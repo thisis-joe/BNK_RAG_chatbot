@@ -1,0 +1,15 @@
+{
+  "turns": {
+    "BNK부산은행": 12,
+    "BNK경남은행": 11
+  },
+  "citations": 24,
+  "banks": {
+    "BNK부산은행": 11,
+    "BNK경남은행": 13
+  },
+  "download_checks": 0,
+  "pdfs": 6,
+  "pages": 10,
+  "errors": []
+}

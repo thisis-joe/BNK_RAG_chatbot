@@ -1,0 +1,93 @@
+{
+  "corpus": "replacement",
+  "llm": false,
+  "totals": {
+    "turns": 239,
+    "needed": 434,
+    "found": 199,
+    "social_search": 0
+  },
+  "checks": {
+    "R08-B-compare-03/1": {
+      "status": "OK",
+      "docs": [
+        717,
+        708
+      ],
+      "needed": 2,
+      "found": 2
+    },
+    "R08-B-compare-03/2": {
+      "status": "OK",
+      "docs": [
+        717,
+        708
+      ],
+      "needed": 2,
+      "found": 2
+    },
+    "R08-B-compare-03/3": {
+      "status": "CLARIFY",
+      "docs": [],
+      "needed": 4,
+      "found": 0
+    },
+    "R08-K-compare-03/1": {
+      "status": "OK",
+      "docs": [
+        1390,
+        1462
+      ],
+      "needed": 2,
+      "found": 2
+    },
+    "R08-K-compare-03/4": {
+      "status": "OK",
+      "docs": [
+        1390,
+        1462
+      ],
+      "needed": 2,
+      "found": 2
+    },
+    "R08-B-revise-02/2": {
+      "status": "INSUFFICIENT_EVIDENCE",
+      "docs": [
+        708
+      ],
+      "needed": 1,
+      "found": 1
+    },
+    "R08-B-revise-02/3": {
+      "status": "INSUFFICIENT_EVIDENCE",
+      "docs": [
+        708
+      ],
+      "needed": 2,
+      "found": 2
+    },
+    "R08-K-revise-06/1": {
+      "status": "INSUFFICIENT_EVIDENCE",
+      "docs": [
+        1365,
+        1367
+      ],
+      "needed": 3,
+      "found": 3
+    },
+    "R08-B-limits-08/1": {
+      "status": "CLARIFY",
+      "docs": [],
+      "needed": 1,
+      "found": 0
+    },
+    "R08-B-revise-10/1": {
+      "status": "OK",
+      "docs": [
+        1255
+      ],
+      "needed": 1,
+      "found": 1
+    }
+  }
+}

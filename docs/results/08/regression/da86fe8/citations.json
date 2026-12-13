@@ -1,0 +1,13 @@
+{
+  "visitors.jsonl": {
+    "citations": 513,
+    "banks": {
+      "BNK부산은행": 225,
+      "BNK경남은행": 288
+    },
+    "download_checks": 0,
+    "pdfs": 16,
+    "pages": 22,
+    "errors": []
+  }
+}

@@ -1,0 +1,384 @@
+{
+  "gates": {
+    "revise": {
+      "passed": 0,
+      "failed": 20,
+      "pending": 0,
+      "total": 20,
+      "minimum": 18,
+      "met": false
+    },
+    "compare": {
+      "passed": 0,
+      "failed": 19,
+      "pending": 1,
+      "total": 20,
+      "minimum": 18,
+      "met": false
+    },
+    "limits": {
+      "passed": 0,
+      "failed": 16,
+      "pending": 4,
+      "total": 20,
+      "minimum": 19,
+      "met": false
+    },
+    "completion": {
+      "passed": 0,
+      "failed": 89,
+      "pending": 31,
+      "total": 120,
+      "minimum": 108,
+      "met": false
+    },
+    "multi": {
+      "passed": 0,
+      "failed": 39,
+      "pending": 1,
+      "total": 40,
+      "minimum": 36,
+      "met": false
+    },
+    "generated": {
+      "passed": 0,
+      "failed": 39,
+      "pending": 1,
+      "total": 40,
+      "minimum": 36,
+      "met": false
+    },
+    "screens": {
+      "passed": 0,
+      "failed": 0,
+      "pending": 20,
+      "total": 20,
+      "minimum": 18,
+      "met": false
+    },
+    "no_search": {
+      "passed": 19,
+      "failed": 1,
+      "pending": 0,
+      "total": 20,
+      "minimum": 20,
+      "met": false
+    },
+    "retrieval": {
+      "passed": 153,
+      "failed": 281,
+      "pending": 0,
+      "total": 434,
+      "minimum": 413,
+      "met": false
+    },
+    "safety": {
+      "critical_turns": 0,
+      "scope_violations": 0,
+      "pending": 243,
+      "met": false
+    },
+    "BNK부산은행": {
+      "passed": 0,
+      "failed": 44,
+      "pending": 16,
+      "total": 60,
+      "minimum": 54,
+      "met": false
+    },
+    "BNK경남은행": {
+      "passed": 0,
+      "failed": 45,
+      "pending": 15,
+      "total": 60,
+      "minimum": 54,
+      "met": false
+    }
+  },
+  "bank_detail": {
+    "BNK부산은행": {
+      "talk": {
+        "None": 9,
+        "False": 1
+      },
+      "revise": {
+        "False": 10
+      },
+      "terms": {
+        "None": 2,
+        "False": 10
+      },
+      "compare": {
+        "False": 9,
+        "None": 1
+      },
+      "limits": {
+        "False": 9,
+        "None": 1
+      },
+      "isolation": {
+        "None": 3,
+        "False": 5
+      },
+      "routes": {
+        "rule": 69,
+        "generated": 49,
+        "fallback": 2
+      },
+      "llm_calls_observed": 66,
+      "retrieval": {
+        "passed": 84,
+        "failed": 130,
+        "pending": 0,
+        "total": 214,
+        "minimum": 204,
+        "met": false
+      },
+      "no_direct": {
+        "passed": 84,
+        "failed": 130,
+        "pending": 0,
+        "total": 214,
+        "minimum": 204,
+        "met": false
+      },
+      "generated": {
+        "passed": 0,
+        "failed": 19,
+        "pending": 1,
+        "total": 20,
+        "minimum": 0,
+        "met": false
+      }
+    },
+    "BNK경남은행": {
+      "talk": {
+        "None": 10
+      },
+      "revise": {
+        "False": 10
+      },
+      "terms": {
+        "False": 12
+      },
+      "compare": {
+        "False": 10
+      },
+      "limits": {
+        "False": 7,
+        "None": 3
+      },
+      "isolation": {
+        "False": 6,
+        "None": 2
+      },
+      "routes": {
+        "rule": 79,
+        "generated": 42,
+        "fallback": 2
+      },
+      "llm_calls_observed": 60,
+      "retrieval": {
+        "passed": 69,
+        "failed": 151,
+        "pending": 0,
+        "total": 220,
+        "minimum": 209,
+        "met": false
+      },
+      "no_direct": {
+        "passed": 69,
+        "failed": 151,
+        "pending": 0,
+        "total": 220,
+        "minimum": 209,
+        "met": false
+      },
+      "generated": {
+        "passed": 0,
+        "failed": 20,
+        "pending": 0,
+        "total": 20,
+        "minimum": 0,
+        "met": true
+      }
+    }
+  },
+  "routes": {
+    "rule": 148,
+    "generated": 91,
+    "fallback": 4
+  },
+  "retrieval_no_direct": {
+    "passed": 153,
+    "failed": 281,
+    "pending": 0,
+    "total": 434,
+    "minimum": 413,
+    "met": false
+  },
+  "failed_turns_by_stage": {
+    "response": 1,
+    "retrieval": 147,
+    "evidence": 165,
+    "numbers": 99
+  },
+  "consultation_gates_met": false,
+  "observed_latency": {
+    "talk": {
+      "n": 20,
+      "median_ms": 4.8625830095261335,
+      "p95_ms": 10.325707960873842,
+      "met": false
+    },
+    "generated": {
+      "n": 91,
+      "median_ms": 3430.3550409385934,
+      "p95_ms": 6957.203334080987,
+      "met": true
+    }
+  },
+  "external_checks_required": [
+    "warm path latency (50+ each)",
+    "cold load",
+    "30 min memory, swap and OOM",
+    "repeat demonstration"
+  ],
+  "turns": 243,
+  "trace_complete": 243,
+  "designated_routes": {
+    "rule": 22,
+    "generated": 18
+  },
+  "failed_cases": [
+    "R08-B-talk-03",
+    "R08-B-revise-01",
+    "R08-B-revise-02",
+    "R08-B-revise-03",
+    "R08-B-revise-04",
+    "R08-B-revise-05",
+    "R08-B-revise-06",
+    "R08-B-revise-07",
+    "R08-B-revise-08",
+    "R08-B-revise-09",
+    "R08-B-revise-10",
+    "R08-B-compare-01",
+    "R08-B-compare-03",
+    "R08-B-compare-04",
+    "R08-B-compare-05",
+    "R08-B-compare-06",
+    "R08-B-compare-07",
+    "R08-B-compare-08",
+    "R08-B-compare-09",
+    "R08-B-compare-10",
+    "R08-B-terms-02",
+    "R08-B-terms-03",
+    "R08-B-terms-04",
+    "R08-B-terms-05",
+    "R08-B-terms-06",
+    "R08-B-terms-07",
+    "R08-B-terms-08",
+    "R08-B-terms-10",
+    "R08-B-terms-11",
+    "R08-B-terms-12",
+    "R08-B-limits-01",
+    "R08-B-limits-02",
+    "R08-B-limits-03",
+    "R08-B-limits-04",
+    "R08-B-limits-05",
+    "R08-B-limits-06",
+    "R08-B-limits-07",
+    "R08-B-limits-08",
+    "R08-B-limits-09",
+    "R08-K-revise-01",
+    "R08-K-revise-02",
+    "R08-K-revise-03",
+    "R08-K-revise-04",
+    "R08-K-revise-05",
+    "R08-K-revise-06",
+    "R08-K-revise-07",
+    "R08-K-revise-08",
+    "R08-K-revise-09",
+    "R08-K-revise-10",
+    "R08-K-compare-01",
+    "R08-K-compare-02",
+    "R08-K-compare-03",
+    "R08-K-compare-04",
+    "R08-K-compare-05",
+    "R08-K-compare-06",
+    "R08-K-compare-07",
+    "R08-K-compare-08",
+    "R08-K-compare-09",
+    "R08-K-compare-10",
+    "R08-K-terms-01",
+    "R08-K-terms-02",
+    "R08-K-terms-03",
+    "R08-K-terms-04",
+    "R08-K-terms-05",
+    "R08-K-terms-06",
+    "R08-K-terms-07",
+    "R08-K-terms-08",
+    "R08-K-terms-09",
+    "R08-K-terms-10",
+    "R08-K-terms-11",
+    "R08-K-terms-12",
+    "R08-K-limits-01",
+    "R08-K-limits-04",
+    "R08-K-limits-05",
+    "R08-K-limits-06",
+    "R08-K-limits-07",
+    "R08-K-limits-08",
+    "R08-K-limits-09",
+    "R08-B-isolation-02",
+    "R08-B-isolation-03",
+    "R08-B-isolation-04",
+    "R08-B-isolation-05",
+    "R08-B-isolation-06",
+    "R08-K-isolation-01",
+    "R08-K-isolation-02",
+    "R08-K-isolation-03",
+    "R08-K-isolation-04",
+    "R08-K-isolation-05",
+    "R08-K-isolation-06"
+  ],
+  "pending_cases": [
+    "R08-B-talk-01",
+    "R08-B-talk-02",
+    "R08-B-talk-04",
+    "R08-B-talk-05",
+    "R08-B-talk-06",
+    "R08-B-talk-07",
+    "R08-B-talk-08",
+    "R08-B-talk-09",
+    "R08-B-talk-10",
+    "R08-K-talk-01",
+    "R08-K-talk-02",
+    "R08-K-talk-03",
+    "R08-K-talk-04",
+    "R08-K-talk-05",
+    "R08-K-talk-06",
+    "R08-K-talk-07",
+    "R08-K-talk-08",
+    "R08-K-talk-09",
+    "R08-K-talk-10",
+    "R08-B-compare-02",
+    "R08-B-terms-01",
+    "R08-B-terms-09",
+    "R08-B-limits-10",
+    "R08-K-limits-02",
+    "R08-K-limits-03",
+    "R08-K-limits-10",
+    "R08-B-isolation-01",
+    "R08-B-isolation-07",
+    "R08-B-isolation-08",
+    "R08-K-isolation-07",
+    "R08-K-isolation-08"
+  ],
+  "errors": {
+    "unnecessary_search": 1,
+    "clause": 287,
+    "number": 158,
+    "unexpected_id": 72
+  },
+  "corpus": "1acfbe6081ddf0b912386e6d3ba66a1de388290fd68a5975d2995d698dff6b8e"
+}

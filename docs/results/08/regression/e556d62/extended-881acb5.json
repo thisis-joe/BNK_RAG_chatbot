@@ -1,0 +1,51 @@
+{
+  "turns": {
+    "BNK부산은행": 31,
+    "BNK경남은행": 31
+  },
+  "failed_turns": [
+    [
+      "BNK부산은행",
+      "return",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "age_scope",
+      2
+    ],
+    [
+      "BNK부산은행",
+      "age_scope",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "return",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "age_scope",
+      2
+    ],
+    [
+      "BNK경남은행",
+      "age_scope",
+      4
+    ]
+  ],
+  "distinct_downloads": 7,
+  "cross_bank_404": 7,
+  "pdf": {
+    "citations": 56,
+    "banks": {
+      "BNK부산은행": 25,
+      "BNK경남은행": 31
+    },
+    "download_checks": 56,
+    "pdfs": 6,
+    "pages": 7,
+    "errors": []
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "revision": "34eaa2bc8824d98d02bb73bb94af0066ede62e93",
+  "corpus": "a454084c3e3f0c25cf0f13dcc7aeeac8bbcdc44f61e777e68c2ff44dfe2c9da5",
+  "total": 313,
+  "counts": {
+    "other_product_ranked": 39,
+    "no_recorded_rank_request": 72,
+    "top5_and_cited": 105,
+    "topic_or_rank": 54,
+    "not_in_structured_index": 41,
+    "top5_not_cited": 2
+  },
+  "by_bank": {
+    "BNK부산은행": {
+      "other_product_ranked": 26,
+      "no_recorded_rank_request": 29,
+      "top5_and_cited": 51,
+      "topic_or_rank": 36,
+      "not_in_structured_index": 7,
+      "top5_not_cited": 2
+    },
+    "BNK경남은행": {
+      "no_recorded_rank_request": 43,
+      "topic_or_rank": 18,
+      "top5_and_cited": 54,
+      "not_in_structured_index": 34,
+      "other_product_ranked": 13
+    }
+  },
+  "by_group": {
+    "revise": {
+      "other_product_ranked": 7,
+      "no_recorded_rank_request": 38,
+      "top5_and_cited": 28,
+      "topic_or_rank": 23,
+      "not_in_structured_index": 10
+    },
+    "terms": {
+      "topic_or_rank": 7,
+      "not_in_structured_index": 9,
+      "top5_and_cited": 9,
+      "no_recorded_rank_request": 7
+    },
+    "compare": {
+      "other_product_ranked": 32,
+      "no_recorded_rank_request": 20,
+      "top5_and_cited": 40,
+      "topic_or_rank": 13,
+      "top5_not_cited": 1,
+      "not_in_structured_index": 11
+    },
+    "limits": {
+      "topic_or_rank": 4,
+      "top5_and_cited": 14,
+      "not_in_structured_index": 6,
+      "no_recorded_rank_request": 3
+    },
+    "isolation": {
+      "not_in_structured_index": 5,
+      "topic_or_rank": 7,
+      "top5_and_cited": 14,
+      "top5_not_cited": 1,
+      "no_recorded_rank_request": 4
+    }
+  }
+}

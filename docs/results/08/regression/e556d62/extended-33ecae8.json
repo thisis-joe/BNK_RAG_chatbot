@@ -1,0 +1,181 @@
+{
+  "turns": {
+    "BNK부산은행": 31,
+    "BNK경남은행": 31
+  },
+  "failed_turns": [
+    [
+      "BNK부산은행",
+      "goal",
+      1
+    ],
+    [
+      "BNK부산은행",
+      "goal",
+      2
+    ],
+    [
+      "BNK부산은행",
+      "goal",
+      3
+    ],
+    [
+      "BNK부산은행",
+      "goal",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "goal",
+      5
+    ],
+    [
+      "BNK부산은행",
+      "age",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "age",
+      5
+    ],
+    [
+      "BNK부산은행",
+      "age",
+      6
+    ],
+    [
+      "BNK부산은행",
+      "pair",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "pair",
+      5
+    ],
+    [
+      "BNK부산은행",
+      "pair",
+      6
+    ],
+    [
+      "BNK부산은행",
+      "late",
+      2
+    ],
+    [
+      "BNK부산은행",
+      "late",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "return",
+      4
+    ],
+    [
+      "BNK부산은행",
+      "age_scope",
+      2
+    ],
+    [
+      "BNK부산은행",
+      "age_scope",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "goal",
+      1
+    ],
+    [
+      "BNK경남은행",
+      "goal",
+      2
+    ],
+    [
+      "BNK경남은행",
+      "goal",
+      3
+    ],
+    [
+      "BNK경남은행",
+      "goal",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "goal",
+      5
+    ],
+    [
+      "BNK경남은행",
+      "age",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "age",
+      5
+    ],
+    [
+      "BNK경남은행",
+      "age",
+      6
+    ],
+    [
+      "BNK경남은행",
+      "pair",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "pair",
+      5
+    ],
+    [
+      "BNK경남은행",
+      "pair",
+      6
+    ],
+    [
+      "BNK경남은행",
+      "late",
+      2
+    ],
+    [
+      "BNK경남은행",
+      "late",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "return",
+      4
+    ],
+    [
+      "BNK경남은행",
+      "age_scope",
+      2
+    ],
+    [
+      "BNK경남은행",
+      "age_scope",
+      4
+    ]
+  ],
+  "distinct_downloads": 9,
+  "cross_bank_404": 9,
+  "pdf": {
+    "citations": 74,
+    "banks": {
+      "BNK부산은행": 33,
+      "BNK경남은행": 41
+    },
+    "download_checks": 74,
+    "pdfs": 6,
+    "pages": 9,
+    "errors": []
+  }
+}

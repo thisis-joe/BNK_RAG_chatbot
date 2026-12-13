@@ -1,0 +1,13 @@
+{
+  "docs/results/08/visitor-preview.jsonl": {
+    "citations": 540,
+    "banks": {
+      "BNK부산은행": 236,
+      "BNK경남은행": 304
+    },
+    "download_checks": 0,
+    "pdfs": 16,
+    "pages": 24,
+    "errors": []
+  }
+}

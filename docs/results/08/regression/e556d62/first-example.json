@@ -1,0 +1,20 @@
+{
+  "d260c3b": {
+    "completed": false,
+    "turns": 6,
+    "failures": 1,
+    "first_example_ms": {
+      "BNK부산은행": 93339,
+      "BNK경남은행": 20981
+    }
+  },
+  "e556d62": {
+    "completed": true,
+    "turns": 312,
+    "failures": 0,
+    "first_example_ms": {
+      "BNK부산은행": 3,
+      "BNK경남은행": 5
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "revision": "881acb5",
+  "cases": 88,
+  "panels": 92,
+  "total": {
+    "turns": 312,
+    "statuses": {
+      "DIRECT": 50,
+      "OK": 139,
+      "INSUFFICIENT_EVIDENCE": 68,
+      "CLARIFY": 53,
+      "RESET": 2
+    },
+    "cited_turns": 176,
+    "repeated_table": 0,
+    "asks_for_product": 4,
+    "asks_for_condition": 0,
+    "elapsed_ms": {
+      "n": 312,
+      "median": 15.0,
+      "p95": 43,
+      "max": 14832
+    }
+  },
+  "groups": {
+    "첫 방문": {
+      "turns": 58,
+      "statuses": {
+        "DIRECT": 20,
+        "OK": 22,
+        "INSUFFICIENT_EVIDENCE": 4,
+        "CLARIFY": 12
+      },
+      "cited_turns": 26,
+      "repeated_table": 0,
+      "asks_for_product": 0,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 58,
+        "median": 13.5,
+        "p95": 532,
+        "max": 14832
+      }
+    },
+    "저축 계획": {
+      "turns": 96,
+      "statuses": {
+        "CLARIFY": 24,
+        "OK": 52,
+        "INSUFFICIENT_EVIDENCE": 12,
+        "DIRECT": 8
+      },
+      "cited_turns": 62,
+      "repeated_table": 0,
+      "asks_for_product": 0,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 96,
+        "median": 15.0,
+        "p95": 21,
+        "max": 27
+      }
+    },
+    "상품 상담": {
+      "turns": 76,
+      "statuses": {
+        "CLARIFY": 13,
+        "INSUFFICIENT_EVIDENCE": 31,
+        "OK": 32
+      },
+      "cited_turns": 50,
+      "repeated_table": 0,
+      "asks_for_product": 2,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 76,
+        "median": 18.0,
+        "p95": 678,
+        "max": 4843
+      }
+    },
+    "평가자": {
+      "turns": 82,
+      "statuses": {
+        "OK": 33,
+        "INSUFFICIENT_EVIDENCE": 21,
+        "DIRECT": 22,
+        "RESET": 2,
+        "CLARIFY": 4
+      },
+      "cited_turns": 38,
+      "repeated_table": 0,
+      "asks_for_product": 2,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 82,
+        "median": 14.0,
+        "p95": 22,
+        "max": 25
+      }
+    }
+  }
+}

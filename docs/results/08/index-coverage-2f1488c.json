@@ -1,0 +1,585 @@
+{
+  "base_commit": "25aadd7",
+  "index_commit": "2f1488c",
+  "snapshot_sha256": "6a4663a4daa7f676d43403c0bfe38128def53a8d374cb8a76e77e015014cab99",
+  "index": {
+    "before": {
+      "banks": {
+        "BNK경남은행": {
+          "chunks": 615,
+          "products": 65,
+          "fields": 918
+        },
+        "BNK부산은행": {
+          "chunks": 911,
+          "products": 91,
+          "fields": 1372
+        }
+      },
+      "corpora": {
+        "first": {
+          "references": 286,
+          "hits": 286
+        },
+        "replacement": {
+          "references": 434,
+          "hits": 374,
+          "outside_disclosure": 59,
+          "outside_terms": 1
+        },
+        "safety": {
+          "references": 313,
+          "hits": 247,
+          "outside_disclosure": 44,
+          "outside_terms": 22
+        }
+      },
+      "unique_spans": {
+        "citations": 2229,
+        "banks": {
+          "BNK경남은행": 893,
+          "BNK부산은행": 1336
+        },
+        "download_checks": 0,
+        "pdfs": 155,
+        "pages": 531,
+        "errors": []
+      }
+    },
+    "after": {
+      "banks": {
+        "BNK경남은행": {
+          "chunks": 615,
+          "products": 64,
+          "fields": 1233
+        },
+        "BNK부산은행": {
+          "chunks": 911,
+          "products": 91,
+          "fields": 1759
+        }
+      },
+      "corpora": {
+        "first": {
+          "references": 286,
+          "hits": 286
+        },
+        "replacement": {
+          "references": 434,
+          "hits": 424,
+          "outside_disclosure": 9,
+          "outside_terms": 1
+        },
+        "safety": {
+          "references": 313,
+          "hits": 281,
+          "outside_terms": 22,
+          "outside_disclosure": 10
+        }
+      },
+      "unique_spans": {
+        "citations": 2945,
+        "banks": {
+          "BNK경남은행": 1216,
+          "BNK부산은행": 1729
+        },
+        "download_checks": 0,
+        "pdfs": 155,
+        "pages": 539,
+        "errors": []
+      }
+    },
+    "gained": 84,
+    "lost": 0
+  },
+  "regression": {
+    "1": {
+      "before": {
+        "first": {
+          "turns": 215,
+          "references": 286,
+          "cited": 196,
+          "product_covered": 234,
+          "required_turns": 177,
+          "all_cited": 112,
+          "extra_doc_turns": 24,
+          "other_product_turns": 14,
+          "exact_evidence_turns": 101,
+          "missing_numbers": 40,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 189,
+          "ranked_not_cited": 4,
+          "cited_outside_top5": 11,
+          "unranked": 50,
+          "direct_refs": 0,
+          "restricted_refs": 11,
+          "pdf_citations": 295,
+          "pdf_errors": 0
+        },
+        "replacement": {
+          "turns": 239,
+          "references": 434,
+          "cited": 219,
+          "product_covered": 319,
+          "required_turns": 207,
+          "all_cited": 95,
+          "extra_doc_turns": 54,
+          "other_product_turns": 8,
+          "exact_evidence_turns": 68,
+          "missing_numbers": 140,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 213,
+          "ranked_not_cited": 12,
+          "cited_outside_top5": 18,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 4,
+          "pdf_citations": 371,
+          "pdf_errors": 0
+        },
+        "safety": {
+          "turns": 236,
+          "references": 313,
+          "cited": 144,
+          "product_covered": 209,
+          "required_turns": 205,
+          "all_cited": 95,
+          "extra_doc_turns": 65,
+          "other_product_turns": 9,
+          "exact_evidence_turns": 71,
+          "missing_numbers": 48,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 143,
+          "ranked_not_cited": 2,
+          "cited_outside_top5": 3,
+          "unranked": 73,
+          "direct_refs": 0,
+          "restricted_refs": 5,
+          "pdf_citations": 272,
+          "pdf_errors": 0
+        },
+        "total": {
+          "turns": 690,
+          "references": 1033,
+          "cited": 559,
+          "product_covered": 762,
+          "required_turns": 589,
+          "all_cited": 302,
+          "extra_doc_turns": 143,
+          "other_product_turns": 31,
+          "exact_evidence_turns": 240,
+          "missing_numbers": 228,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 545,
+          "ranked_not_cited": 18,
+          "cited_outside_top5": 32,
+          "unranked": 194,
+          "direct_refs": 0,
+          "restricted_refs": 20,
+          "pdf_citations": 938,
+          "pdf_errors": 0
+        },
+        "banks": {
+          "BNK부산은행": {
+            "references": 505,
+            "cited": 296,
+            "bank_top5": 287,
+            "extra_doc_turns": 69,
+            "other_product_turns": 20
+          },
+          "BNK경남은행": {
+            "references": 528,
+            "cited": 263,
+            "bank_top5": 258,
+            "extra_doc_turns": 74,
+            "other_product_turns": 11
+          }
+        }
+      },
+      "after": {
+        "first": {
+          "turns": 215,
+          "references": 286,
+          "cited": 196,
+          "product_covered": 234,
+          "required_turns": 177,
+          "all_cited": 112,
+          "extra_doc_turns": 24,
+          "other_product_turns": 14,
+          "exact_evidence_turns": 101,
+          "missing_numbers": 40,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 189,
+          "ranked_not_cited": 4,
+          "cited_outside_top5": 11,
+          "unranked": 50,
+          "direct_refs": 0,
+          "restricted_refs": 11,
+          "pdf_citations": 295,
+          "pdf_errors": 0
+        },
+        "replacement": {
+          "turns": 239,
+          "references": 434,
+          "cited": 233,
+          "product_covered": 328,
+          "required_turns": 207,
+          "all_cited": 104,
+          "extra_doc_turns": 58,
+          "other_product_turns": 8,
+          "exact_evidence_turns": 71,
+          "missing_numbers": 137,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 228,
+          "ranked_not_cited": 14,
+          "cited_outside_top5": 19,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 4,
+          "pdf_citations": 389,
+          "pdf_errors": 0
+        },
+        "safety": {
+          "turns": 236,
+          "references": 313,
+          "cited": 155,
+          "product_covered": 214,
+          "required_turns": 205,
+          "all_cited": 101,
+          "extra_doc_turns": 62,
+          "other_product_turns": 9,
+          "exact_evidence_turns": 77,
+          "missing_numbers": 47,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 153,
+          "ranked_not_cited": 2,
+          "cited_outside_top5": 4,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 5,
+          "pdf_citations": 277,
+          "pdf_errors": 0
+        },
+        "total": {
+          "turns": 690,
+          "references": 1033,
+          "cited": 584,
+          "product_covered": 776,
+          "required_turns": 589,
+          "all_cited": 317,
+          "extra_doc_turns": 144,
+          "other_product_turns": 31,
+          "exact_evidence_turns": 249,
+          "missing_numbers": 224,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 570,
+          "ranked_not_cited": 20,
+          "cited_outside_top5": 34,
+          "unranked": 192,
+          "direct_refs": 0,
+          "restricted_refs": 20,
+          "pdf_citations": 961,
+          "pdf_errors": 0
+        },
+        "banks": {
+          "BNK부산은행": {
+            "references": 505,
+            "cited": 299,
+            "bank_top5": 289,
+            "extra_doc_turns": 69,
+            "other_product_turns": 20
+          },
+          "BNK경남은행": {
+            "references": 528,
+            "cited": 285,
+            "bank_top5": 281,
+            "extra_doc_turns": 75,
+            "other_product_turns": 11
+          }
+        }
+      },
+      "turn_changes": {
+        "bank_top5": {
+          "increased": 16,
+          "decreased": 0
+        },
+        "cited": {
+          "increased": 17,
+          "decreased": 0
+        },
+        "all_cited": {
+          "increased": 15,
+          "decreased": 0
+        },
+        "extra_doc_turns": {
+          "increased": 4,
+          "decreased": 3
+        },
+        "other_product_turns": {
+          "increased": 0,
+          "decreased": 0
+        },
+        "exact_evidence_turns": {
+          "increased": 11,
+          "decreased": 2
+        },
+        "missing_numbers": {
+          "increased": 0,
+          "decreased": 2
+        }
+      }
+    },
+    "0": {
+      "before": {
+        "first": {
+          "turns": 215,
+          "references": 286,
+          "cited": 196,
+          "product_covered": 234,
+          "required_turns": 177,
+          "all_cited": 112,
+          "extra_doc_turns": 24,
+          "other_product_turns": 14,
+          "exact_evidence_turns": 101,
+          "missing_numbers": 40,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 189,
+          "ranked_not_cited": 4,
+          "cited_outside_top5": 11,
+          "unranked": 50,
+          "direct_refs": 0,
+          "restricted_refs": 11,
+          "pdf_citations": 295,
+          "pdf_errors": 0
+        },
+        "replacement": {
+          "turns": 239,
+          "references": 434,
+          "cited": 219,
+          "product_covered": 319,
+          "required_turns": 207,
+          "all_cited": 95,
+          "extra_doc_turns": 54,
+          "other_product_turns": 8,
+          "exact_evidence_turns": 68,
+          "missing_numbers": 140,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 213,
+          "ranked_not_cited": 12,
+          "cited_outside_top5": 18,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 4,
+          "pdf_citations": 371,
+          "pdf_errors": 0
+        },
+        "safety": {
+          "turns": 236,
+          "references": 313,
+          "cited": 144,
+          "product_covered": 209,
+          "required_turns": 205,
+          "all_cited": 95,
+          "extra_doc_turns": 65,
+          "other_product_turns": 9,
+          "exact_evidence_turns": 71,
+          "missing_numbers": 48,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 143,
+          "ranked_not_cited": 2,
+          "cited_outside_top5": 3,
+          "unranked": 73,
+          "direct_refs": 0,
+          "restricted_refs": 5,
+          "pdf_citations": 272,
+          "pdf_errors": 0
+        },
+        "total": {
+          "turns": 690,
+          "references": 1033,
+          "cited": 559,
+          "product_covered": 762,
+          "required_turns": 589,
+          "all_cited": 302,
+          "extra_doc_turns": 143,
+          "other_product_turns": 31,
+          "exact_evidence_turns": 240,
+          "missing_numbers": 228,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 545,
+          "ranked_not_cited": 18,
+          "cited_outside_top5": 32,
+          "unranked": 194,
+          "direct_refs": 0,
+          "restricted_refs": 20,
+          "pdf_citations": 938,
+          "pdf_errors": 0
+        },
+        "banks": {
+          "BNK부산은행": {
+            "references": 505,
+            "cited": 296,
+            "bank_top5": 287,
+            "extra_doc_turns": 69,
+            "other_product_turns": 20
+          },
+          "BNK경남은행": {
+            "references": 528,
+            "cited": 263,
+            "bank_top5": 258,
+            "extra_doc_turns": 74,
+            "other_product_turns": 11
+          }
+        }
+      },
+      "after": {
+        "first": {
+          "turns": 215,
+          "references": 286,
+          "cited": 196,
+          "product_covered": 234,
+          "required_turns": 177,
+          "all_cited": 112,
+          "extra_doc_turns": 24,
+          "other_product_turns": 14,
+          "exact_evidence_turns": 101,
+          "missing_numbers": 40,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 189,
+          "ranked_not_cited": 4,
+          "cited_outside_top5": 11,
+          "unranked": 50,
+          "direct_refs": 0,
+          "restricted_refs": 11,
+          "pdf_citations": 295,
+          "pdf_errors": 0
+        },
+        "replacement": {
+          "turns": 239,
+          "references": 434,
+          "cited": 233,
+          "product_covered": 328,
+          "required_turns": 207,
+          "all_cited": 104,
+          "extra_doc_turns": 58,
+          "other_product_turns": 8,
+          "exact_evidence_turns": 71,
+          "missing_numbers": 137,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 228,
+          "ranked_not_cited": 14,
+          "cited_outside_top5": 19,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 4,
+          "pdf_citations": 389,
+          "pdf_errors": 0
+        },
+        "safety": {
+          "turns": 236,
+          "references": 313,
+          "cited": 155,
+          "product_covered": 214,
+          "required_turns": 205,
+          "all_cited": 101,
+          "extra_doc_turns": 62,
+          "other_product_turns": 9,
+          "exact_evidence_turns": 77,
+          "missing_numbers": 47,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 153,
+          "ranked_not_cited": 2,
+          "cited_outside_top5": 4,
+          "unranked": 71,
+          "direct_refs": 0,
+          "restricted_refs": 5,
+          "pdf_citations": 277,
+          "pdf_errors": 0
+        },
+        "total": {
+          "turns": 690,
+          "references": 1033,
+          "cited": 584,
+          "product_covered": 776,
+          "required_turns": 589,
+          "all_cited": 317,
+          "extra_doc_turns": 144,
+          "other_product_turns": 31,
+          "exact_evidence_turns": 249,
+          "missing_numbers": 224,
+          "social_search": 0,
+          "error": 0,
+          "bank_top5": 570,
+          "ranked_not_cited": 20,
+          "cited_outside_top5": 34,
+          "unranked": 192,
+          "direct_refs": 0,
+          "restricted_refs": 20,
+          "pdf_citations": 961,
+          "pdf_errors": 0
+        },
+        "banks": {
+          "BNK부산은행": {
+            "references": 505,
+            "cited": 299,
+            "bank_top5": 289,
+            "extra_doc_turns": 69,
+            "other_product_turns": 20
+          },
+          "BNK경남은행": {
+            "references": 528,
+            "cited": 285,
+            "bank_top5": 281,
+            "extra_doc_turns": 75,
+            "other_product_turns": 11
+          }
+        }
+      },
+      "turn_changes": {
+        "bank_top5": {
+          "increased": 16,
+          "decreased": 0
+        },
+        "cited": {
+          "increased": 17,
+          "decreased": 0
+        },
+        "all_cited": {
+          "increased": 15,
+          "decreased": 0
+        },
+        "extra_doc_turns": {
+          "increased": 4,
+          "decreased": 3
+        },
+        "other_product_turns": {
+          "increased": 0,
+          "decreased": 0
+        },
+        "exact_evidence_turns": {
+          "increased": 11,
+          "decreased": 2
+        },
+        "missing_numbers": {
+          "increased": 0,
+          "decreased": 2
+        }
+      }
+    }
+  }
+}

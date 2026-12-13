@@ -1,0 +1,20 @@
+{
+  "turns": {
+    "BNK부산은행": 31,
+    "BNK경남은행": 31
+  },
+  "failed_turns": [],
+  "distinct_downloads": 7,
+  "cross_bank_404": 7,
+  "pdf": {
+    "citations": 59,
+    "banks": {
+      "BNK부산은행": 26,
+      "BNK경남은행": 33
+    },
+    "download_checks": 59,
+    "pdfs": 6,
+    "pages": 7,
+    "errors": []
+  }
+}

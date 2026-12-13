@@ -12,9 +12,12 @@ public class WebClientConfig {
 
     @Bean
     RestClient ragRestClient(RagProperties properties) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000);
+        factory.setReadTimeout(90000);
         return RestClient.builder()
                 .baseUrl(properties.baseUrl())
-                .requestFactory(new SimpleClientHttpRequestFactory())
+                .requestFactory(factory)
                 .build();
     }
 }

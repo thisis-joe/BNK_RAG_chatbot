@@ -1,0 +1,4 @@
+# On macOS without GPU access see scripts/build_llama_cpu.py.
+llama-cpp-python==0.3.19
+onnxruntime==1.32.0
+tokenizers>=0.21

@@ -1,14 +1,25 @@
 from __future__ import annotations
 
+from collections import OrderedDict
+from threading import Lock
 from difflib import SequenceMatcher
 from functools import lru_cache
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple, TypedDict
+from typing import Any, Dict, List, Literal, Optional, Tuple, TypedDict
+
+import conversation
+import consultation
+import clauses
+import condition_rows
+import local_models
+from deposit_answer import answer_from_page
+from deposit_schedule import lifespan
 
 import numpy as np
 import pandas as pd
@@ -30,9 +41,14 @@ class ChatMessage(BaseModel):
     content: str = ""
 
 
+Bank = Literal["BNK부산은행", "BNK경남은행"]
+
+
 class AskRequest(BaseModel):
-    question: str = Field(min_length=1)
-    sessionId: Optional[str] = None
+    bank: Bank
+    question: str = Field(min_length=1, max_length=1200)
+    sessionId: Optional[str] = Field(default=None, max_length=128)
+    tabState: Optional[str] = Field(default=None, max_length=524288)
     history: List[ChatMessage] = Field(default_factory=list)
 
 
@@ -50,13 +66,21 @@ class Citation(BaseModel):
 
 
 class AskResponse(BaseModel):
+    tabState: Optional[str] = None
     question: str
     answer: str
     citations: List[Citation]
     status: str
 
 
-class RagState(TypedDict):
+class RagState(TypedDict, total=False):
+    original: str
+    history: List[Dict[str, str]]
+    plan: Dict[str, str]
+    clause_result: Dict[str, Any]
+    plan_failed: bool
+    retrieval: str
+    bank: Bank
     question: str
     documents: pd.DataFrame
     citations: List[Dict[str, Any]]
@@ -380,8 +404,10 @@ STRONG_INTENT_KEYWORDS = {
 }
 
 
-app = FastAPI(title="Finance RAG Service")
-EMBEDDING_CACHE: Dict[Tuple[Any, ...], np.ndarray] = {}
+app = FastAPI(title="Finance RAG Service", lifespan=lifespan)
+LIVE_SOURCE = "BNK 예적금 공시 PDF"
+EMBEDDING_CACHE = OrderedDict()
+EMBEDDING_LOCK = Lock()
 PRODUCT_SUMMARY_FILE = Path(__file__).with_name("product_summaries.json")
 PRODUCT_KNOWLEDGE_FILE = Path(__file__).with_name("product_knowledge.json")
 
@@ -398,32 +424,153 @@ def db_connection():
     )
 
 
-def fetch_documents() -> pd.DataFrame:
+def live_catalog_available() -> bool:
+    with db_connection() as connection, connection.cursor() as cursor:
+        cursor.execute("select 1 from financial_documents where source=%s limit 1", (LIVE_SOURCE,))
+        return bool(cursor.fetchone())
+
+
+def fetch_documents(bank: Bank) -> pd.DataFrame:
     sql = """
         select id, title, category, institution, product_name, product_type, source, source_url, content
         from financial_documents
-        where institution = 'BNK부산은행'
-          and category = %s
-        order by created_at desc
+        where institution = %s and (source = %s or (
+            institution = 'BNK부산은행' and category = %s
+            and source = '부산은행 상품공시 PDF'
+            and not exists (select 1 from financial_documents where source = %s)
+        ))
+        order by id desc
     """
-    with db_connection() as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, (os.getenv("RAG_CATEGORY", SUPPORTED_CATEGORY),))
-            return pd.DataFrame(cursor.fetchall())
+    with db_connection() as connection, connection.cursor() as cursor:
+        cursor.execute(sql, (bank, LIVE_SOURCE, os.getenv("RAG_CATEGORY", SUPPORTED_CATEGORY), LIVE_SOURCE))
+        return pd.DataFrame(cursor.fetchall())
 
 
-def load_documents(_: RagState) -> RagState:
-    documents = fetch_documents()
-    return {"documents": documents}
+def requested_banks(question: str) -> List[str]:
+    key = normalize_key(question)
+    return [f"BNK{name}은행" for name in ("부산", "경남")
+            if f"{name}은행" in key or f"{name}뱅크" in key or f"bnk{name}" in key]
+
+
+def load_documents(state: RagState) -> RagState:
+    return {"documents": fetch_documents(state["bank"])}
+
+
+def lookup_conditions(state, docs, question, history):
+    names = detect_products(question, docs)
+    key = normalize_key(question)
+    if len(names) == 1:
+        key = key.replace(normalize_key(names[0]), "", 1)
+        key = re.sub(r"^(?:은|는|의|에서|에)", "", key)
+    topics = condition_rows.topics(key)
+    if not topics:
+        return None
+    if not names:
+        names = next((found for message in reversed(history) if message["role"] == "user"
+                      and (found := detect_products(message["content"], docs))), [])
+    if len(names) != 1:
+        return {"status": "CLARIFY", "answer": "어떤 상품의 조건을 확인할까요? 상품명을 알려주세요.", "citations": []}
+    product = names[0]
+    pages = docs[(docs.product_name == product) & (docs.institution == state["bank"])]
+    citations, answers = {}, []
+    complete = True
+    for topic in topics:
+        matches = {}
+        for _, row in pages.iterrows():
+            value = condition_rows.clause(strip_import_metadata(str(row.content)), topic)
+            if value:
+                matches[value] = row
+        if len(matches) != 1:
+            if len(topics) == 1 and not matches:
+                return None
+            complete = False
+            answers.append(f"{topic} 조건은 설명서에서 명확히 확인하지 못했습니다.")
+            continue
+        value, row = next(iter(matches.items()))
+        doc_id = int(row.id)
+        title = source_file_title(row, str(row.content))
+        if row.source == LIVE_SOURCE:
+            title = row.title
+        citation = citations.setdefault(doc_id, dict(documentId=doc_id, title=title, category=row.category,
+            institution=row.institution, productName=product, productType=none_if_nan(row.get("product_type")),
+            source=row.source, sourceUrl=none_if_nan(row.get("source_url")), score=1.0, snippet=""))
+        citation["snippet"] = (citation["snippet"] + "\n" + value).strip()
+        answers.append(f"{topic} · {value}")
+    return {"status": "OK" if complete else "INSUFFICIENT_EVIDENCE",
+            "answer": product + "\n" + "\n".join(answers), "citations": list(citations.values())}
+
+
+def plan_search(state: RagState) -> RagState:
+    if local_models.generation_mode() != "local" or state["documents"].empty:
+        return {"question": state["question"]}
+    question, docs = state["original"], state["documents"]
+    history = state["history"]
+    result = lookup_conditions(state, docs, question, history)
+    if result:
+        return {"clause_result": result, "retrieval": "clause"}
+    try:
+        plan = conversation.plan(state["bank"], question, history)
+        # A specific clause question must not trigger the generic enrollment script.
+        labels = condition_terms(question)
+        if plan.goal == "가입상담" and any(term != "가입대상" for term in labels):
+            plan.goal = "조건조회"
+            plan.query = " ".join([plan.product, *labels])
+        names = detect_products(question, docs)
+        # The last explicit product outranks a guessed product from a generated query.
+        if not names and history:
+            previous = next((found for m in reversed(history) if m["role"] == "user"
+                             and (found := detect_products(m["content"], docs))), [])
+            age_followup = conversation.age_statement(question)
+            if len(previous) == 1 and (age_followup or plan.goal in ("가입상담", "조건조회")
+                                       or (plan.goal != "상품탐색" and plan.product in previous)):
+                names = previous
+                if age_followup:
+                    plan.goal = "가입상담"
+        if len(names) == 1 and plan.product != names[0]:
+            plan.product = names[0]
+            plan.query = " ".join([names[0], plan.goal, question])
+        if any(b != state["bank"] for b in requested_banks(plan.query)):
+            raise ValueError("bank mismatch")
+        focus = {"상품설명": "상품특징", "가입상담": "가입대상 거래방법"}.get(plan.goal, "")
+        return {"question": " ".join([*names, question, plan.query, focus]), "plan": plan.model_dump(),
+                "documents": docs[docs.product_name.isin(names)].reset_index(drop=True) if names else docs}
+    except Exception as error:
+        logging.warning("Dialog planning failed (%s)", type(error).__name__)
+        return {"question": question, "plan_failed": True}
+
+
+# Prefer conditions explicitly requested by the customer over generated synonyms.
+CONDITION_LABELS = ("자동재예치", "분할해지", "일부해지", "가입대상", "가입기간", "가입금액",
+                    "예금자보호", "이자지급", "중도해지", "만기해지", "우대금리", "기본금리")
+
+
+def condition_terms(question: str) -> List[str]:
+    key = normalize_key(question)
+    return [label for label in CONDITION_LABELS if label in key]
+
+
+def short_condition_row(content: str, labels: List[str]) -> str:
+    # Only isolate a complete, short row between two standalone PDF headings.
+    if len(labels) != 1 or labels[0] not in ("자동재예치", "분할해지", "일부해지"):
+        return ""
+    label = r"[ \t]*".join(labels[0])
+    following = r"(?:분할\s*해지|일부\s*해지|자동\s*재예치|계약의?\s*해지|만기\s*후\s*처리방법)"
+    match = re.search(rf"(?m)^[ \t]*({label})[ \t]*\n([^\n]{{1,140}})\n[ \t]*{following}[ \t]*$", content)
+    return compact_text(match.group(1) + " " + match.group(2)) if match and match.group(2).strip() else ""
 
 
 def retrieve_documents(state: RagState) -> RagState:
+    if state.get("clause_result"):
+        return {"citations": state["clause_result"]["citations"]}
     documents = state["documents"]
     if documents.empty:
         return {"citations": [], "status": "NO_DOCUMENTS"}
 
     question = state["question"]
     focus = analyze_question(question, documents)
+    if state.get("plan"):
+        # Search within the confirmed product even if query expansion added generic names.
+        focus["products"] = detect_products(state["original"], documents)
     corpus = build_search_corpus(documents)
     vectorizer = TfidfVectorizer(
         analyzer="char_wb",
@@ -433,6 +580,11 @@ def retrieve_documents(state: RagState) -> RagState:
     matrix = vectorizer.fit_transform(corpus)
     query_vector = vectorizer.transform([question])
     tfidf_scores = cosine_similarity(query_vector, matrix).flatten()
+    if state.get("plan") and len(documents) > 48:
+        # Bound cold-start CPU embedding cost on broad, unspecified queries.
+        candidates = np.argsort(tfidf_scores)[::-1][:48]
+        documents = documents.iloc[candidates].reset_index(drop=True)
+        tfidf_scores = tfidf_scores[candidates]
     embedding_scores = calculate_embedding_scores(question, documents)
     base_scores = combine_retrieval_scores(tfidf_scores, embedding_scores)
     scores = np.array(
@@ -443,13 +595,23 @@ def retrieve_documents(state: RagState) -> RagState:
     )
 
     top_k = int(os.getenv("RAG_TOP_K", "4"))
+    if state.get("plan"):
+        top_k = min(top_k, 2)
+    explicit = condition_terms(state["original"]) if state.get("plan") else []
     top_indexes = np.argsort(scores)[::-1]
+    hits = [0] * len(documents)
+    if explicit and documents.product_name.nunique() == 1:
+        # Preserve hybrid ordering within each group, including ties. A notice
+        # penalty must not discard the only page containing a requested clause.
+        hits = [sum(term in normalize_key(strip_import_metadata(str(body))) for term in explicit)
+                for body in documents.content]
+        top_indexes = sorted(top_indexes, key=lambda i: hits[i], reverse=True)
     citations = []
     seen_citation_titles = set()
     contexts = []
     for index in top_indexes:
         score = float(scores[index])
-        if score <= 0:
+        if score <= 0 and not hits[index]:
             continue
 
         row = documents.iloc[index]
@@ -460,8 +622,19 @@ def retrieve_documents(state: RagState) -> RagState:
         raw_content = str(row["content"])
         content = strip_import_metadata(raw_content)
         title = source_file_title(row, raw_content)
-        snippet = build_text_window(content, focus["terms"], max_chars=260)
-        context_content = build_text_window(content, focus["terms"], max_chars=1200)
+        if row["source"] == LIVE_SOURCE:
+            title = f"{row['institution']} {title}"
+        row_text = short_condition_row(content, explicit)
+        snippet = row_text or build_text_window(content, explicit + focus["terms"], max_chars=260)
+        if state.get("plan"):
+            # Prefer the relevant table/description over boilerplate in the page header.
+            terms = [t for t in focus["terms"] if normalize_key(t) != normalize_key(row_product)]
+            if state["plan"]["goal"] == "가입상담":
+                terms = ["가입대상", *terms]
+            context_content = row_text or build_text_window(content, explicit + terms + ["상품특징", "가입대상"],
+                                                max_chars=620 if not contexts else 320)
+        else:
+            context_content = build_text_window(content, focus["terms"], max_chars=1200)
         if title not in seen_citation_titles:
             citations.append(
                 {
@@ -483,16 +656,19 @@ def retrieve_documents(state: RagState) -> RagState:
                 "title": title,
                 "productName": row_product,
                 "content": context_content,
+                "conditionRow": row_text,
+                "documentId": int(row["id"]),
                 "score": score,
             }
         )
-        if len(contexts) >= top_k:
+        if len(contexts) >= top_k or (row_text and len(contexts) == 1 and documents.product_name.nunique() == 1):
             break
 
     return {
         "citations": citations,
         "contexts": contexts,
         "status": "RETRIEVED" if citations else "NO_MATCH",
+        "retrieval": "tfidf" if embedding_scores is None else os.getenv("RAG_RETRIEVAL_MODE", "hybrid"),
     }
 
 
@@ -512,7 +688,8 @@ def calculate_embedding_scores(question: str, documents: pd.DataFrame) -> Option
         )[0]
         query_embedding = np.asarray(query_embedding, dtype=np.float32)
         return np.dot(matrix, query_embedding)
-    except Exception:
+    except Exception as error:
+        logging.warning("Embedding failed (%s), using TF-IDF", type(error).__name__)
         return None
 
 
@@ -541,6 +718,8 @@ def normalize_scores(scores: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=1)
 def embedding_model():
+    if not os.getenv("RAG_EMBEDDING_MODEL") and (local_models.MODELS / "e5/onnx/model_quantized.onnx").exists():
+        return local_models.LocalEmbeddings()
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError as error:
@@ -551,37 +730,21 @@ def embedding_model():
 
 
 def document_embedding_matrix(documents: pd.DataFrame) -> np.ndarray:
-    model_id = os.getenv("RAG_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
-    cache_key = build_embedding_cache_key(model_id, documents)
-    cached = EMBEDDING_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-
+    # The same pages are used by both bank-wide and product-specific searches.
     texts = build_embedding_texts(documents)
-    matrix = embedding_model().encode(
-        texts,
-        batch_size=16,
-        normalize_embeddings=True,
-        convert_to_numpy=True,
-        show_progress_bar=False,
-    )
-    matrix = np.asarray(matrix, dtype=np.float32)
-    EMBEDDING_CACHE.clear()
-    EMBEDDING_CACHE[cache_key] = matrix
-    return matrix
-
-
-def build_embedding_cache_key(model_id: str, documents: pd.DataFrame) -> Tuple[Any, ...]:
-    rows = tuple(
-        (
-            int(row["id"]),
-            len(str(row["title"])),
-            len(str(row["product_name"])),
-            len(str(row["content"])),
-        )
-        for _, row in documents.iterrows()
-    )
-    return model_id, rows
+    model = embedding_model()
+    with EMBEDDING_LOCK:
+        missing = list(dict.fromkeys(text for text in texts if text not in EMBEDDING_CACHE))
+        if missing:
+            vectors = model.encode(missing, batch_size=16, normalize_embeddings=True,
+                                   convert_to_numpy=True, show_progress_bar=False)
+            EMBEDDING_CACHE.update(zip(missing, np.asarray(vectors, dtype=np.float32), strict=True))
+        matrix = np.stack([EMBEDDING_CACHE[text] for text in texts])
+        for text in texts:
+            EMBEDDING_CACHE.move_to_end(text)
+        while len(EMBEDDING_CACHE) > 2048:
+            EMBEDDING_CACHE.popitem(last=False)
+        return matrix
 
 
 def build_embedding_texts(documents: pd.DataFrame) -> List[str]:
@@ -596,7 +759,7 @@ def build_embedding_texts(documents: pd.DataFrame) -> List[str]:
             f"상품명: {product_name}\n"
             f"문서: {title}\n"
             f"분류: {category}\n"
-            f"내용: {content[:1600]}"
+            f"내용: {content}"
         )
     return texts
 
@@ -636,6 +799,8 @@ def analyze_question(question: str, documents: pd.DataFrame) -> Dict[str, Any]:
 
 
 def detect_products(question: str, documents: pd.DataFrame) -> List[str]:
+    if documents.empty:
+        return []
     question_key = normalize_key(question)
     product_names = sorted(
         {
@@ -652,6 +817,13 @@ def detect_products(question: str, documents: pd.DataFrame) -> List[str]:
         product_key = normalize_key(product_name)
         if product_key and product_key in question_key:
             detected.append(product_name)
+
+    if "source" in documents and LIVE_SOURCE in documents["source"].values:
+        # A generic name like 정기예금 may also occur inside a longer product name.
+        return [name for name in detected if not any(
+            normalize_key(name) != normalize_key(other) and normalize_key(name) in normalize_key(other)
+            for other in detected
+        )]
 
     for product_name in hinted_products_from_question(question):
         if product_name not in detected:
@@ -859,7 +1031,7 @@ def age_product_penalty(product_name: str, title: str, focus: Dict[str, Any]) ->
 
 def strip_import_metadata(content: str) -> str:
     return re.sub(
-        r"^\[출처파일\].*?\n\[상품명\].*?\n\[페이지\].*?\n\n",
+        r"^\[출처파일\].*?\n(?:\[SHA256\].*?\n)?\[상품명\].*?\n\[페이지\].*?\n\n",
         "",
         content,
         flags=re.DOTALL,
@@ -901,6 +1073,10 @@ def build_text_window(content: str, terms: List[str], max_chars: int) -> str:
 def find_first_term_index(content: str, terms: List[str]) -> int:
     lowered_content = content.lower()
     for term in terms:
+        if term in CONDITION_LABELS:
+            match = re.search(r"\s*".join(term), content)
+            if match:
+                return match.start()
         index = lowered_content.find(term.lower())
         if term and index >= 0:
             return index
@@ -1289,7 +1465,7 @@ def build_direct_response(question: str) -> Optional[AskResponse]:
         return knowledge_response
 
     if is_deposit_catalog_question(question):
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
         return AskResponse(
             question=question,
             answer=build_deposit_catalog_answer(question, documents),
@@ -1302,7 +1478,7 @@ def build_direct_response(question: str) -> Optional[AskResponse]:
         return summary_response
 
     if is_recommendation_question(question):
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
         answer, citations = build_recommendation_answer(question, documents)
         return AskResponse(
             question=question,
@@ -1315,7 +1491,7 @@ def build_direct_response(question: str) -> Optional[AskResponse]:
 
 
 def build_prepared_summary_response(question: str) -> Optional[AskResponse]:
-    documents = fetch_documents()
+    documents = fetch_documents("BNK부산은행")
     products = detect_products(question, documents)
     summaries = product_summaries()
     summary_products = [product for product in products if product in summaries]
@@ -1395,7 +1571,7 @@ def build_product_knowledge_response(question: str) -> Optional[AskResponse]:
     mentioned_records = knowledge_records_from_question(question, records)
 
     if is_full_product_list_question(question):
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
         products = [record["productName"] for record in records]
         answer = build_full_product_list_answer(products)
         citations = build_recommendation_citations(documents, products[:3])
@@ -1460,7 +1636,7 @@ def build_product_knowledge_response(question: str) -> Optional[AskResponse]:
         return None
 
     if documents is None:
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
     citation_limit = min(max(3, requested_count(question, len(selected))), len(selected))
     citations = build_recommendation_citations(documents, [record["productName"] for record in selected[:citation_limit]])
     return AskResponse(question=question, answer=answer, citations=[Citation(**citation) for citation in citations], status="DIRECT")
@@ -1509,7 +1685,7 @@ def knowledge_records_from_question(question: str, records: List[Dict[str, Any]]
 
 
 def knowledge_answer_with_citations(question: str, answer: str, records: List[Dict[str, Any]]) -> AskResponse:
-    documents = fetch_documents()
+    documents = fetch_documents("BNK부산은행")
     product_names = [record["productName"] for record in records]
     citations = build_recommendation_citations(documents, product_names)
     return AskResponse(
@@ -2011,7 +2187,7 @@ def build_situation_response(question: str) -> Optional[AskResponse]:
         )
 
     if is_military_context_question(question):
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
         product_names = ["부산은행 장병내일준비적금"]
         citations = build_recommendation_citations(documents, product_names)
         return AskResponse(
@@ -2022,7 +2198,7 @@ def build_situation_response(question: str) -> Optional[AskResponse]:
         )
 
     if is_senior_context(age_info) and not is_recommendation_question(question):
-        documents = fetch_documents()
+        documents = fetch_documents("BNK부산은행")
         candidates, _ = choose_recommendation_products_for_order(documents, SENIOR_CONTEXT_RECOMMENDATIONS, age_info)
         citations = build_recommendation_citations(documents, candidates)
         return AskResponse(
@@ -2766,6 +2942,8 @@ def select_product_overview_row(documents: pd.DataFrame, product_name: str) -> O
 
 
 def generate_answer(state: RagState) -> RagState:
+    if state.get("clause_result"):
+        return state["clause_result"]
     citations = state["citations"]
     if not citations:
         return {
@@ -2773,29 +2951,73 @@ def generate_answer(state: RagState) -> RagState:
             "status": state["status"],
         }
 
-    generation_mode = os.getenv("RAG_GENERATION_MODE", "template").lower()
-    if generation_mode == "hf":
+    generation_mode = local_models.generation_mode()
+    if generation_mode == "local":
+        if state.get("plan") and not state.get("plan_failed"):
+            try:
+                result = conversation.respond(state)
+                if any(b != state["bank"] for b in requested_banks(result["answer"])):
+                    return conversation.insufficient()
+                return result
+            except Exception as error:
+                logging.warning("Dialog generation failed (%s)", type(error).__name__)
+        return {**build_disclosure_answer(state), "status": "LLM_FALLBACK"}
+    generator = {"hf": generate_hf_answer, "mlx": generate_mlx_answer,
+                 "openai": generate_openai_answer}.get(generation_mode)
+    status = "OK"
+    if generator:
         try:
-            return {"answer": finalize_generated_answer(generate_hf_answer(state), state), "status": "OK"}
-        except Exception as error:
-            return {"answer": build_template_answer(state, str(error)), "status": "LLM_FALLBACK"}
-
-    if generation_mode == "mlx":
-        try:
-            return {"answer": finalize_generated_answer(generate_mlx_answer(state), state), "status": "OK"}
-        except Exception as error:
-            return {"answer": build_template_answer(state, str(error)), "status": "LLM_FALLBACK"}
-
-    if generation_mode == "openai":
-        try:
-            return {"answer": finalize_generated_answer(generate_openai_answer(state), state), "status": "OK"}
-        except Exception as error:
-            return {"answer": build_template_answer(state, str(error)), "status": "LLM_FALLBACK"}
-
-    return {"answer": build_template_answer(state), "status": "OK"}
+            return {"answer": finalize_generated_answer(generator(state), state), "status": status}
+        except Exception:
+            status = "LLM_FALLBACK"
+    if citations[0]["source"] == LIVE_SOURCE:
+        fallback = build_disclosure_answer(state)
+        if status == "LLM_FALLBACK":
+            fallback["status"] = status
+        return {"status": status, **fallback}
+    return {"answer": build_template_answer(state, status == "LLM_FALLBACK"), "status": status}
 
 
-def build_template_answer(state: RagState, fallback_reason: Optional[str] = None) -> str:
+def build_disclosure_answer(state: RagState) -> dict:
+    question = state["question"]
+    documents = state["documents"]
+    products = detect_products(question, documents)
+    if len(products) != 1:
+        options = list(dict.fromkeys(c["productName"] for c in state["citations"] if c.get("productName")))
+        if options:
+            return {"status": "CLARIFY", "answer": "어떤 상품을 말씀하시나요? 상품명을 함께 입력해 주세요.\n" + "\n".join(
+                f"- {name}" for name in options[:3])}
+        return {"status": "CLARIFY", "answer": "상품명과 확인할 조건을 함께 입력해 주세요."}
+
+    product = products[0]
+    pages = documents[documents.product_name == product].set_index("id")
+    for context in state["contexts"]:
+        page_id = context["documentId"]
+        if page_id not in pages.index:
+            continue
+        raw = strip_import_metadata(str(pages.at[page_id, "content"]))
+        answer = answer_from_page(question, product, raw)
+        if answer:
+            citation = next(c for c in state["citations"] if c["title"] == context["title"])
+            terms = answer_focus_terms(question, detect_intents(question))
+            snippet = build_text_window(raw, terms, max_chars=320)
+            return {"answer": answer, "citations": [dict(citation, documentId=page_id,
+                                                          snippet=snippet, score=context["score"])]}
+    # Keep short matching lines readable even when a table layout is unknown.
+    terms = [word for word in extract_keywords(question) if len(word) >= 2 and word not in product]
+    for context in state["contexts"]:
+        raw = strip_import_metadata(str(pages.at[context["documentId"], "content"]))
+        for line in raw.splitlines():
+            line = line.strip(" ▣▶■")
+            if 8 <= len(line) <= 100 and any(term in line for term in terms) and (
+                line.endswith("니다.") or line.startswith((product, *terms))
+            ):
+                return {"answer": f"{product} 설명서의 관련 문구입니다.\n{line}"}
+    return {"status": "INSUFFICIENT_EVIDENCE", "answer": f"{product} 설명서에서 질문에 맞는 조건을 명확하게 확인하지 못했어요.\n"
+                      "아래 원문에서 세부 조건을 확인해 주세요."}
+
+
+def build_template_answer(state: RagState, fallback_reason: bool = False) -> str:
     citations = state["citations"]
     contexts = state.get("contexts", [])
     intents = detect_intents(state["question"])
@@ -3022,8 +3244,8 @@ def build_context_text(state: RagState) -> str:
 
 def build_messages(state: RagState) -> List[Dict[str, str]]:
     system = (
-        "당신은 BNK부산은행 상품공시 PDF를 근거로 답변하는 RAG 챗봇입니다. "
-        "근거에 있는 내용만 사용하고, 모르는 내용은 추측하지 마세요. "
+        f"당신은 {state['bank']}의 상품공시 PDF를 근거로 답변하는 RAG 챗봇입니다. "
+        "근거에 있는 내용만 사용하고 다른 은행의 정보는 제공하지 마세요. "
         "문서 제목만 나열하지 말고 질문에 직접 답하세요. "
         "은행 상담원처럼 자연스럽고 간결한 한국어로 답변하세요. "
         "답변 본문에 '핵심 답변', '확인 내용', '출처', '추가 확인 필요' 같은 양식 제목을 쓰지 마세요. "
@@ -3102,8 +3324,8 @@ def extract_openai_output_text(payload: Dict[str, Any]) -> str:
 
 def build_mlx_prompt(state: RagState) -> str:
     return (
-        "BNK부산은행 상품공시 PDF 검색 근거만 사용해 질문에 답하세요. "
-        "근거에 없는 내용은 추측하지 마세요. "
+        f"{state['bank']}의 상품공시 PDF 검색 근거만 사용해 질문에 답하세요. "
+        "근거에 없는 내용은 추측하지 말고 다른 은행의 정보는 제공하지 마세요. "
         "은행 상담원처럼 자연스럽고 간결한 한국어로 답변하세요. "
         "답변 본문에 '핵심 답변', '확인 내용', '출처', '추가 확인 필요' 같은 양식 제목을 쓰지 마세요. "
         "출처와 다운로드 링크는 시스템이 별도로 보여주므로 본문에는 파일명이나 출처 목록을 쓰지 마세요.\n\n"
@@ -3261,16 +3483,16 @@ def clean_generated_answer(text: str) -> str:
     return "\n".join(cleaned_lines).strip()
 
 
-def run_fallback_graph(question: str) -> RagState:
+def run_fallback_graph(initial: RagState) -> RagState:
     state: RagState = {
-        "question": question,
+        **initial,
         "documents": pd.DataFrame(),
         "citations": [],
         "contexts": [],
         "answer": "",
         "status": "STARTED",
     }
-    for step in (load_documents, retrieve_documents, generate_answer):
+    for step in (load_documents, plan_search, retrieve_documents, generate_answer):
         state.update(step(state))
     return state
 
@@ -3281,10 +3503,12 @@ def build_langgraph():
 
     graph = StateGraph(RagState)
     graph.add_node("load_documents", load_documents)
+    graph.add_node("plan_search", plan_search)
     graph.add_node("retrieve_documents", retrieve_documents)
     graph.add_node("generate_answer", generate_answer)
     graph.set_entry_point("load_documents")
-    graph.add_edge("load_documents", "retrieve_documents")
+    graph.add_edge("load_documents", "plan_search")
+    graph.add_edge("plan_search", "retrieve_documents")
     graph.add_edge("retrieve_documents", "generate_answer")
     graph.add_edge("generate_answer", END)
     return graph.compile()
@@ -3295,27 +3519,55 @@ compiled_graph = build_langgraph()
 
 @app.get("/health")
 def health():
-    return {"status": "UP", "langgraph": compiled_graph is not None}
+    return {"status": "UP", "langgraph": compiled_graph is not None, "generation": local_models.generation_mode()}
 
 
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest):
+    if local_models.generation_mode() == "local" and os.getenv("RAG_DIALOG_VERSION", "08") == "08":
+        result = consultation.handle(request, fetch_documents, lookup_conditions, clauses.answer, requested_banks)
+        return AskResponse(question=request.question.strip(), **result)
+    return legacy_ask(request)
+
+
+def legacy_ask(request: AskRequest):
     original_question = request.question.strip()
-    effective_question = rewrite_question_with_context(original_question, request.history)
+    bank = request.bank
+    banks = requested_banks(original_question)
+    if any(name != bank for name in banks):
+        return AskResponse(question=original_question, status="DIRECT", citations=[],
+                           answer=f"{bank} 예적금 공시만 조회할 수 있습니다. 다른 은행을 조회하려면 은행을 변경해 주세요.")
 
-    direct_response = build_direct_response(effective_question)
-    if direct_response is not None:
-        return AskResponse(
-            question=original_question,
-            answer=direct_response.answer,
-            citations=direct_response.citations,
-            status=direct_response.status,
-        )
-
-    if compiled_graph is None:
-        result = run_fallback_graph(effective_question)
+    history = [m for m in request.history if all(name == bank for name in requested_banks(m.content))]
+    if local_models.generation_mode() == "local":
+        effective_question = original_question
+    elif bank == "BNK부산은행" and not live_catalog_available() and not fetch_documents(bank).empty:
+        # The original demo summaries were built exclusively from Busan PDFs.
+        effective_question = rewrite_question_with_context(original_question, history)
+        direct_response = build_direct_response(effective_question)
+        if direct_response is not None:
+            return AskResponse(question=original_question, answer=direct_response.answer,
+                               citations=direct_response.citations, status=direct_response.status)
     else:
-        result = compiled_graph.invoke({"question": effective_question})
+        if is_unsupported_scope_question(original_question) or is_greeting_question(original_question) or is_help_question(original_question):
+            return AskResponse(question=original_question, status="DIRECT", citations=[],
+                               answer=f"{bank} 예적금 공시에서만 답변합니다. 상품명과 궁금한 조건을 알려주세요.")
+        effective_question = original_question
+        if not banks and len(normalize_key(original_question)) <= 14:
+            previous = next((m.content for m in reversed(history) if m.role == "user"), "")
+            if previous and not any(term in original_question for term in ("적금", "예금", "통장", "청약")):
+                # Keep the product, without letting the previous question's intent win.
+                names = detect_products(previous, fetch_documents(bank))
+                if len(names) == 1:
+                    effective_question = f"{names[0]} {original_question}"
+
+    initial = {"question": effective_question, "bank": bank, "original": original_question,
+               "history": [{"role": m.role, "content": m.content[:500]} for m in history[-10:]
+                           if m.role in ("user", "assistant")]}
+    result = run_fallback_graph(initial) if compiled_graph is None else compiled_graph.invoke(initial)
+    logging.getLogger("uvicorn.error").info("bank=%s mode=%s retrieval=%s status=%s",
+                                            bank, local_models.generation_mode(),
+                                            result.get("retrieval", "none"), result["status"])
 
     return AskResponse(
         question=original_question,
