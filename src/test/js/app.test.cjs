@@ -10,27 +10,34 @@ const script = readFileSync(path.join(__dirname, "../../main/resources/static/ap
 const bank = "BNK경남은행";
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
-function element() {
+function element(tagName) {
     const selectors = new Map();
     return {
-        children: [], events: {}, style: {setProperty() {}}, classList: {toggle() {}},
+        tagName, children: [], events: {}, style: {setProperty() {}}, classList: {toggle() {}},
+        get firstElementChild() { return this.children[0]; },
         addEventListener(event, fn) { this.events[event] = fn; },
         querySelector(key) {
+            if (key === ".starter-questions") {
+                return this.children.find(child => child.className === "starter-questions") ?? null;
+            }
             if (!selectors.has(key)) selectors.set(key, element());
             return selectors.get(key);
         },
         querySelectorAll() { return []; },
-        appendChild(child) { this.children.push(child); },
+        appendChild(child) {
+            this.children.push(child);
+            child.remove = () => { this.children = this.children.filter(item => item !== child); };
+        },
         replaceChildren() { this.children = []; },
-        focus() {}, blur() {}, scrollIntoView() {}
+        focus() { this.focused = true; }, blur() {}, scrollIntoView() {}
     };
 }
 
-function chat(crypto = webcrypto) {
+function chat(crypto = webcrypto, {mobile = false, replay = false} = {}) {
     const document = {...element(), body: element(), documentElement: element(), createElement: element};
     const requests = [];
     const context = vm.createContext({
-        window: {crypto, matchMedia: element, addEventListener() {}},
+        window: {crypto, matchMedia: () => ({...element(), matches: mobile}), addEventListener() {}},
         AbortController, document,
         // Intentionally allow aborted requests to finish out of order.
         fetch: (url, {signal, body}) => new Promise(resolve => requests.push({
@@ -42,10 +49,82 @@ function chat(crypto = webcrypto) {
     vm.runInContext(script, context);
     const get = selector => document.querySelector(selector);
     const select = bank => get("#bank-picker").events.click({target: {closest: () => ({dataset: {bank}})}});
-    select(bank);
+    if (!replay) select(bank);
     return {get, select, requests, ask: context.ask, messages: get("#chat-messages"),
+        appendUser: context.appendUser, appendBot: context.appendBot,
         send: get("#chat-form").querySelector(".chat-send")};
 }
+
+function starters(messages) {
+    return messages.querySelector(".starter-questions")?.querySelector(".starter-grid").children ?? [];
+}
+
+test("each keyboard-accessible starter sends the displayed question once in the selected bank's session", async () => {
+    const {get, select, requests, messages, send} = chat();
+    const questions = ["어떤 상품이 있나요?", "매달 30만원씩 1년 모으고 싶어요", "예금과 적금은 어떻게 달라요?"];
+    const otherBank = "BNK부산은행";
+    for (const [i, question] of questions.entries()) {
+        if (i === 1) get("#chat-new").events.click();
+        if (i === 2) {
+            get("#chatbot-close").events.click();
+            select(otherBank);
+        }
+        const buttons = starters(messages);
+        assert.deepEqual(buttons.map(button => button.textContent), questions);
+        assert.ok(buttons.every(button => button.tagName === "button" && button.type === "button"));
+        assert.ok(buttons[0].focused);
+        assert.equal(requests.length, i);
+        const turn = buttons[i].events.click();
+        await buttons[i].events.click();
+        assert.equal(requests.length, i + 1);
+        assert.equal(send.disabled, true);
+        assert.equal(starters(messages).length, 0);
+        const {url, body, reply} = requests[i];
+        assert.equal(url, "/api/ask");
+        assert.match(body.sessionId, uuid);
+        assert.notEqual(body.sessionId, requests[i - 1]?.body.sessionId);
+        assert.deepEqual(body, {question, bank: i === 2 ? otherBank : bank, sessionId: body.sessionId, history: []});
+        assert.ok(messages.children[2].innerHTML.includes(question));
+        reply("답변");
+        await turn;
+        assert.equal(starters(messages).length, 0);
+        assert.equal(send.disabled, false);
+    }
+});
+
+test("mobile starters avoid focusing the input and preserve a draft for manual follow-up", async () => {
+    const {get, requests, messages} = chat(webcrypto, {mobile: true});
+    const input = get("#chat-input");
+    input.value = "  조건은요?  ";
+    const turn = starters(messages)[0].events.click();
+    assert.ok(!input.focused);
+    requests[0].reply("상품 안내");
+    await turn;
+    const submit = () => get("#chat-form").events.submit({preventDefault() {}});
+    const followUp = submit();
+    assert.equal(requests[1].body.question, "조건은요?");
+    assert.deepEqual(requests[1].body.history.map(item => item.content), ["어떤 상품이 있나요?", "상품 안내"]);
+    requests[1].reply("조건 안내");
+    await followUp;
+
+    get("#chat-new").events.click();
+    input.value = "  ";
+    await submit();
+    assert.equal(starters(messages).length, 3);
+    input.value = "매달 10만원";
+    const manual = submit();
+    assert.equal(starters(messages).length, 0);
+    requests[2].reply("안내");
+    await manual;
+});
+
+test("offline transcript rendering never adds starter buttons or sends requests", () => {
+    const {appendUser, appendBot, messages, requests} = chat(webcrypto, {replay: true});
+    appendUser("상품");
+    appendBot("답변");
+    assert.deepEqual(messages.children.map(row => row.className), ["user-row", "bot-row"]);
+    assert.equal(requests.length, 0);
+});
 
 test("natural-language reset keeps the bank and replaces the UUID, history and transcript", async () => {
     const {requests, messages, ask, send} = chat();
@@ -59,7 +138,8 @@ test("natural-language reset keeps the bank and replaces the UUID, history and t
     requests[1].reply("경남은행 상담을 다시 시작합니다.", "RESET");
     await reset;
     assert.equal(send.disabled, false);
-    assert.equal(messages.children.length, 2);
+    assert.equal(messages.children.length, 3);
+    assert.equal(starters(messages).length, 3);
     assert.match(messages.children[0].innerHTML, /경남은행 상담을 다시 시작합니다/);
     const next = ask("안녕");
     assert.equal(requests[2].body.bank, bank);
@@ -95,7 +175,8 @@ test("new chat rotates the UUID even on LAN previews without randomUUID", async 
     get("#chat-new").events.click();
     requests[0].reply("이전 답변");
     await first;
-    assert.equal(messages.children.length, 2);
+    assert.equal(messages.children.length, 3);
+    assert.equal(starters(messages).length, 3);
     const second = ask("새 질문");
     assert.match(requests[1].body.sessionId, uuid);
     assert.notEqual(requests[0].body.sessionId, requests[1].body.sessionId);
