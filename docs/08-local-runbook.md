@@ -1,0 +1,81 @@
+# 로컬 상담 08 재현과 인수인계
+
+검증은 단일 사용자, Mac mini M4 16GB, Python 3.12, llama.cpp CPU, 문맥 6,144, 추론 4스레드, 배치 6스레드, temperature 0, seed 42로 진행했다. 평가 서버는 합성 입력, 모델 원출력과 발췌문을 기록하므로 루프백에만 띄운다. 일반 실행은 [프로젝트 실행 순서](../README.md#실행-순서)를 따른다.
+
+## 검증 준비
+
+1. [스냅샷](results/08/snapshot.json)의 모델과 같은 버전의 PDF를 준비한다. 모델은 `python scripts/download_dialog_models.py`로 확인한다. PDF와 DB 본문은 같은 동기화 시점의 사본이어야 한다. 새로 동기화하면 문서와 ID가 바뀔 수 있다.
+2. 격리한 MySQL에 `finance_rag` 스키마와 활성 공시만 복사한다. 사용자 이력·피드백·계정은 복사하지 않는다. 이 작업에서 사용한 MySQL 8.4는 127.0.0.1의 33318 포트였다. 로컬 폐기용 DB가 필요하면 먼저 `/Users/Joseph/.local/share/temp-mysql/README.md`를 읽고 `/Users/Joseph/.local/bin/temp-mysql run`과 `cleanup`으로 수명을 관리한다. 기존 3306 서버와 데이터 폴더는 건드리지 않는다.
+3. 저장소 루트에서 각 터미널에 다음 환경을 설정한다. 예시는 네트워크가 격리된 시험 계정 기준이다. 실제 비밀번호는 결과물에 넣지 않는다. `DB_URL`은 Spring, `DB_HOST`와 `DB_PORT`는 Python용이다.
+
+```bash
+source rag-service/.venv-rag-py312/bin/activate
+export PYTHONPATH="$PWD/rag-service:$PWD/scripts"
+export DB_HOST=127.0.0.1 DB_PORT=33318 DB_NAME=finance_rag
+export DB_URL='jdbc:mysql://127.0.0.1:33318/finance_rag?serverTimezone=Asia/Seoul&characterEncoding=UTF-8'
+export DB_USERNAME=root DB_PASSWORD=''
+export BNK_SYNC_ENABLED=false SERVER_ADDRESS=127.0.0.1
+export RAG_GENERATION_MODE=local RAG_DIALOG_VERSION=08 RAG_RETRIEVAL_MODE=hybrid
+export RAG_SERVICE_BASE_URL=http://127.0.0.1:18282 SERVER_PORT=18283 EVAL_PORT=18282
+export RUN="$PWD/scripts/holdout/private/reproduction"
+export EVAL_TRACE="$RUN/stages.jsonl"
+```
+
+실행별로 새 경로를 지정한다. 같은 파일에 서로 다른 실행을 합치지 않는다.
+
+```bash
+set -e
+umask 077
+mkdir -p scripts/holdout/private
+mkdir "$RUN"
+python -m unittest discover -s scripts
+(cd scripts/holdout && python -m unittest discover)
+node --test src/test/js/app.test.cjs
+./gradlew test bootJar
+python scripts/freeze_catalog.py > "$RUN/snapshot.json"
+cmp docs/results/08/snapshot.json "$RUN/snapshot.json"
+```
+
+## 실행과 계측
+
+별도 터미널에서 아래 세 프로세스를 실행한다. 장애용 Spring은 RAG가 없는 루프백 포트를 사용한다. 모델을 바꿀 때는 현재 평가 Python을 먼저 종료한다. 8B는 [공식 GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/7c41481f57cb95916b40956ab2f0b139b296d974)의 `Qwen3-8B-Q4_K_M.gguf`를 `models/08-qwen8b.gguf`로 준비하고 평가 Python에만 `EVAL_GGUF=1`을 준다. 평가 서버가 로드 전에 SHA-256을 대조한다.
+
+```bash
+java -Xmx384m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
+SERVER_PORT=18284 RAG_SERVICE_BASE_URL=http://127.0.0.1:18289 java -Xmx384m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
+EVAL_PROBES="$RUN/probes.jsonl" python scripts/eval_server.py
+```
+
+`EVAL_PROBES`를 지정하면 서버 시작 전에 A~C를 실행한다. 최초 상담 적재 시간을 측정할 때는 이를 생략한다. `RAG_DIRECT_ROWS=0`으로 새 평가 Python을 띄우면 직접 추출을 끈 상담을 측정한다. 개발 상담과 속도 검사는 같은 서버에서 동시에 실행하지 않는다.
+
+```bash
+curl -fsS http://127.0.0.1:18282/health
+python scripts/dev_dialog.py --url http://127.0.0.1:18283/api/ask > "$RUN/dev.jsonl"
+python scripts/measure_latency.py --trace "$EVAL_TRACE" > "$RUN/speed.jsonl"
+python scripts/soak_dialog.py "$PY_PID" "$SPRING_PID" "$MYSQL_PID" > "$RUN/soak.jsonl"
+```
+
+마지막 줄의 세 PID는 실제 시험 프로세스에서 확인한다. 평가 트래픽과 함께 관측하려면 `--monitor-only`로 시계를 먼저 시작하고 다른 터미널에서 위 상담과 속도 시험을 진행한다. 남은 구간에는 기본 부하를 건다. OS 전체 스왑과 세 프로세스 RSS를 5초마다 기록한다. RSS 합계는 공유 페이지를 중복 계산할 수 있다. [검색 D](08-retrieval.md)와 [임베딩 비교](08-embeddings.md)는 각각의 고정 질문과 재현 명령을 따른다.
+
+## 비공개 평가와 판정
+
+[평가 도구](../scripts/holdout/README.md)의 입력 규격과 CSV 검수 지침을 따른다. 두 번의 사용 이력이 있는 세트를 새 버전의 최종 성적으로 재사용하지 않는다. 회귀 재현과 최종 검증은 구분한다. 최초 세트는 `BNK_EVAL_CORPUS=first`, 두 번째는 `BNK_EVAL_CORPUS=replacement`로 설정한다. 같은 값을 실행·추적·판정·화면 생성에 계속 사용한다. `$RUN/meta.json`에 제품 커밋과 모델 해시, 양자화, 프롬프트 버전을 고정한다. 결과 경로가 이미 있으면 중단된다.
+
+```bash
+export BNK_EVAL_CORPUS=replacement
+python scripts/holdout/corpus.py --raw data/raw
+python scripts/holdout/run.py --execute --raw data/raw --meta "$RUN/meta.json" \
+  --url http://127.0.0.1:18283/api/ask --fault-url http://127.0.0.1:18284/api/ask --out "$RUN/result"
+python scripts/holdout/traces.py "$RUN/result" "$EVAL_TRACE"
+python scripts/holdout/score.py "$RUN/result" --trace "$RUN/result/trace.jsonl"
+python scripts/replay_ui.py --revision "$(git rev-parse HEAD)" --holdout "$RUN/result"
+python scripts/holdout/report.py "$RUN/result"
+```
+
+`review.csv`는 사람의 검수용이다. 완성한 후 같은 `score.py` 명령에 `--review "$RUN/result/review.csv"`를 덧붙인다. API를 다시 호출할 필요가 없다. 자동 실패와 격리 위반은 검수 칸으로 없앨 수 없다. PDF 자체와 인용 범위, 가능·불가와 예외, 재질문, 후보 순서 및 본문 가독성을 대조한다. `screens.html`은 현행 HTML과 렌더러에 응답을 넣은 오프라인 재생본이다. 실제 PDF 응답과 대화 전환은 실서버에서 확인한다.
+
+## 복구와 정리
+
+- 문장 생성만 끌 때는 `RAG_REALIZE=0`으로 Python을 다시 시작한다. 질문 분류는 계속 모델을 사용할 수 있다.
+- 이전 상담 로직은 `RAG_DIALOG_VERSION=07 RAG_GENERATION_MODE=local`로 Python을 다시 시작한다. Spring과 UI의 출처 검사까지 이전 버전으로 재현하려면 기존 작업을 보존한 뒤 `baseline/local-dialog-08`의 `7e92653`에서 빌드하고 해당 버전의 Python과 함께 실행한다. 기존 모델·공시 파일과 DB 스키마를 유지한다. 브라우저는 새로고침하고 은행을 다시 선택한다.
+- 시험 부하, Python, 정상·장애용 Spring과 로컬 재생 서버를 종료한다. 그 뒤에만 임시 도구로 해당 시험 루트의 MySQL을 정리한다. 종료와 파일 사용 해제를 검증하지 못하면 데이터를 보존한다.
