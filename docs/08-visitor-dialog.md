@@ -2,7 +2,7 @@
 
 첫 방문자의 첫 질문은 상품명이 아닐 수 있다. 이미 가진 돈을 언제까지 맡길지, 앞으로 얼마씩 모을지, 어떤 목적으로 쓸지부터 대화를 시작한다. 설명서를 근거로 확인할 수 있는 조건과 사용자가 알려 준 계획을 구분하는 것이 핵심이다.
 
-[시나리오 44종](../scripts/visitor_dialog.py) · [현재 시연판 재생](results/08/preview.html) · [3차 시험 버전 재생](results/08/visitors.html) · [검증 판정표](08-local-model-results.md)
+[시나리오 44종](../scripts/visitor_dialog.py) · [5ddc8a5 재생](results/08/preview.html) · [3차 시험 버전 재생](results/08/visitors.html) · [검증 판정표](08-local-model-results.md)
 
 ## 고객 입장에서 시연하기
 
@@ -29,7 +29,7 @@
 
 ## 실측 결과와 한계
 
-추가 회귀 버전 `33ecae8`의 [새 상품 검색과 금액 정정 예시](08-disclosure-regression.md) 및 [실제 API 312턴](results/08/regression/33ecae8/visitors.json)을 별도로 기록했다. 새 상담은 [18287](http://127.0.0.1:18287/)에서 시작한다.
+추가 회귀 버전 `33ecae8`의 [새 상품 검색과 금액 정정 예시](08-disclosure-regression.md) 및 [실제 API 312턴](results/08/regression/33ecae8/visitors.json)을 별도로 기록했다. 새 상담은 [18295](http://127.0.0.1:18295/)에서 [목표액 수정과 비교 복귀](08-session-recovery.md)를 확인한다.
 
 2026-12-13에 은행별 44개, 합계 88개 상담을 실행했다. 순차 요청으로 매번 실제 답변에서 다음 질문을 정했다. 은행 전환과 초기화 전후를 나눠 92개 화면으로 재생한다. 표의 응답 상태는 서버가 선택한 처리 경로다. 상담 성공 여부는 이 숫자만으로 판정할 수 없다.
 

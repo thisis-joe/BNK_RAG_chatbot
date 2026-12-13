@@ -38,16 +38,17 @@ cmp docs/results/08/snapshot.json "$RUN/snapshot.json"
 
 ## 로컬 시연
 
-위 환경을 설정한 터미널 두 개에서 한 줄씩 실행한다. 평가 파일에 대화가 남지 않도록 시연용 Python은 추적기를 사용하지 않는다. 브라우저로 http://127.0.0.1:18287/ 를 연다. 같은 포트를 이미 쓰고 있으면 중복 실행하지 않는다. [시연 순서](08-visitor-dialog.md)와 [대화 보존 범위](../rag-service/README.md)를 확인한다.
+위 환경을 설정한 두 터미널에서 Python과 Spring을 각각 실행한다. Python 실행 전에 해당 터미널에서 EVAL_TRACE 환경 변수를 해제한다. 평가 파일에 대화가 남지 않도록 시연용 Python은 추적기를 사용하지 않는다. 브라우저로 http://127.0.0.1:18295/ 를 연다. 같은 포트를 이미 쓰고 있으면 중복 실행하지 않는다. [시연 순서](08-visitor-dialog.md)와 [대화 보존 범위](../rag-service/README.md)를 확인한다.
 
 ```bash
-RAG_REALIZE=0 python -m uvicorn app:app --host 127.0.0.1 --port 18288 --no-access-log
-SERVER_PORT=18287 RAG_SERVICE_BASE_URL=http://127.0.0.1:18288 java -Xmx256m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
+unset EVAL_TRACE
+RAG_CLASSIFY_TIMEOUT_MS=1200 RAG_REALIZE=0 python -m uvicorn app:app --host 127.0.0.1 --port 18296 --no-access-log
+SERVER_PORT=18295 RAG_SERVICE_BASE_URL=http://127.0.0.1:18296 java -Xmx256m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
 ```
 
-저장소 루트의 별도 터미널에서 위 DB 환경으로 `python scripts/check_tab_session.py --port 18287`를 실행하면 양 은행에서 17번째 요청의 예산 유지, 초기화와 타행·다른 탭 재사용 거절을 확인한다. 이 검사는 지정한 시험 DB에서 합성 질문만 대상으로 이력 건수 변화를 비교한다. 같은 문장을 다른 탭이나 부하 시험기에서 구버전 API로 동시에 보내면 집계가 섞일 수 있다.
+저장소 루트의 별도 터미널에서 위 DB 환경으로 `python scripts/check_tab_session.py --port 18295`를 실행하면 양 은행에서 17번째 요청의 예산 유지, 초기화와 타행·다른 탭 재사용 거절을 확인한다. 이 검사는 지정한 시험 DB에서 합성 질문만 대상으로 이력 건수 변화를 비교한다. 같은 문장을 다른 탭이나 부하 시험기에서 구버전 API로 동시에 보내면 집계가 섞일 수 있다.
 
-[최신 시연판](08-disclosure-regression.md) `33ecae8`에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
+[최신 시연판](08-session-recovery.md) `e556d62`에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
 
 ## 실행과 계측
 
@@ -124,9 +125,9 @@ python scripts/holdout/diagnose.py "$D"
 
 ## 유지 중인 로컬 시연 환경
 
-2026-12-13 검증 종료 후 사용자 요청으로 구버전 기록과 시험 DB를 정리했다. 현재 18287과 18288이 최신 시연이고, 이미 열린 탭의 서명을 보존하기 위해 기존 시연 18285와 18286도 유지했다. 두 시연 사이에 상담을 전달하지 않는다. 시연 전용 DB는 루프백 33318의 `/private/tmp/bnk08-01a26edd/scratchpad/mysql-preview`다. 이전 시험 DB와 구분된다. 공시만 옮긴 뒤 이 인스턴스의 `super_read_only`를 켰다. 시연 화면에서 이력을 쓰지 않으며, 이 DB에서는 구버전의 이력 저장과 동기화도 불가능하다. 자동 재시작은 설정하지 않았다. 사용자 상담 중에는 Python을 다시 시작하면 기존 탭 서명 검증이 풀리므로 주의한다.
+2026-12-13 검증 종료 후 사용자 요청으로 구버전 기록과 시험 DB를 정리했다. 현재 18295와 18296이 최신 시연이다. 이미 열린 탭의 서명을 보존하기 위해 이전 시연 18287·18288과 18285·18286을 유지했다. 상담은 시연 간에 전달하지 않는다. 여러 포트에서 동시에 모델을 사용하면 응답이 늦어질 수 있다. 시연 전용 DB는 루프백 33318의 `/private/tmp/bnk08-01a26edd/scratchpad/mysql-preview`다. 이전 시험 DB와 구분된다. 공시만 옮긴 뒤 이 인스턴스의 `super_read_only`를 켰다. 시연 화면에서 이력을 쓰지 않으며, 이 DB에서는 구버전의 이력 저장과 동기화도 불가능하다. 자동 재시작은 설정하지 않았다. 사용자 상담 중에는 Python을 다시 시작하면 기존 탭 서명 검증이 풀리므로 주의한다.
 
-나중에 시연을 중단하고 폐기할 때는 18287·18288 및 18285·18286의 실제 리스너와 명령을 확인해 해당 시연 프로세스만 먼저 종료한다. `/Users/Joseph/.local/share/temp-mysql/README.md`를 읽고, 이 시연 경로와 데이터 폴더가 일치하는지 확인한 뒤에만 `/Users/Joseph/.local/bin/temp-mysql cleanup /private/tmp/bnk08-01a26edd/scratchpad/mysql-preview --timeout 30`을 사용한다. 종료·파일 확인에 실패하면 직접 삭제하지 않는다.
+나중에 시연을 중단하고 폐기할 때는 18295·18296, 18287·18288 및 18285·18286의 실제 리스너와 명령을 확인해 해당 시연 프로세스만 먼저 종료한다. `/Users/Joseph/.local/share/temp-mysql/README.md`를 읽고, 이 시연 경로와 데이터 폴더가 일치하는지 확인한 뒤에만 `/Users/Joseph/.local/bin/temp-mysql cleanup /private/tmp/bnk08-01a26edd/scratchpad/mysql-preview --timeout 30`을 사용한다. 종료·파일 확인에 실패하면 직접 삭제하지 않는다.
 
 ## 복구와 정리
 
