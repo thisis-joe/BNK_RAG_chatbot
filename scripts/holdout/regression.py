@@ -56,5 +56,6 @@ def replay():
 
 
 if __name__ == "__main__":
-    with patch.dict(os.environ, RAG_REALIZE="0"), patch.object(consultation, "classify", return_value=[]):
+    with (patch.dict(os.environ, RAG_REALIZE="0"), patch.object(consultation, "classify", return_value=[]),
+          patch("discovery.unclear", return_value="other")):
         print(json.dumps(replay(), ensure_ascii=False, indent=2))
