@@ -29,7 +29,15 @@ def vocabulary(names):
             continue
         exact[full].add(name)
         title = re.sub(r"^\s*\(상품설명서\)\s*", "", name)
-        for form in (title, re.sub(r"\([a-zA-Z]+\)", "", title)):
+        translated = re.sub(r"\([a-zA-Z]+\)", "", title)
+        spoken = re.sub(r"dream", "드림", translated, flags=re.I)
+        spoken = re.sub(r"^the", "더", spoken, flags=re.I)
+        abbreviation = re.search(r"\(([A-Z]{2,5})\)$", title)
+        if abbreviation:
+            code = abbreviation[1].lower()
+            # A code also used in another contract's name is not unique.
+            choices[code].update(n for n in names if code in plain(n))
+        for form in (title, translated, spoken):
             key = plain(form)
             short = re.sub(r"^(?:bnk)?(?:부산은행|경남은행)|^bnk", "", key)
             if key not in FAMILIES:
@@ -40,11 +48,27 @@ def vocabulary(names):
     return tuple((key, tuple(sorted(products))) for key, products in choices.items() if key)
 
 
+def catalog_names(docs):
+    if "title" not in docs:
+        return tuple(sorted(docs.product_name.dropna().unique()))
+    title = docs.title.fillna("")
+    primary = ~title.str.contains("특약|약관")
+    described = set(docs.loc[primary & title.str.contains(r"상품설명서 p\d+-\d+$"), "product_name"].dropna())
+    keys = {plain(name) for name in described}
+    # A title lacking a document type can be a supplement. Do not merge its
+    # pages into an explicitly labelled disclosure with the same spelling.
+    names = described | {n for n in docs.loc[primary, "product_name"].dropna() if plain(n) not in keys}
+    aliases = dict(vocabulary(tuple(sorted(names))))
+    for name, heading in docs.loc[~primary, ["product_name", "title"]].itertuples(index=False, name=None):
+        if (isinstance(name, str) and plain(name) not in aliases and len(plain(name)) >= 4
+                and re.fullmatch(r"BNK(?:경남|부산)은행 " + re.escape(name) + r" 특약 p\d+-\d+", heading)
+                and re.fullmatch(r"[가-힣A-Za-z0-9 ]+", name)):
+            names.add(name)
+    return tuple(sorted(names))
+
+
 def resolve(question, docs, previous=()):
-    rows = docs
-    if "title" in docs:
-        rows = docs[~docs.title.fillna("").str.contains("특약|약관", regex=True)]
-    names = tuple(sorted(rows.product_name.dropna().unique()))
+    names = catalog_names(docs)
     # Preserve character positions so amounts embedded in a product never set a slot.
     positions = [i for i, char in enumerate(question) if plain(char)]
     text = plain(question)
@@ -52,6 +76,10 @@ def resolve(question, docs, previous=()):
     for key, products in vocabulary(names):
         start = text.find(key)
         while start >= 0:
+            if key.isascii() and key.isalpha() and (
+                    re.search("[a-z0-9]$", text[:start]) or re.match("[a-z0-9]", text[start+len(key):])):
+                start = text.find(key, start + len(key))
+                continue
             spans.append((start, -len(key), key, products))
             start = text.find(key, start + len(key))
     end = 0

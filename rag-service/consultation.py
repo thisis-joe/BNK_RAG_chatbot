@@ -227,6 +227,12 @@ def respond(state, question, docs, lookup, answer):
         state.facts.get(f) and state.facts[f].turn == state.turn for f in ("months", "monthly", "lump"))
     explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
     unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
+    # An account used for a transfer, payout or linkage can qualify the
+    # existing contract. An unrecognized product name still needs clarification.
+    if previous and unknown and unknown[0].endswith(("계좌", "통장")) and (
+            unknown[0] in {"연결계좌", "출금계좌", "입금계좌", "결제계좌", "지급계좌", "자동이체계좌"}
+            or has(text, ("연결계좌", "통장보유", "통장소지", "통장가입여부"))):
+        unknown = None
     if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
         state.clear_product()
         return message("말씀하신 상품을 정확히 확인하지 못했어요. 공시에 적힌 전체 이름을 알려주세요.")
