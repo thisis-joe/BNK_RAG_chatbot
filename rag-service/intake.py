@@ -134,7 +134,8 @@ def recall(state, kind):
         labels = []
         for c in citations:
             page = re.search(r" p(\d+)-\d+$", c["title"])
-            location = c["productName"] + (f" 설명서 {page[1]}쪽" if page else " 설명서")
+            kind = next((w for w in ("특약", "약관") if w in c["title"]), "설명서")
+            location = c["productName"] + " " + kind + (f" {page[1]}쪽" if page else "")
             if location not in labels:
                 labels.append(location)
         answer = state.bank + "의 " + ", ".join(labels) + "에서 확인했어요. 아래 ‘답변근거’를 펼치면 인용문과 PDF가 있어요."

@@ -14,6 +14,7 @@ import intake
 import tab_state
 import grounded
 import fine_passages
+import evidence_search
 from product_scope import resolve
 from guidance import boundaries, guidance, limit_answer
 from followup import reference, contextual_topics
@@ -127,16 +128,23 @@ def save(state, result, names, topics, docs, origin):
     return result
 
 
-def detail(state, docs, names, question, origin, limits):
+def detail(state, docs, names, question, origin, limits, remainder):
     """Return the complete matching passage only for an explicitly resolved product."""
     if len(names) != 1:
         return None
-    matches = fine_passages.find(state.bank, docs, names[0], question)
-    if not matches:
-        return None
-    clause = matches[0]
-    result = dict(answer=f"{names[0]} 설명서의 관련 문구예요.\n{clause.value}",
-                  status="OK", citations=[span.citation() for span in clause.spans])
+    matches = [] if has(remainder, ("특약", "약관")) else fine_passages.find(state.bank, docs, names[0], question)
+    if matches:
+        clause = matches[0]
+        intro, status = "설명서의 관련 문구예요.", "OK"
+    else:
+        ranked = evidence_search.search(state.bank, docs, remainder, names)
+        clause = evidence_search.related(ranked, names[0], remainder)
+        if not clause:
+            return None
+        intro = "공시에서 관련 문구를 찾았어요. 말씀하신 상황에 그대로 적용되는지는 확인이 필요해요."
+        status = "INSUFFICIENT_EVIDENCE"
+    result = dict(answer=f"{names[0]} {intro}\n{clause.value}",
+                  status=status, citations=[span.citation() for span in clause.spans])
     if limits:
         result = limit_answer(limits, state.bank, result)
     state.set("intent", "조건조회", "interpretation")
@@ -300,6 +308,12 @@ def respond(state, question, docs, lookup, answer):
         text, ("전영업일", "전날", "앞당", "전이요", "전자", "지나", "지난", "다음", "후자", "뒤에", "후에"))
     if holiday_date or holiday_interest:
         labels = ["휴일 만기"]
+    if len(names) == 1 and has(text, ("특약", "약관")):
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
+        if found:
+            return found
+        return save(state, message("요청하신 약관이나 특약에서 해당 조항을 확인하기 어려워요. 상품설명서로도 확인하려면 ‘설명서의 가입기간’처럼 묻고 싶은 항목을 알려 주세요.", "INSUFFICIENT_EVIDENCE"),
+                    names, labels, docs, origin)
     if len(names) == 1 and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
         result = lookup({"bank": state.bank}, docs[docs.product_name == names[0]], question,
                         [dict(role="user", content=names[0])])
@@ -322,7 +336,7 @@ def respond(state, question, docs, lookup, answer):
             labels.append("가입대상")
     searched_detail = not labels and not compare and not explore and len(names) == 1
     if searched_detail:
-        found = detail(state, docs, names, question, origin, limits)
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
         if found:
             return found
         if limits:
@@ -349,7 +363,7 @@ def respond(state, question, docs, lookup, answer):
         return conversation.insufficient()
     if (not searched_detail and not result["citations"] and len(names) == len(labels) == 1 and not alone and not age_now
             and not enrollment and labels[0] not in ("기본금리", "만기후이율", "예금자보호")):
-        found = detail(state, docs, names, question, origin, limits)
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
         if found:
             return found
     if len(result.get("products", [])) == 2:
