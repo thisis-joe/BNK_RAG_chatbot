@@ -254,3 +254,34 @@ class ConsultationTests(TestCase):
             page("상품특징\n외화 적립식", name="샘플외화적금", number=2)])
         reply = self.ask("외화적금도 있나요?")
         self.assertEqual({c.productName for c in reply.citations}, {"샘플외화적금"})
+
+    def test_adding_a_named_comparison_partner_keeps_the_first_contract(self):
+        self.ask("정기예금의 가입기간은?")
+        reply = self.ask("정기적금이랑 비교해줘")
+        self.assertIn("|조건|정기예금|정기적금|", reply.answer)
+        self.assertIn("|가입기간|", reply.answer)
+        self.assertNotIn("|가입금액|", reply.answer)
+
+    def test_duplicate_contract_asks_for_one_missing_partner(self):
+        reply = self.ask("정기적금과 정기적금 가입기간 비교")
+        self.assertEqual((reply.status, reply.citations), ("CLARIFY", []))
+        self.assertIn("정기적금", reply.answer)
+        self.assertIn("다른 상품", reply.answer)
+        reply = self.ask("정기예금이요")
+        self.assertIn("|조건|정기적금|정기예금|", reply.answer)
+        self.assertIn("|가입기간|", reply.answer)
+
+    def test_correcting_term_keeps_the_question_and_the_pair(self):
+        self.ask("정기적금과 정기예금 1년 가입대상 비교")
+        answer = self.ask("아니다, 9개월로 정정해줘")
+        self.assertIn("|가입대상|", answer.answer)
+        self.assertIn("|조건|정기적금|정기예금|", answer.answer)
+        self.assertIn("9개월", self.ask("내 조건은?").answer)
+        self.assertNotIn("|가입대상|", self.ask("그럼 가입기간만 알려줘").answer)
+
+    def test_retention_question_is_not_an_instruction_to_erase_my_plan(self):
+        self.ask("월 16만원 1년 적금 추천해줘")
+        response = self.ask("상담 기록은 언제 지워지나요?")
+        self.assertNotEqual(response.status, "RESET")
+        self.assertIn("160,000원", self.ask("내 조건 다시 알려줘").answer)
+        self.assertEqual(self.ask("상담 기록을 지워줘").status, "RESET")

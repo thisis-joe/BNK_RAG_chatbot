@@ -156,9 +156,19 @@ def respond(state, question, docs, lookup, answer):
     limits = boundaries(text)
     if limits and not names and (not topics(text) or has(text, ("실시간", "잔여", "남은한도"))):
         return limit_answer(limits, state.bank)
-    if len(names) == 1 and state.get("active") and names[0] != state.get("active") and has(
-            text, ("그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑")):
-        names.insert(0, state.get("active"))
+    partner = state.get("pending") == "compare_partner"
+    comparing = has(text, ("비교", "차이", "그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑"))
+    added = False
+    if len(names) == 1 and (comparing or partner) and not has(text, ("말고", "대신", "비교하지")):
+        active = state.get("active")
+        if active and active != names[0] and plain(question).count(plain(names[0])) < 2:
+            names.insert(0, active)
+            added = True
+        elif comparing or text in ("", "이요", "요"):
+            prompt = message(f"{names[0]}과 비교할 다른 상품 이름을 알려 주세요.")
+            saved = save(state, prompt, names, topics(text) or state.get("topics", []), docs, "user")
+            state.set("pending", "compare_partner", "server")
+            return saved
     if not names and has(text, ("다시말", "쉽게", "풀어서", "재설명", "다시설명", "요약", "간단히", "다시정리", "한줄로")) and not topics(text):
         if not state.last or not checked(state.last, state.bank, docs, previous):
             return message("어떤 상품의 조건을 다시 설명해 드릴까요?")
@@ -234,6 +244,14 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = contextual_topics(text, quantities, topics(text), state, compare)
+    if added and not labels and state.get("topics"):
+        labels = list(state.get("topics"))
+    # Correcting a number updates the plan without replacing the requested conditions.
+    if (origin == "context" and state.get("topics") and not topics(text)
+            and has(text, ("아니", "정정", "수정", "바꿔", "바꿀", "고쳐", "대신", "말고"))
+            and any(k in state.facts and state.facts[k].turn == state.turn for k in ("months", "monthly", "lump"))
+            and set(labels) <= {"가입기간", "가입금액"}):
+        labels = list(state.get("topics"))
     flexible = state.get("menu") == "flexible" and origin in ("context", "ordinal")
     skipped_deposit = flexible and has(text, ("못넣", "건너뛰", "쉬어", "안넣", "거르", "못내", "빼먹"))
     if skipped_deposit or flexible and text in ("네", "응", "예", "그래", "좋아", "보여줘", "알려줘"):
@@ -330,12 +348,7 @@ def respond(state, question, docs, lookup, answer):
     if limits:
         result = limit_answer(limits, state.bank, result)
     result = grounded.realize(result, result.get("products", names), labels, question)
-    goal = state.get("savings_goal")
-    if explore and goal and slots.get("monthly") and slots.get("months"):
-        total = slots["monthly"] * slots["months"]
-        progress = f"매달 {slots['monthly']:,}원씩 {slots['months']}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
-        progress += f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요."
-        state.set("projection", progress, "calculation")
+    if explore and (progress := intake.projection(state)):
         result = dict(result, answer=progress + "\n" + result["answer"])
     return save(state, result, names, labels, docs, origin)
 
@@ -422,7 +435,8 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
         text = plain(question)
-    navigation = continuation.interpret(state, question) or discovery.navigation(state, question)
+    navigation = (intake.recall_plan(state, text) or continuation.interpret(state, question)
+                  or discovery.navigation(state, question))
     if navigation and navigation[0] == "PREFER":
         selected = navigation[1]
         state.set("active", selected)
