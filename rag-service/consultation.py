@@ -9,6 +9,7 @@ from pydantic import BaseModel
 import condition_rows
 import conversation
 import grounded
+import fine_passages
 from guidance import boundaries, guidance, limit_answer
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
@@ -132,6 +133,22 @@ def save(state, result, names, topics, docs, origin):
     return result
 
 
+def detail(state, docs, names, question, origin, limits):
+    """Return the complete matching passage only for an explicitly resolved product."""
+    if len(names) != 1:
+        return None
+    matches = fine_passages.find(state.bank, docs, names[0], question)
+    if not matches:
+        return None
+    clause = matches[0]
+    result = dict(answer=f"{names[0]} 설명서의 관련 문구예요.\n{clause.value}",
+                  status="OK", citations=[span.citation() for span in clause.spans])
+    if limits:
+        result = limit_answer(limits, state.bank, result)
+    state.set("intent", "조건조회", "interpretation")
+    return save(state, result, names, [clause.topic], docs, origin)
+
+
 def respond(state, question, docs, lookup, answer):
     text = plain(question)
     names = product_names(text, docs)
@@ -222,8 +239,13 @@ def respond(state, question, docs, lookup, answer):
     if alone or age_now or enrollment and not labels:
         if "가입대상" not in labels:
             labels.append("가입대상")
-    if limits and not labels and not compare and not explore:
-        return limit_answer(limits, state.bank)
+    searched_detail = not labels and not compare and not explore and len(names) == 1
+    if searched_detail:
+        found = detail(state, docs, names, question, origin, limits)
+        if found:
+            return found
+        if limits:
+            return limit_answer(limits, state.bank)
     if not labels:
         if compare or explore:
             labels = ["가입금액", "가입기간", "가입대상"]
@@ -234,12 +256,21 @@ def respond(state, question, docs, lookup, answer):
         else:
             labels = classify(question)
     if not labels:
+        if names:
+            state.set("intent", "확인질문", "server")
+            return save(state, message("어떤 조건을 확인할까요? 예를 들어 가입 대상이나 기간을 물어보실 수 있어요."),
+                        names, [], docs, origin)
         return conversation.insufficient()
     state.set("intent", "탐색" if explore else "비교" if compare else "가입상담" if enrollment or alone or age_now
               else "조건조회", "interpretation")
     result = answer(state.bank, docs, names, labels, slots, question)
     if not result:
         return conversation.insufficient()
+    if (not searched_detail and not result["citations"] and len(names) == len(labels) == 1 and not alone and not age_now
+            and not enrollment and labels[0] not in ("기본금리", "만기후이율", "예금자보호")):
+        found = detail(state, docs, names, question, origin, limits)
+        if found:
+            return found
     if len(result.get("products", [])) == 2:
         result["answer"] = comparison_table(result["answer"], result["products"])
     if len(names) == 1 and labels == ["상품특징"] and result["status"] == "OK":
@@ -300,7 +331,16 @@ def explain(result, labels):
                 "중도해지": "만기 전에 전부 해지할 때", "일부 인출": "일부만 먼저 찾을 때", "재예치": "만기에 다시 맡길 때",
                 "기본금리": "우대 조건을 빼고 적용하는 금리", "이자지급": "이자를 받는 때", "상품특징": "어떤 상품인가요?"}
     for key, simple in glossary.items():
+        if key not in labels:
+            continue
         text = text.replace("\n" + key + " · ", "\n" + simple + " · ")
+        text = text.replace("|" + key + "|", "|" + simple + "|")
+        # Preserve the exact quote. Only change a subject before the first quoted value.
+        if "‘" in text and not text.startswith("|"):
+            subject, quote = text.split("‘", 1)
+            label = r"\s*".join(map(re.escape, key))
+            subject = re.sub(label + r"[은는이가]\s*$", simple + " · ", subject)
+            text = subject + "‘" + quote
     return dict(result, answer=(lead + "\n" + text).strip())
 
 
@@ -314,9 +354,10 @@ def handle(request, fetch, lookup, answer, requested_banks):
         social = direct(state, question)
         if social:
             return message(social[1], social[0])
-        if boundaries(plain(question)) and not state.facts and not topics(plain(question)):
-            return limit_answer(boundaries(plain(question)), bank)
-        help_reply = guidance(plain(question), bool(state.facts))
+        text = plain(question)
+        help_reply = guidance(text, bool(state.facts))
+        if help_reply and boundaries(text):
+            return limit_answer(boundaries(text), bank)
         if help_reply:
             if help_reply[0] == "RESET":
                 state.reset()

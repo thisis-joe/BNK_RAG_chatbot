@@ -124,3 +124,14 @@ class ConsultationTests(TestCase):
                                ("개인당몇계좌까지", ["가입제한"]), ("자동이체해야하나요", ["자동이체"])):
             with self.subTest(topic=text):
                 self.assertEqual(contextual_topics(text, text, consultation.topics(text), Consultation(K), False), expected)
+
+    def test_only_the_confirmed_product_can_supply_a_detail(self):
+        from clause_index import Clause, Span
+        doc = next(pages(K).itertuples(index=False))
+        clause = Clause("안내", "안내", doc.content[:15], (Span(doc, 0, 15),))
+        with patch("fine_passages.find", return_value=[clause]), patch("consultation.classify") as classifier:
+            result = self.ask("정기예금 관련 상세 유의사항은요?")
+            self.assertEqual(result.citations[0].snippet, doc.content[:15])
+            classifier.assert_not_called()
+            other = self.ask("정기적금 관련 상세 유의사항은요?")
+            self.assertFalse(other.citations)
