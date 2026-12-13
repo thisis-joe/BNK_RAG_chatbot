@@ -1,0 +1,35 @@
+{
+  "docs/results/08/dev-v2-4b.jsonl": {
+    "citations": 42,
+    "banks": {
+      "BNK경남은행": 23,
+      "BNK부산은행": 19
+    },
+    "download_checks": 0,
+    "pdfs": 7,
+    "pages": 10,
+    "errors": []
+  },
+  "scripts/holdout/private/final/results.jsonl": {
+    "citations": 343,
+    "banks": {
+      "BNK부산은행": 171,
+      "BNK경남은행": 172
+    },
+    "download_checks": 343,
+    "pdfs": 52,
+    "pages": 80,
+    "errors": []
+  },
+  "scripts/holdout/private/replacement/results.jsonl": {
+    "citations": 391,
+    "banks": {
+      "BNK부산은행": 196,
+      "BNK경남은행": 195
+    },
+    "download_checks": 391,
+    "pdfs": 50,
+    "pages": 79,
+    "errors": []
+  }
+}
