@@ -14,6 +14,8 @@ public class RagQuestionRequest {
     @Pattern(regexp = "BNK부산은행|BNK경남은행", message = "상담할 은행을 선택해 주세요.")
     private String bank;
 
+    @Pattern(regexp = "(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            message = "상담 세션 ID는 UUID 형식이어야 합니다.")
     private String sessionId;
 
     private List<RagChatMessage> history = List.of();

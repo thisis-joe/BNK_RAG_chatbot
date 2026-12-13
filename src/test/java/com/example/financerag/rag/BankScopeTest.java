@@ -34,6 +34,13 @@ class BankScopeTest {
     }
 
     @Test
+    void rejectsMalformedSessionId() throws Exception {
+        mvc.perform(post("/api/ask").contentType(MediaType.APPLICATION_JSON).content("""
+                {"bank":"BNK부산은행","question":"안녕","sessionId":"session-123"}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void fallbackOnlyReturnsSelectedBank() {
         for (String bank : new String[]{"BNK부산은행", "BNK경남은행"}) {
             jdbc.update("""
