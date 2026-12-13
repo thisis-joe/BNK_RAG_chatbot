@@ -122,6 +122,12 @@ python scripts/holdout/diagnose.py "$D"
 
 실제 검수는 원래 위치의 `scripts/holdout/private/safety/review.html`을 브라우저로 연다. PDF가 상대 경로로 연결되어 있다. 검수표를 별도 CSV로 내려받은 뒤 `BNK_EVAL_CORPUS=safety`를 유지하고 해당 폴더와 `trace.jsonl`을 사용해 다시 채점한다. 로컬 검수 파일과 평가 로그는 Git에 포함하지 않는다.
 
+## 유지 중인 로컬 시연 환경
+
+2026-12-13 검증 종료 후 사용자 요청으로 최신 시연만 유지했다. 시연 전용 DB는 루프백 33318의 `/private/tmp/bnk08-01a26edd/scratchpad/mysql-preview`다. 이전 시험 DB와 구분된다. 공시만 옮긴 뒤 이 인스턴스의 `super_read_only`를 켰다. 시연 화면에서 이력을 쓰지 않으며, 이 DB에서는 구버전의 이력 저장과 동기화도 불가능하다. 자동 재시작은 설정하지 않았다. 사용자 상담 중에는 Python을 다시 시작하면 기존 탭 서명 검증이 풀리므로 주의한다.
+
+나중에 시연을 중단하고 폐기할 때는 18285와 18286의 실제 리스너와 명령을 확인해 해당 시연 프로세스만 먼저 종료한다. `/Users/Joseph/.local/share/temp-mysql/README.md`를 읽고, 이 시연 경로와 데이터 폴더가 일치하는지 확인한 뒤에만 `/Users/Joseph/.local/bin/temp-mysql cleanup /private/tmp/bnk08-01a26edd/scratchpad/mysql-preview --timeout 30`을 사용한다. 종료·파일 확인에 실패하면 직접 삭제하지 않는다.
+
 ## 복구와 정리
 
 - 문장 생성만 끌 때는 `RAG_REALIZE=0`으로 Python을 다시 시작한다. 질문 분류는 계속 모델을 사용할 수 있다.
