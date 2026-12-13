@@ -116,3 +116,11 @@ class ConsultationTests(TestCase):
         with patch("consultation.conversation.infer", return_value=consultation.Intent(topic="other")):
             self.assertEqual(consultation.classify("모호한 표현"), [])
         self.assertEqual(consultation.topics("예금자보호한도"), ["예금자보호"])
+
+    def test_special_termination_and_transfer_are_not_standard_rates(self):
+        from followup import contextual_topics
+        from dialog_state import Consultation
+        for text, expected in (("특별중도해지이율", ["특별중도해지"]), ("해지는모바일인가요", ["해지방법"]),
+                               ("개인당몇계좌까지", ["가입제한"]), ("자동이체해야하나요", ["자동이체"])):
+            with self.subTest(topic=text):
+                self.assertEqual(contextual_topics(text, text, consultation.topics(text), Consultation(K), False), expected)

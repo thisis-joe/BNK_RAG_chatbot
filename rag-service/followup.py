@@ -2,6 +2,7 @@
 import re
 
 from dialog_state import normalized_units, plain
+from clause_index import HEADINGS
 
 
 def mentioned(text, words):
@@ -40,6 +41,9 @@ def contextual_topics(text, question, labels, state, comparison):
         if label not in labels:
             labels.append(label)
 
+    for heading in HEADINGS:
+        if heading not in ("부분인출", "적용이율") and plain(heading) in text:
+            add(heading)
     interest = mentioned(text, ("금리", "이율", "이자", "우대", "세전", "연몇", "퍼센트"))
     if mentioned(text, ("기본이자", "기본연", "연이율", "기본으로", "기본은", "기본만", "기본얼마", "기본몇")) or (
             comparison and "기본" in text and "기본금리" not in labels):
@@ -56,9 +60,21 @@ def contextual_topics(text, question, labels, state, comparison):
                         "온라인", "대면", "어디까지가", "만들곳", "개설방법", "가입경로")):
         add("가입방법")
     if mentioned(text, ("몇계좌", "가입좌수", "몇개까지", "하나더", "계좌수", "계좌까지")):
-        add("가입좌수")
+        add("가입제한")
     if mentioned(text, ("판매기간", "언제까지파", "언제까지팔", "언제까지판", "판매종료")):
         add("판매기간")
+    if mentioned(text, ("특별해지", "특별중도", "특별히깨", "특별사유")):
+        add("특별중도해지")
+        labels = [t for t in labels if t not in ("중도해지", "기본금리")]
+    if mentioned(text, ("자동이체", "자동납부", "자동으로빠", "자동으로빼")) and "우대금리" not in labels:
+        add("자동이체")
+    if mentioned(text, ("지원금", "매칭금", "장려금")):
+        add("지원금")
+    if mentioned(text, ("자유롭게", "정액식", "자유식", "자유적립", "정기적립", "적립방식", "일정하게")):
+        add("적립방법")
+    if "해지" in text and "가입방법" in labels and not mentioned(text, ("신규", "가입", "개설")):
+        labels.remove("가입방법")
+        add("해지방법")
     if "휴일 만기" in labels and not ("만기" in text or "끝" in text or "해지" in text or "만료" in text):
         labels.remove("휴일 만기")
     if "일부 인출" in labels and "나눠" in text and not mentioned(text, ("빼", "찾", "인출", "해지", "꺼내")):
@@ -76,6 +92,12 @@ def contextual_topics(text, question, labels, state, comparison):
         add("이자지급")
     if not labels and mentioned(text, ("정정", "바꿔", "아니", "수정", "다시", "그대로", "그조건", "그건", "그쪽")):
         labels = previous.copy()
+    if "가입제한" in labels and not mentioned(text, ("대상", "나이", "누구", "몇살")) and "가입대상" in labels:
+        labels.remove("가입대상")
+    if "입금한도" in labels and "가입금액" in labels:
+        labels.remove("가입금액")
+    if "자동만기해지" in labels and "중도해지" in labels:
+        labels.remove("중도해지")
     if len(labels) > 1 and "상품특징" in labels:
         labels.remove("상품특징")
     return labels
