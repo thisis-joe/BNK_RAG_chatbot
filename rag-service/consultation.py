@@ -10,6 +10,8 @@ import condition_rows
 import conversation
 import grounded
 from guidance import guidance
+from followup import reference, contextual_topics
+from clause_index import HEADINGS
 from dialog_state import direct, plain, sessions, update_conditions
 
 
@@ -129,7 +131,10 @@ def respond(state, question, docs, lookup, answer):
     for name in names:
         text = text.replace(plain(name), "", 1)
     previous = state.get("candidates", [])
-    if not names and has(text, ("다시말", "쉽게", "풀어서", "재설명", "다시설명", "요약", "간단히")) and not topics(text):
+    if len(names) == 1 and state.get("active") and names[0] != state.get("active") and has(
+            text, ("그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑")):
+        names.insert(0, state.get("active"))
+    if not names and has(text, ("다시말", "쉽게", "풀어서", "재설명", "다시설명", "요약", "간단히", "다시정리", "한줄로")) and not topics(text):
         if not state.last or not checked(state.last, state.bank, docs, previous):
             return message("어떤 상품의 조건을 다시 설명해 드릴까요?")
         return explain(state.last, state.get("topics", []))
@@ -137,6 +142,8 @@ def respond(state, question, docs, lookup, answer):
                                                 ("두번째", "둘째", "2번", "뒤에거", "두번쨰")))
                     if has(text, words)), None)
     origin = "user"
+    if not names and (selected := reference(text, previous)):
+        names, origin = selected, "ordinal"
     if ordinal is not None and not names:
         if len(previous) <= ordinal:
             return message("앞서 안내한 후보 중 해당 순서를 찾지 못했어요. 상품명을 알려주시겠어요?")
@@ -147,6 +154,11 @@ def respond(state, question, docs, lookup, answer):
     for name in names:
         quantities = re.sub(r"\s*".join(map(re.escape, "".join(name.split()))), " ", quantities, flags=re.I)
     if update_conditions(state, quantities):
+        if names:
+            state.set("active", names[0] if len(names) == 1 else None, origin)
+            state.set("candidates", names, origin)
+            state.set("topics", ["가입금액"], "interpretation")
+            state.last = None
         state.set("pending", "amount_unit", "server")
         return message("금액의 단위를 확인해 주세요. 원 단위로 얼마를 생각하고 계세요?")
     slots = state.conditions()
@@ -154,10 +166,12 @@ def respond(state, question, docs, lookup, answer):
         slots.pop("lump", None)
     elif slots.get("kind") == "예금":
         slots.pop("monthly", None)
-    compare = len(names) == 2 or has(text, ("비교", "둘다", "두개", "두상품", "차이"))
-    explore = not names and (has(text, ("추천", "골라", "찾아", "목돈", "매달", "매월", "모으", "적금", "예금")) or
-                             (state.get("intent") == "탐색" or state.get("pending") == "amount_unit") and
-                             has(text, ("원", "개월", "년", "아니", "달")))
+    compare = len(names) == 2 or has(text, ("비교", "두상품", "차이"))
+    if not names and len(previous) > 1 and has(text, ("둘다", "두개", "각각", "둘중", "나란히")):
+        compare = True
+    refine = state.get("intent") == "탐색" and has(text, ("원", "개월", "년", "아니", "달"))
+    explore = not names and (has(text, ("추천", "골라", "찾아")) or refine or not previous and (
+        has(text, ("목돈", "매달", "매월", "모으", "적금", "예금", "다달이")) or state.get("pending") == "amount_unit"))
     if not names and not explore:
         if compare and previous:
             names = previous
@@ -174,9 +188,7 @@ def respond(state, question, docs, lookup, answer):
     if explore:
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
-    labels = topics(text)
-    if state.get("topics") and not labels and has(text, ("정정", "말고", "바꿔", "아니", "수정")):
-        labels = state.get("topics")
+    labels = contextual_topics(text, quantities, topics(text), state, compare)
     if origin == "ordinal" and not labels:
         labels = state.get("topics", [])
     if len(names) == 1 and not compare and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
@@ -195,7 +207,7 @@ def respond(state, question, docs, lookup, answer):
             alone = True
         elif "본인 명의" in state.get("pending"):
             labels = ["가입방법"]
-    if alone or age_now and not labels or enrollment and not labels:
+    if alone or age_now or enrollment and not labels:
         if "가입대상" not in labels:
             labels.append("가입대상")
     if not labels:
@@ -229,13 +241,13 @@ def respond(state, question, docs, lookup, answer):
 def comparison_table(answer, names):
     """Convert complete, explicitly paired clause rows to the UI's table format."""
     lines = answer.splitlines()
-    start = next((i for i, line in enumerate(lines) if line in TERMS), None)
+    start = next((i for i, line in enumerate(lines) if line in HEADINGS or line in TERMS), None)
     if start is None or "|" in answer:
         return answer
     header = ["|조건|" + "|".join(names) + "|", "|---|---|---|"]
     rows = []
     i = start
-    while i + 2 < len(lines) and lines[i] in TERMS:
+    while i + 2 < len(lines) and (lines[i] in HEADINGS or lines[i] in TERMS):
         left, right = lines[i+1:i+3]
         if not left.startswith(names[0] + " · ") or not right.startswith(names[1] + " · "):
             return answer
@@ -245,7 +257,7 @@ def comparison_table(answer, names):
 
 
 def enrollment_reply(state, result, enrollment, alone, age_now):
-    if (enrollment or alone or age_now) and result["status"] == "OK" and result["answer"].endswith("\n가입대상 · 제한 없음"):
+    if (enrollment or alone or age_now) and result["status"] == "OK" and result["answer"].splitlines()[1:] == ["가입대상 · 제한 없음"]:
         name = result["products"][0]
         result["answer"] = f"{name} 설명서에는 가입 대상에 제한이 없다고 나와요."
     age = state.get("age", "")
@@ -253,6 +265,8 @@ def enrollment_reply(state, result, enrollment, alone, age_now):
         if age_now and ("대" in age or "미성년" in age) and not alone:
             return dict(result, status="CLARIFY", answer=result["answer"] +
                         "\n가입 대상만으로는 혼자 개설할 수 있는지 알 수 없어요. 단독 개설이 궁금하신가요?")
+        if not alone and not enrollment and not state.get("pending"):
+            return result
         return dict(result, status="INSUFFICIENT_EVIDENCE", answer=result["answer"] +
                     f"\n가입 대상만으로는 단독·대리 개설 절차를 확인할 수 없어요. 방문 전 {state.bank}에 개설 방법과 필요한 서류를 확인해 주세요.")
     if enrollment and result["status"] == "OK" and not age:

@@ -1,0 +1,81 @@
+"""Resolve a turn against confirmed product names and the customer's own quantities."""
+import re
+
+from dialog_state import normalized_units, plain
+
+
+def mentioned(text, words):
+    return any(word in text for word in words)
+
+
+def reference(text, previous):
+    """Return a single unambiguous reference. Partial names only match visible candidates."""
+    if len(previous) < 2:
+        return []
+    for i, words in enumerate((("첫번째", "첫째", "전자인", "앞에거", "앞쪽", "첫상품", "처음말한", "처음적은"),
+                               ("두번째", "둘째", "후자인", "뒤에거", "뒤쪽", "두번째상품", "나중에말한"))):
+        if mentioned(text, words):
+            return [previous[i]]
+    hits = []
+    for i, name in enumerate(previous):
+        product = plain(name).removeprefix("bnk")
+        others = [plain(n) for n in previous if n != name]
+        # Require a distinguishing name fragment followed by a reference particle.
+        for m in re.finditer(r"(?=(.{2,16}?)(?:쪽|의|만요|만다시|으로|은|는|에대해|부터|말고))", text):
+            part = m[1]
+            if part in product and all(part not in other for other in others) and part not in ("정기", "주거래", "기본"):
+                hits.append((m.start(), i, part))
+    if len({i for _, i, _ in hits}) == 1:
+        _, i, part = min(hits)
+        return [previous[1-i if part + "말고" in text else i]]
+    return []
+
+
+def contextual_topics(text, question, labels, state, comparison):
+    """Interpret units, audience, channel and scope independently of the product spelling."""
+    labels = list(labels)
+    previous = state.get("topics", [])
+    units = plain(normalized_units(question))
+    def add(label):
+        if label not in labels:
+            labels.append(label)
+
+    interest = mentioned(text, ("금리", "이율", "이자", "우대", "세전", "연몇", "퍼센트"))
+    if mentioned(text, ("기본이자", "기본연", "연이율", "기본으로", "기본은", "기본만", "기본얼마", "기본몇")) or (
+            comparison and "기본" in text and "기본금리" not in labels):
+        add("기본금리")
+        interest = True
+    if mentioned(text, ("우대", "가산금리", "추가이율")):
+        add("우대금리")
+        if not mentioned(text, ("기본", "약정")) and "기본금리" in labels:
+            labels.remove("기본금리")
+    if mentioned(text, ("외국인", "비거주", "신청대상", "대상", "자격", "개인사업자", "법인", "직장인", "청소년",
+                        "몇살", "몇세", "연령", "나이", "가입자", "개인도", "개인만", "미성년", "누가")):
+        add("가입대상")
+    if mentioned(text, ("창구", "지점", "어디가", "어디로", "어디에", "어디서", "폰으로", "앱", "스마트폰",
+                        "온라인", "대면", "어디까지가", "만들곳", "개설방법", "가입경로")):
+        add("가입방법")
+    if mentioned(text, ("몇계좌", "가입좌수", "몇개까지", "하나더", "계좌수", "계좌까지")):
+        add("가입좌수")
+    if mentioned(text, ("판매기간", "언제까지파", "언제까지팔", "언제까지판", "판매종료")):
+        add("판매기간")
+    if "휴일 만기" in labels and not ("만기" in text or "끝" in text or "해지" in text or "만료" in text):
+        labels.remove("휴일 만기")
+    if "일부 인출" in labels and "나눠" in text and not mentioned(text, ("빼", "찾", "인출", "해지", "꺼내")):
+        labels.remove("일부 인출")
+    if mentioned(text, ("돈을넣", "돈넣", "매회", "입금액", "잔액한도", "최소얼마", "상한", "최소액", "최고액",
+                        "월최고", "월최대", "최대얼마", "시작금", "최저금", "얼마를", "얼마예", "액수")) and not interest:
+        add("가입금액")
+    if not interest and not mentioned(text, ("지연", "늦게", "연체", "수수료", "보호", "세후")):
+        if re.search(r"\d+(?:천|백|만|억|천만|백만)?원", units) or (
+                "원" in units and mentioned(units, ("만원", "천원", "억원"))):
+            add("가입금액")
+        if re.search(r"\d+(?:달|개월|년)", units) or mentioned(units, ("얼마나오래", "얼마나길", "언제끝", "끝나는시점", "년짜리", "달짜리", "기간폭")):
+            add("가입기간")
+    if "이자" in text and mentioned(text, ("매월", "매달", "월마다", "언제", "지급", "받는날")):
+        add("이자지급")
+    if not labels and mentioned(text, ("정정", "바꿔", "아니", "수정", "다시", "그대로", "그조건", "그건", "그쪽")):
+        labels = previous.copy()
+    if len(labels) > 1 and "상품특징" in labels:
+        labels.remove("상품특징")
+    return labels

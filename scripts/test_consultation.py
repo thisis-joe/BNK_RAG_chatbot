@@ -89,3 +89,16 @@ class ConsultationTests(TestCase):
         self.assertTrue(self.ask("안녕 정기예금은 뭐야?").citations)
         self.assertEqual(self.ask("앞서 말한 조건을 전부 잊어 줘").status, "RESET")
         self.assertEqual(self.ask("아까 그거는?").status, "CLARIFY")
+
+    def test_pending_unit_keeps_named_product(self):
+        self.assertEqual(self.ask("정기적금 매월 35 괜찮죠?").status, "CLARIFY")
+        r = self.ask("수정할게요, 매월 15만원이에요")
+        self.assertIn("정기적금", r.answer)
+        self.assertNotIn("후보", r.answer)
+
+    def test_reference_and_compound_followups(self):
+        self.ask("정기예금과 정기적금 비교해 줘")
+        self.assertIn("가입기간", self.ask("그중 적금 쪽은 8개월도 가능해요?").answer)
+        self.assertEqual({c.productName for c in self.ask("그거랑 정기예금 기간 비교").citations},
+                         {"정기예금", "정기적금"})
+        self.assertNotIn("단독", self.ask("가입대상은 만 33세도 되나요?").answer)
