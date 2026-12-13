@@ -57,8 +57,10 @@ class CitationVerifier {
         DisclosurePage page = DisclosurePage.read(doc, bank)
                 .orElseThrow(() -> new IllegalArgumentException("공시 원문 정보 불일치"));
         String body = normalize(page.body());
-        // Python separates non-contiguous clauses on the same page with newlines.
-        String snippet = citation.snippet().lines().map(this::normalize).filter(s -> !s.isEmpty())
+        // Preserve repeated cells in a contiguous table. Only the legacy
+        // multi-clause lookup uses newlines between non-contiguous quotes.
+        String whole = normalize(citation.snippet());
+        String snippet = body.contains(whole) ? whole : citation.snippet().lines().map(this::normalize).filter(s -> !s.isEmpty())
                 .map(part -> verifyPassage(body, part))
                 .distinct().collect(Collectors.joining("\n"));
         if (snippet.isEmpty()) {

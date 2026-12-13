@@ -55,6 +55,9 @@ class RagClientTest {
                 다른 항목
                 일부 인출
                 2회 이내
+                만기 월이자
+                2.15
+                2.15
                 """.formatted("a".repeat(64)));
     }
 
@@ -71,6 +74,12 @@ class RagClientTest {
         assertThat(client.ask(request)).isEqualTo(reset);
         python.verify();
         verifyNoInteractions(documents);
+    }
+
+    @Test
+    void repeatedTableCellsRemainInSourceOrder() throws Exception {
+        var answer = ask("OK", "답변", cite("만기 월이자\n2.15\n2.15"));
+        assertThat(answer.citations().getFirst().snippet()).isEqualTo("만기 월이자 2.15 2.15");
     }
 
     @Test
