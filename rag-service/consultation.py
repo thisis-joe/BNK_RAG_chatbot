@@ -1,5 +1,6 @@
 """Bank-scoped local consultation. The model cannot write session facts or citation text."""
 import logging
+from copy import deepcopy
 import os
 import re
 from typing import Literal
@@ -423,7 +424,11 @@ def respond(state, question, docs, lookup, answer):
         elif not text or text in ("은요", "는요", "알려줘", "알려주세요", "소개", "소개해줘"):
             labels = ["상품특징"]
         else:
-            labels = classify(question)
+            try:
+                labels = classify(question)
+            except Exception as exc:
+                logging.warning("Topic classification unavailable (%s)", type(exc).__name__)
+                return message("질문의 뜻을 확인하기 어려워요. 이전 조건은 유지했어요. 어떤 항목이 궁금하세요?")
     if not labels:
         if names:
             state.set("intent", "확인질문", "server")
@@ -556,7 +561,16 @@ def handle(request, fetch, lookup, answer, requested_banks):
 
 
 def turn(state, question, fetch, lookup, answer, requested_banks):
-    result = _turn(state, question, fetch, lookup, answer, requested_banks)
+    # Failed model/search attempts must not partially apply edits or clear known facts.
+    candidate = deepcopy(state)
+    try:
+        result = _turn(candidate, question, fetch, lookup, answer, requested_banks)
+    except Exception as exc:
+        logging.warning("Consultation interrupted (%s)", type(exc).__name__)
+        return message("처리를 마치지 못했어요. 이전 조건은 유지했어요. 잠시 후 다시 시도해 주세요.", "LLM_FALLBACK")
+    if result["status"] in ("FALLBACK", "LLM_FALLBACK"):
+        return result
+    state.turn, state.facts, state.last = candidate.turn, candidate.facts, candidate.last
     if state.turn:
         # Last evidence stays available for disclosure follow-ups even after a clarification.
         last = result["answer"].strip().splitlines()[-1]
@@ -644,8 +658,7 @@ def _turn(state, question, fetch, lookup, answer, requested_banks):
         else:
             result = respond(state, question, docs, lookup, answer)
     except Exception as exc:
-        logging.exception("Local consultation failed (%s)", type(exc).__name__)
-        state.reset()
+        logging.warning("Local consultation failed (%s)", type(exc).__name__)
         return message("지금은 공시 내용을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", "LLM_FALLBACK")
     if any(b != bank for b in requested_banks(result["answer"])):
         state.reset()

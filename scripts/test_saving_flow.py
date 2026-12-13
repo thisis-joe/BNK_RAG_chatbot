@@ -140,3 +140,20 @@ class SavingFlowTests(TestCase):
         self.ask("매달 17만원씩 1년")
         self.ask("월 70만원은 못 내겠어요")
         self.assertEqual(self.state.get("monthly"), 170000)
+
+    def test_classification_failure_cannot_empty_or_replace_the_previous_plan(self):
+        self.ask("매달 18만원씩 1년")
+        self.ask("정기예금 가입기간은?")
+        saved = self.state.conditions()
+        self.model.side_effect = RuntimeError("offline")
+        outcome = self.ask("그럴 때는 어떻게 하나요?")
+        self.assertFalse(outcome.citations)
+        self.assertEqual(self.state.conditions(), saved)
+        self.assertIn("180,000", self.ask("내 조건 기억해?").answer)
+
+    def test_product_question_cancels_only_the_open_prompt(self):
+        self.ask("제게 맞는 걸 추천해 주세요")
+        self.ask("예금이랑 적금 둘 다요")
+        self.ask("정기예금 가입기간은?")
+        self.assertFalse((self.state.get("pending") or "").startswith("plan."))
+        self.assertTrue(self.ask("근거 보여줘").citations)
