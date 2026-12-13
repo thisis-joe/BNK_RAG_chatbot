@@ -69,3 +69,36 @@ class DisclosureTests(unittest.TestCase):
         self.assertFalse(index(K, pd.DataFrame([bad])))
         bad = [page("가입대상\n개인"), page("단, 거주자만 가능", part=3)]
         self.assertFalse(list(rank(index(K, pd.DataFrame(bad)), ["정기예금"], ["가입대상"])))
+
+    def test_transposed_and_parallel_rates(self):
+        self.rows("계약기간\n4개월, 8개월\n기본이율\n(연, 세전)\n가입기간\n4개월\n8개월\n기본이율\n1.15%\n1.35%")
+        self.assertIn("연 1.35%", self.ask("기본금리", months=8)["answer"])
+        self.rows("계약기간\n4개월~8개월\n기본이율\n구분\n기본이율\n구분\n기본이율\n"
+                  "4개월\n연 1.4%\n6개월~8개월 미만\n연 1.6%\n5개월\n연 1.5%\n8개월\n연 1.8%")
+        self.assertIn("연 1.6%", self.ask("기본금리", months=7)["answer"])
+
+    def test_rate_payment_style_and_bonus_columns(self):
+        self.rows("계약기간\n7개월\n기본이율\n(연, 세전)\n계약기간\n기본이율\n우대이율\n최대이율\n"
+                  "7개월\n1.50%\n2.00%\n3.50%")
+        result = self.ask("기본금리", months=7)["answer"]
+        self.assertIn("1.50%", result)
+        self.assertNotIn("3.50%", result)
+        self.assertNotIn("2.00%", result)
+        self.rows("계약기간\n7개월\n기본이율\n구분\n기본이율\n정기적립식\n7개월\n연 1.2%\n자유적립식\n7개월\n연 1.1%")
+        result = self.ask("기본금리", months=7)["answer"]
+        self.assertIn("정기적립식 연 1.2%", result)
+        self.assertIn("자유적립식 연 1.1%", result)
+
+    def test_rate_units_notes_and_missing_cells(self):
+        for value in ["7개월\n연 1.8%p", "7개월\n1.8%", "7개월\n연 1.8%\n9개월\n2.4",
+                      "7개월\n연 1.8%\n※ 신규 고시 후 7개월 제외",
+                      "(연%, 세전)\n계약기간\n7개월\n9개월\n기본이율\n1.8",
+                      "만기일시지급식\n기본이율\n월이자지급식\n기본이율\n7개월\n연 1.8%\n9개월\n연 2.4%"]:
+            with self.subTest(value=value):
+                self.rows("가입기간\n7개월, 9개월\n기본이율\n" + value)
+                self.assertEqual(self.ask("기본금리", months=7)["status"], "INSUFFICIENT_EVIDENCE")
+
+    def test_rates_repeat_on_later_page(self):
+        self.rows("가입기간\n4개월~8개월\n기본이율\n(연%, 세전)\n계약기간\n기본이율\n4개월 이상\n1.4",
+                  "페이지 2/2\n계약기간\n기본이율\n6개월 이상\n1.6\n우대금리\n지점 가입 시 연 0.01%p")
+        self.assertIn("연 1.6%", self.ask("기본금리", months=7)["answer"])
