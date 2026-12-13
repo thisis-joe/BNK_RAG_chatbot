@@ -47,32 +47,54 @@ HEADINGS = {
     "적용이율": ("적용이율",),
     "지원금": ("지원금", "매칭지원금"),
     "특판": ("특판이벤트",),
-    "전환가입": ("전환가입",),
+    "전환가입": ("전환가입", "상품전환"),
+    "전환신규": ("전환신규",),
     "예금과목": ("예금과목",),
+    "상품유형": ("상품유형",),
+    "거래방식": ("거래방식",),
+    "발행형식": ("발행형식",),
+    "이자계산": ("이자계산방법", "이자계산방식", "이자산출근거"),
+    "적용세율": ("적용세율", "세율의적용"),
+    "무통장거래": ("무통장거래",),
+    "거래중지계좌": ("거래중지", "거래중지계좌", "거래중지계좌편입및해제"),
+    "지급제한": ("원금및이자지급제한", "원금또는이자지급제한"),
+    "예금담보대출": ("예금담보대출",),
+    "한도대출모계좌": ("한도대출모계좌",),
+    "양도": ("양도", "양도양수", "양도,질권설정", "양도및담보제공", "양도및질권설정"),
+    "교부대상권종": ("교부대상권종",),
+    "교부가능량": ("교부가능량",),
+    "착오송금반환": ("착오송금반환",),
+    "자격상실": ("자격상실",),
+    "발전기금": ("발전기금출연",),
+    "잔액증명서": ("잔액증명서",),
     "거래제한": ("거래제한사항", "거래제한", "제한사항", "거래제한및상품특성"),
     "기타제한사항": ("기타제한사항",),
     "가입가능시간": ("가입가능시간",),
     "거래방법": (),
     "예금자보호": ("예금자보호여부", "예금자보호"),
     "상품특징": ("상품특징",),
-    "가입방법": ("가입채널", "가입방법", "거래방법", "신규가입방법"),
+    "가입방법": ("가입채널", "가입방법", "거래방법", "신규가입방법", "계약의신규", "가입가능채널"),
     "수수료": ("수수료", "수수료우대", "수수료면제", "수수료혜택", "수수료우대서비스"),
     "서류": ("필요서류", "제출서류", "구비서류", "가입시필요서류", "가입시제출서류", "징구서류"),
 }
 TOPIC = {heading: topic for topic, headings in HEADINGS.items() for heading in headings}
+# A deposit can also be the subject of a rate exception. Keep the amount
+# searchable without making every mention an amount request in followup.
+TOPIC["개설보증금"] = "개설보증금"
 # Stop at the next table row, never in the middle of a proviso or a repeated rate header.
 BOUNDARIES = set("""
-대상예금 상품유형 만기이자 이자계산방법 이자계산방식 이자산출근거
-원금및이자 원금및이자지급제한 원금또는 원금또는이자지급제한 지급제한 최고이율 최고금리 최종이율
-연계·제휴 연계·제휴서비스내용 무통장거래 양도 양도및담보제공 질권설정 휴면예금및 휴면예금및출연 만기후 처리방법
-위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 부가서비스 기타사항 예금담보대출 담보제공
-계좌분할 거래중지 거래중지계좌 우대서비스 개설보증금 교부가능량
+대상예금 만기이자
+원금및이자 원금또는 지급제한 최고이율 최고금리 최종이율
+연계·제휴 연계·제휴서비스내용 질권설정 휴면예금및 휴면예금및출연 만기후 처리방법
+위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 부가서비스 기타사항 담보제공
+계좌분할 우대서비스 기타서비스 해외송금항목및한도 소득공제 비과세
+계좌부활 청년우대형주택청약종합저축전환 세금우대관련
 가입기간ㆍ이율 가입기간및고시이자율 계약기간중중도해지수수료 만기일 예금만기 이자소득
 월납입한도변경 가능기간 상품개요및특징 신청및가입 지원금적립
-최저가입금액 최고가입금액 기본이자율 이자율 자동저축 발행형식 거래방식 신용정보원정보교환
+최저가입금액 최고가입금액 기본이자율 이자율 자동저축 신용정보원정보교환
 기준지수 만기지수 만기지급일 모집기간중중도해지금리 원금및 모집기간이자
-지급방법 예금해지 만기해지 참고사항 정부기여금 1%이자지원금 신규 착오송금반환
-양도및질권설정 적용세율 세율의적용 적용이자율 금융소비자보호법 편입상품
+지급방법 예금해지 만기해지 참고사항 정부기여금 1%이자지원금 신규
+적용이자율 금융소비자보호법 편입상품
 """.split())
 TABLES = {"만기후이율", "기본금리", "우대금리", "중도해지", "적용이율"}
 LABELS = BOUNDARIES | TOPIC.keys()
@@ -80,9 +102,12 @@ PREFIXES = {label[:i] for label in LABELS for i in range(1, len(label))}
 LINES = re.compile(r"(?m)^[^\S\n]*\S[^\n]*")
 PAGE_NUMBER = re.compile(r"(?:페이지)?\d+(?:[-/]\d+)?")
 MARK = re.compile("[▣▪•]")
-INLINE = re.compile(r"\s*([•▪▣■□\uf071\uf09f]?)\s*([가-힣() \t]{2,26})[:：]\s*(?=\S)")
+INLINE = re.compile(r"\s*([•▪▣■□▶\uf071\uf09f]?)\s*([가-힣() \t]{2,26})[:：]\s*(?=\S)")
 PAYMENT = re.compile(r"\s*이자\s*지급\s*(방법|시기|방식)\s+(?=만기|예금별|월이자)")
 NEGATIVE = re.compile(r"\s*[•▪▣■□\uf071\uf09f]\s*(중도\s*해지|만기\s*후\s*이율)\s+(?=불가|없음)")
+AVAILABILITY = re.compile(r"\s*(예금\s*담보\s*대출|한도\s*대출\s*모계좌|무통장\s*거래)\s+"
+                          r"(?=[OX]?\s*(?:가\s*능|불\s*가))")
+CHANNEL = re.compile(r"\s*가입\s*가능\s*채널\s+(?=\S)")
 
 
 def key(s):
@@ -202,6 +227,11 @@ def _cuts(text, previous=""):
                     "가입대상", "가입금액", "가입기간", "일부 인출", "재예치"})):
             label = key(inline[2])
             topic, value = TOPIC.get(label, ""), start + inline.end()
+        elif channel := CHANNEL.match(line[0]):
+            label, topic, value = "가입가능채널", "가입방법", start + channel.end()
+        elif cell := AVAILABILITY.match(line[0]):
+            label = topic = key(cell[1])
+            value = start + cell.end()
         elif payment := PAYMENT.match(line[0]):
             label = "이자지급" + payment[1]
             topic, value = "이자지급", start + payment.end()
@@ -213,6 +243,12 @@ def _cuts(text, previous=""):
             value = start + line[0].index("●") + 1
         elif plain.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")) and previous not in {"재예치", "자동만기해지"}:
             label, topic, value = "", "휴일 만기", start
+        elif raw.lstrip("▶■\uf071") == "상품특징":
+            label = topic = "상품특징"
+        elif (raw.startswith(("본상품설명서는", "<이자계산예시", "<계산예시"))
+              or previous in {"양도", "잔액증명서", "전환가입"} and raw.startswith(("▶", "\uf071"))
+              and not raw[1:].startswith(("단,", "다만", "예외", "※"))):
+            label, topic = raw, ""
         elif plain.startswith(("상품특징:", "상품특징：")):
             label = topic = "상품특징"
             value = start + re.search("[:：]", line[0]).end()
@@ -222,7 +258,7 @@ def _cuts(text, previous=""):
         elif (plain in {"유의사항", "[유의사항]"} or raw.startswith(("준법감시인", "☞금리등아래", "☞이율등아래",
               "<부록>", "※예금상품설명을위한관련용어", "▶예금자에게발생", "▶만기전해지", "▶동상품은특판",
               "3.은행이용자가유의", "만기전해지", "■「주택공급", "■기타유의사항", "●따라서,"))
-              or re.match(r"\d+\.(?:위법계약|자료열람|거래제한에관한|계약해지에관한)", raw)
+              or re.match(r"\d+\.(?:위법계약|자료열람|거래제한에관한|계약해지에관한|거래조건$)", raw)
               or raw.endswith("부가서비스)") or plain == "거래조건" or raw.lstrip("\uf071").startswith("중도해지수수료:")):
             label = raw
             if raw.endswith("부가서비스)") and before.startswith("("):
@@ -388,6 +424,9 @@ def _pdf(pages):
 def _combine(rows):
     """Merge complementary rows without resolving conflicting values by order."""
     first = rows[0]
+    # Parallel cells with opposite answers need their column headers.
+    if any(key(row.value) in {"가능불가", "불가가능"} for row in rows):
+        return None
     if len({key(row.value) for row in rows}) == 1:
         return first if first.value else None
     if len(rows) != 2:
