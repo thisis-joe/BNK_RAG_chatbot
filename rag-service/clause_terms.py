@@ -37,7 +37,7 @@ def available_periods(rows):
 
 def feature_minimum(rows):
     if "상품특징" not in rows:
-        return False
+        return None
     terms = available_periods(rows)
     features = key(rows["상품특징"].value)
     match = re.search(PERIOD + r"이상[,~]?\d+(?:년|개월)이내", features)
@@ -70,7 +70,12 @@ def amount_fits(text, amount, term):
     if unit and (not won(unit[1] or "1", unit[2]) or amount % won(unit[1] or "1", unit[2])):
         return False
     s = re.sub(r"\d*(?:천|만)?원단위(?:가입가능)?", "", s)
-    s = re.sub(r"[,()]|[.]$|최고가입금액제한없음|제한없음|월적립한도|가입기간내저축횟수999회이내만기일전일까지입금가능", "", s)
+    count = re.search(r"가입기간내저축횟수(\d+)회이내만기일전일까지입금가능", s)
+    if count:
+        if term and term > int(count[1]):
+            return False
+        s = s.replace(count[0], "")
+    s = re.sub(r"[()]|[.]$|최고가입금액제한없음|제한없음|월적립한도", "", s)
     s = re.sub(r"^(?:매월|월|고객당)?(?:최소|최저)?", "", s)
     lower = re.fullmatch(WON + r"(?:이상|부터)", s)
     if lower:
@@ -118,7 +123,7 @@ def basic_rate(rows, term):
     if term not in available_periods(rows):
         return None
     normalized = key(text)
-    if not ("연%" in normalized or "연이율" in normalized or re.search(r"연\d+\.\d+%", normalized)):
+    if not ("연%" in normalized or "연이율" in normalized or re.search(r"연\d+(?:\.\d+)?%", normalized)):
         return None
     note = ""
     lines = [key(line) for line in text.splitlines() if line.strip()]
@@ -148,6 +153,7 @@ def basic_rate(rows, term):
         return None
     found = None
     previous = 0
+    previous_end = 0
     for label, rate in cells:
         limits = period_range(label)
         if limits:
@@ -157,14 +163,15 @@ def basic_rate(rows, term):
             high = 1200 if match[3] == "이상" else low
         else:
             return None
-        if low <= previous or high < low:
+        if low <= max(previous, previous_end) or high < low:
             return None
         previous = low
+        previous_end = 0 if label.endswith("이상") else high
         if low <= term:
             found = rate if term <= high else None
-    if note.startswith("※ 계약기간이 3년이상 5년 이내") and term < 36:
+    if note.count("※") == 1 and note.startswith("※ 계약기간이 3년이상 5년 이내") and term < 36:
         note = ""
-    if "만기 후 이율적용" in note and "실제 일반정기적금은 6개월 이상부터 가입가능함" in note and term >= 6:
+    if note.count("※") == 1 and "만기 후 이율적용" in note and "실제 일반정기적금은 6개월 이상부터 가입가능함" in note and term >= 6:
         note = ""
     if found:
         return f"{term}개월 공시 기준 {found}" + (f" · {note}" if note else "")

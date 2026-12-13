@@ -146,3 +146,11 @@ class AnswerTests(unittest.TestCase):
         self.assertIn("중도해지 시에는 제공되지", out["answer"])
         self.assertNotIn("3.00%", out["answer"])
         self.assertIn("쿠폰", out["citations"][0]["snippet"])
+
+    def test_ambiguous_cells_and_truncated_exceptions(self):
+        docs = [page("계약기간\n1개월~36개월\n기본이율\n(연%, 세전)\n"
+                     "1개월 이상 18개월 미만\n2.30\n12개월 이상 36개월 이하\n2.50")]
+        self.assertFalse(self.ask(docs, ["기본금리"], months=12)["citations"])
+        for body in ("분할인출\n불 가\n이 상품은 인출 가능합니다.", "분할해지\n가능 (단, 6개월"):
+            self.assertFalse(self.ask([page(body)], ["일부 인출"])["citations"])
+        self.assertFalse(amount_fits("월 1만원 이상 (가입기간 내 저축횟수 5회 이내, 만기일 전일까지 입금 가능)", 10000, 6))
