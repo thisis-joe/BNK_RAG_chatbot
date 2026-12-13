@@ -45,6 +45,8 @@ RAG_REALIZE=0 python -m uvicorn app:app --host 127.0.0.1 --port 18286 --no-acces
 SERVER_PORT=18285 RAG_SERVICE_BASE_URL=http://127.0.0.1:18286 java -Xmx256m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
 ```
 
+저장소 루트의 별도 터미널에서 위 DB 환경으로 `python scripts/check_tab_session.py --port 18285`를 실행하면 양 은행에서 17번째 요청의 예산 유지, 초기화와 타행·다른 탭 재사용 거절을 확인한다. 이 검사는 지정한 시험 DB에서 합성 질문만 대상으로 이력 건수 변화를 비교한다. 같은 문장을 다른 탭이나 부하 시험기에서 구버전 API로 동시에 보내면 집계가 섞일 수 있다.
+
 시연판 `5ddc8a5`에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
 
 ## 실행과 계측
