@@ -77,6 +77,25 @@ show();
     output.write_text(page.replace("STYLES", styles).replace("DATA", data))
 
 
+def screen_groups(cases, actual):
+    """Retain pre-reset turns but never show old messages under a new bank."""
+    groups = []
+    for case in cases:
+        if not case["screen"]:
+            continue
+        frames = []
+        for i, turn in enumerate(case["turns"], 1):
+            record = actual[case["id"], i].get("response") or {}
+            if not frames or turn["action"] in ("switch", "new") or record.get("status") == "RESET":
+                frames.append([])
+            frames[-1].append(dict(question=turn["question"], bank=turn["bank"], historyId=i,
+                                   answer=record.get("answer", ""), citations=record.get("citations") or []))
+        for part, frame in enumerate(frames, 1):
+            label = case["id"] if len(frames) == 1 else f"{case['id']} ({part}/{len(frames)})"
+            groups.append(("current", label, frame))
+    return groups
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--revision", required=True)
@@ -87,17 +106,7 @@ def main():
         from holdout.corpus import load
         cases, _, _ = load()
         actual = {(r["id"], r["turn"]): r for r in lines(args.holdout / "results.jsonl")}
-        groups = []
-        for case in cases:
-            if case["screen"]:
-                records = []
-                for i, turn in enumerate(case["turns"], 1):
-                    record = actual[case["id"], i].get("response") or {}
-                    if turn["action"] in ("switch", "new") or record.get("status") == "RESET":
-                        records = []
-                    records.append(dict(question=turn["question"], bank=turn["bank"], historyId=i,
-                                        answer=record.get("answer", ""), citations=record.get("citations") or []))
-                groups.append(("current", case["id"], records))
+        groups = screen_groups(cases, actual)
         build(groups, args.holdout / "screens.html", args.revision)
     else:
         original = lines(PUBLIC / "baseline.jsonl")
