@@ -52,12 +52,13 @@ def next_step(state, question):
         return None
     if mentions("꺼낼", "마음대로빼", "언제든빼", "수시로찾", "입출금이자유") and not state.get("active"):
         return "BROWSE", "liquid"
+    if mentions("매번달라", "불규칙", "남는돈이달", "일정하지", "들쭉날쭉", "자유롭게넣", "못넣는달"):
+        if not state.get("active") or state.get("menu") == "flexible":
+            return "BROWSE", "flexible"
     if state.get("active") and state.get("pending") not in ("monthly_budget", "lump_budget", "term") and not mentions("추천", "다시찾", "새로찾", "골라", "다른상품"):
         return None
-    if mentions("매번달라", "불규칙", "남는돈이달", "일정하지", "들쭉날쭉", "자유롭게넣", "못넣는달"):
-        return "BROWSE", "flexible"
     if re.fullmatch(r"(?:외화|달러|유로)(?:예금|적금|상품)(?:도|이|은|는)?(?:있어|있나요|종류|뭐가있어|보여줘)요?", text):
-        return "BROWSE", "foreign"
+        return "BROWSE", "foreign_" + ("적금" if "적금" in text else "예금" if "예금" in text else "상품")
     if mentions("매달", "매월", "한달에", "조금씩", "다달이", "원씩"):
         mode = "적금"
     elif mentions("목돈", "한꺼번에", "맡기고", "여윳돈", "보증금", "예치하고", "뒤에써야"):

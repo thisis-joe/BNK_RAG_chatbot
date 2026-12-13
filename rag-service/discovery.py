@@ -153,6 +153,11 @@ def navigation(state, question):
     return None
 
 
+def flexible_clause(rows):
+    return next((rows[key] for key in ("적립방법", "가입금액", "상품특징")
+                 if key in rows and rows[key].spans and "자유적립식" in plain(rows[key].value)), None)
+
+
 def menu(bank, docs, kind, exclude=()):
     """Describe only examples with supporting feature rows in this bank."""
     import clause_index
@@ -160,11 +165,22 @@ def menu(bank, docs, kind, exclude=()):
     catalog = clause_index.index(bank, docs)
     if kind == "both":
         picks = ["정기예금", "정기적금"]
-    elif kind in ("foreign", "flexible", "liquid"):
-        picks = [name for name, rows in catalog.items() if "상품특징" in rows and
-                 ("외화" in name if kind == "foreign" else
-                  "입출금" in plain(rows["상품특징"].value) and "자유" in plain(rows["상품특징"].value) if kind == "liquid" else
-                  "자유적립" in plain(rows["상품특징"].value) and "적금" in name and "외화" not in name)][:2]
+    elif kind.startswith("foreign_"):
+        family = kind.split("_", 1)[1]
+        picks = [name for name, rows in catalog.items() if "상품특징" in rows and "외화" in name
+                 and (family == "상품" or family in name)][:2]
+    elif kind == "liquid":
+        picks = [name for name, rows in catalog.items() if "상품특징" in rows and "외화" not in name
+                 and all(k in plain(rows["상품특징"].value) for k in ("입출금", "자유"))][:2]
+    elif kind == "flexible":
+        picks = []
+        for name, rows in catalog.items():
+            if ("적금" not in name or "외화" in name or "가입대상" not in rows
+                    or not clauses._eligible(rows["가입대상"].value, None)):
+                continue
+            if flexible_clause(rows):
+                picks.append(name)
+        picks = picks[:2]
     elif kind == "more":
         remaining = {name: rows for name, rows in catalog.items() if name not in exclude and "상품특징" in rows}
         picks = clauses._candidates(remaining, {}, ["상품특징"])
@@ -172,11 +188,15 @@ def menu(bank, docs, kind, exclude=()):
         picks = clauses._candidates(catalog, {"kind": "적금" if kind == "monthly" else "예금"}, ["상품특징"])
     descriptions, citations, names = [], [], []
     for name in picks:
-        row = catalog.get(name, {}).get("상품특징")
+        rows = catalog.get(name, {})
+        row = flexible_clause(rows) if kind == "flexible" else rows.get("상품특징")
         if not row or not row.spans:
             continue
         body = plain(row.value)
-        if "여유자금" in body and ("거치식" in body or "일정기간예치" in body):
+        if kind == "flexible":
+            description = "자유적립식 조건이 있는 상품이에요. 가입 대상과 납입 한도를 확인해 보세요."
+            citations.extend(span.citation() for span in rows["가입대상"].spans)
+        elif "여유자금" in body and ("거치식" in body or "일정기간예치" in body):
             description = "목돈을 한 번에 맡기는 방식이에요."
         elif "매월" in body and "일정" in body and "적립" in body:
             description = "매달 일정한 금액을 넣어 목돈을 모으는 방식이에요."
@@ -199,4 +219,6 @@ def menu(bank, docs, kind, exclude=()):
             k in d for k, d in zip(("한 번에 맡기는", "매달 일정한"), descriptions)):
         lead = "가장 큰 차이는 돈을 한 번에 맡길지, 매달 나눠 넣을지예요."
     next_step = "어느 쪽이 궁금하세요? 번호로 고르거나 ‘가입 금액 비교’라고 해도 돼요." if len(names) == 2 else "얼마를 맡기고 싶으세요?"
+    if kind == "flexible":
+        next_step = "매달 넣을 수 있는 금액의 범위를 확인해 볼까요?"
     return dict(answer="\n".join([lead, *descriptions, next_step]), products=names, status="OK", citations=citations)
