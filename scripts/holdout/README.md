@@ -82,6 +82,8 @@ Spring 응답의 선택 필드 `trace` 또는 별도 JSONL을 사용한다. 별�
 
 두 번째 시험은 `BNK_EVAL_CORPUS=replacement`로 [교체 데이터](replacement/README.md)를 선택했다. 실행 전부터 화면 생성과 판정이 끝날 때까지 동일한 환경 변수를 설정해야 한다. 제품은 `e37fd67`이며 120개 243턴을 1회 실행했다. [집계](../../docs/results/08/replacement.json)와 [단계별 진단](../../docs/results/08/diagnosis.json)을 참고한다.
 
+세 번째 시험은 `BNK_EVAL_CORPUS=safety`로 [별도 데이터](safety/README.md)를 선택했다. 제품 `34eaa2b`의 120건 240턴을 한 번 실행했다. [집계](../../docs/results/08/safety.json)와 [단계별 진단](../../docs/results/08/safety-diagnosis.json)에 자동 실패 87개와 사람 검수 대기 33개가 있다. 검수에는 아래 명령에서 환경 변수와 폴더 이름 모두 `replacement`에서 `safety`로 변경한다. 세 묶음 모두 다음 후보의 새로운 최종 평가에 사용할 수 없다.
+
 저장소 루트에서 아래와 같이 이미 수집한 결과를 읽을 수 있다. `diagnose.py`는 같은 활성 공시의 DB 연결도 필요하다. `stages.jsonl`은 해당 실행의 Python 요청만 모은 파일이다. 필수 근거를 기준으로 누락된 단계를 사후에 집계하며 질의를 다시 보내지 않는다.
 
 ```bash

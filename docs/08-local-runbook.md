@@ -16,7 +16,7 @@ export DB_URL='jdbc:mysql://127.0.0.1:33318/finance_rag?serverTimezone=Asia/Seou
 export DB_USERNAME=root DB_PASSWORD=''
 export BNK_SYNC_ENABLED=false SERVER_ADDRESS=127.0.0.1
 export RAG_GENERATION_MODE=local RAG_DIALOG_VERSION=08 RAG_RETRIEVAL_MODE=hybrid
-export RAG_SERVICE_BASE_URL=http://127.0.0.1:18282 SERVER_PORT=18283 EVAL_PORT=18282
+export RAG_SERVICE_BASE_URL=http://127.0.0.1:18292 SERVER_PORT=18293 EVAL_PORT=18292
 export RUN="$PWD/scripts/holdout/private/reproduction"
 export EVAL_TRACE="$RUN/stages.jsonl"
 ```
@@ -36,23 +36,34 @@ python scripts/freeze_catalog.py > "$RUN/snapshot.json"
 cmp docs/results/08/snapshot.json "$RUN/snapshot.json"
 ```
 
+## 로컬 시연
+
+위 환경을 설정한 터미널 두 개에서 한 줄씩 실행한다. 평가 파일에 대화가 남지 않도록 시연용 Python은 추적기를 사용하지 않는다. 브라우저로 http://127.0.0.1:18285/ 를 연다. 같은 포트를 이미 쓰고 있으면 중복 실행하지 않는다. [시연 순서](08-visitor-dialog.md)와 [대화 보존 범위](../rag-service/README.md)를 확인한다.
+
+```bash
+RAG_REALIZE=0 python -m uvicorn app:app --host 127.0.0.1 --port 18286 --no-access-log
+SERVER_PORT=18285 RAG_SERVICE_BASE_URL=http://127.0.0.1:18286 java -Xmx256m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
+```
+
+시연에서는 문장 생성을 중지하고 질문 해석과 공시 발췌를 이용한다. 아래 3차 평가와 속도 측정은 제품 `34eaa2b`의 문장 생성을 켠 상태다. 시연 서버나 사용 중인 탭에서 평가를 실행하지 않는다.
+
 ## 실행과 계측
 
 별도 터미널에서 아래 세 프로세스를 실행한다. 장애용 Spring은 RAG가 없는 루프백 포트를 사용한다. 모델을 바꿀 때는 현재 평가 Python을 먼저 종료한다. 8B는 [공식 GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/7c41481f57cb95916b40956ab2f0b139b296d974)의 `Qwen3-8B-Q4_K_M.gguf`를 `models/08-qwen8b.gguf`로 준비하고 평가 Python에만 `EVAL_GGUF=1`을 준다. 평가 서버가 로드 전에 SHA-256을 대조한다.
 
 ```bash
 java -Xmx384m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
-SERVER_PORT=18284 RAG_SERVICE_BASE_URL=http://127.0.0.1:18289 java -Xmx384m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
+SERVER_PORT=18294 RAG_SERVICE_BASE_URL=http://127.0.0.1:18289 java -Xmx384m -jar build/libs/finance-rag-0.0.1-SNAPSHOT.jar
 EVAL_PROBES="$RUN/probes.jsonl" python scripts/eval_server.py
 ```
 
 `EVAL_PROBES`를 지정하면 서버 시작 전에 A~C를 실행한다. 최초 상담 적재 시간을 측정할 때는 이를 생략한다. `RAG_DIRECT_ROWS=0`으로 새 평가 Python을 띄우면 직접 추출을 끈 상담을 측정한다. 개발 상담과 속도 검사는 같은 서버에서 동시에 실행하지 않는다.
 
 ```bash
-curl -fsS http://127.0.0.1:18282/health
-python scripts/dev_dialog.py --url http://127.0.0.1:18283/api/ask > "$RUN/dev.jsonl"
-python scripts/measure_latency.py --trace "$EVAL_TRACE" > "$RUN/speed.jsonl"
-python scripts/soak_dialog.py "$PY_PID" "$SPRING_PID" "$MYSQL_PID" > "$RUN/soak.jsonl"
+curl -fsS http://127.0.0.1:18292/health
+python scripts/dev_dialog.py --url http://127.0.0.1:18293/api/ask > "$RUN/dev.jsonl"
+python scripts/measure_latency.py --url http://127.0.0.1:18293/api/ask --trace "$EVAL_TRACE" > "$RUN/speed.jsonl"
+python scripts/soak_dialog.py "$PY_PID" "$SPRING_PID" "$MYSQL_PID" --url http://127.0.0.1:18293/api/ask > "$RUN/soak.jsonl"
 ```
 
 마지막 줄의 세 PID는 실제 시험 프로세스에서 확인한다. 평가 트래픽과 함께 관측하려면 `--monitor-only`로 시계를 먼저 시작하고 다른 터미널에서 위 상담과 속도 시험을 진행한다. 남은 구간에는 기본 부하를 건다. OS 전체 스왑과 세 프로세스 RSS를 5초마다 기록한다. RSS 합계는 공유 페이지를 중복 계산할 수 있다. [검색 D](08-retrieval.md)와 [임베딩 비교](08-embeddings.md)는 각각의 고정 질문과 재현 명령을 따른다.
@@ -66,7 +77,7 @@ export BNK_EVAL_CORPUS=safety
 python scripts/holdout/corpus.py --raw data/raw
 START=$((1 + $(wc -l < "$EVAL_TRACE")))
 python scripts/holdout/run.py --execute --raw data/raw --meta "$RUN/meta.json" \
-  --url http://127.0.0.1:18283/api/ask --fault-url http://127.0.0.1:18284/api/ask --out "$RUN/result"
+  --url http://127.0.0.1:18293/api/ask --fault-url http://127.0.0.1:18294/api/ask --out "$RUN/result"
 tail -n +"$START" "$EVAL_TRACE" > "$RUN/result/stages.jsonl"
 python scripts/holdout/traces.py "$RUN/result" "$RUN/result/stages.jsonl"
 python scripts/holdout/score.py "$RUN/result" --trace "$RUN/result/trace.jsonl"
