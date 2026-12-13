@@ -11,9 +11,7 @@ class Sentence(BaseModel):
     answer: str = Field(min_length=1, max_length=180)
 
 
-PROMPT = """예적금 상담원입니다. 질문에 공시 항목명과 값으로 짧은 한국어 한 문장만 답하세요.
-상품명은 생략하고 항목명을 주어로 쓰세요. 값 전체를 단서까지 그대로 옮기세요. 조언이나 추측 금지.
-예: {"answer":"가입 대상은 실명의 개인입니다."}"""
+PROMPT = """질문에 답할 때, 주어진 항목명을 주어로 쓰고 값 전체를 작은따옴표로 인용해 한국어 한 문장을 작성합니다. 괄호 속 단서, 단위, 숫자까지 반드시 그대로 복사합니다. 예시: {"answer":"가입 기간은 ‘6개월 ~ 1년 (월 단위)’입니다."}"""
 
 
 def verified_sentence(sentence, topic, value):
@@ -33,7 +31,9 @@ def verified_sentence(sentence, topic, value):
 
 def generate(product, topic, value, question):
     sentence = infer(Sentence, PROMPT, dict(질문=question, 항목=topic, 값=value.rstrip(".")), 84)
-    text = verified_sentence(sentence.answer, topic, value)
+    # A product is optional in the generated text, but if present it must
+    # match the resolved product exactly. The server supplies its canonical name.
+    text = verified_sentence(sentence.answer.strip().removeprefix(product).strip(), topic, value)
     if text is None:
         return None
     return product + " " + text

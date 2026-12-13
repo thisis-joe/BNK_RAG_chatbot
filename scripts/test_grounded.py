@@ -30,3 +30,10 @@ class ClaimTests(unittest.TestCase):
         self.assertEqual(grounded.realize(source, ["상품"], ["가입대상"], "누가?"), source)
         infer.side_effect = RuntimeError("offline")
         self.assertEqual(grounded.realize(source, ["상품"], ["가입대상"], "누가?")["status"], "LLM_FALLBACK")
+
+    @patch("grounded.infer")
+    def test_only_exact_product_prefix_allowed(self, infer):
+        infer.return_value = grounded.Sentence(answer="정기예금 가입 기간은 ‘1개월 ~ 12개월 (월 단위)’입니다.")
+        self.assertEqual(grounded.generate("정기예금", "가입기간", "1개월 ~ 12개월 (월 단위)", "기간?"),
+                         infer.return_value.answer)
+        self.assertIsNone(grounded.generate("정기적금", "가입기간", "1개월 ~ 12개월 (월 단위)", "기간?"))

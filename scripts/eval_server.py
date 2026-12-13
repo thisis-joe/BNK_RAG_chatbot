@@ -66,6 +66,7 @@ def measure(module, name):
                     record["query_products"], record["query_topics"] = args[2], args[3]
             if name == "complete":
                 record["calls"].append(list(args[3]["properties"]))
+                record.setdefault("raw_outputs", []).append(result)
             if name in ("plan_search", "retrieve_documents"):
                 for key in ("plan", "retrieval", "contexts"):
                     if key in result:
