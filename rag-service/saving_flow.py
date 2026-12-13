@@ -55,6 +55,8 @@ def personal_clause(text):
         parts = re.split(r"(?<!\S)(?=저는|제가|나는|내가|I\b)", text)
         if len(parts) == 2 and has(plain(parts[0]), OTHER):
             text = parts[1]
+    if has(plain(text), OTHER):
+        return text
     alternatives = re.split(r"\s*(?:말고|아니라|대신)\s*", text)
     if len(alternatives) == 2 and all(re.search(r"\d", part) for part in alternatives):
         text = alternatives[1]
@@ -128,7 +130,7 @@ def prompt(state, step, lead=""):
     if step == "lump" and state.get("held"):
         lead = f"보유금 {state.get('held'):,}원 중 일부만 맡기셔도 돼요."
     if state.get("kind") == "병행" and step in ("lump", "monthly", "term"):
-        lead = "목돈 예치와 매달 저축을 함께 볼게요. " + lead
+        lead = ("목돈 예치와 매달 저축을 함께 볼게요. " + lead).strip()
     if count:
         if count % 2:
             lead = ("말씀하신 내용부터 확인할게요. " + known + "." if known else "질문을 바꿔 볼게요.")
@@ -182,14 +184,17 @@ def advance(state, question):
     product = not menu and (state.get("active") or state.get("intent") == "비교")
     if product and not step:
         personal = held and "잔고" not in q or mixed or guarded and (
-            has(q, ROLES["monthly"] + ROLES["lump"] + OTHER) or re.search(r"월\d", q))
-        if not personal or "?" in question:
+            has(q, ROLES["monthly"] + ROLES["lump"]) or re.search(r"월\d", q))
+        if not personal or ("?" in question and not unsafe):
             return None
-    if not (step or mixed or general and (held or complex_units or guarded or
+    explicit_amount = money and (role(q) or re.search(r"월\d", q))
+    if not (step or mixed or general and (held or complex_units or guarded and (explicit_amount or not state.last) or
             (not money and (choose or menu and confused)))):
         return None
     if not general and not (step and q.rstrip("요") in ("적금", "예금", "예금과적금", "예금이랑적금", "예금이랑적금둘다")):
         return None
+    if (money or step == "role") and unsafe:
+        return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
     if step == "lump" and q in ("전액", "전부", "다", "모두", "all", "allofit") and state.get("held"):
         change = Change(amounts={"lump": state.get("held")})
     elif step == "currency" and q in ("원", "원화", "원화야", "원화요", "원화입니다", "krw", "won"):
@@ -206,14 +211,11 @@ def advance(state, question):
         if step in ("role", "currency"):
             state.set("pending", None)
         return "CLARIFY", "외화 금액은 원화로 환산하지 않았어요. 원화로 계획 중인 금액을 알려 주시겠어요?"
-    elif money and unsafe:
-        return "CLARIFY", "말씀하신 숫자는 본인의 확정 금액으로 바꾸지 않았어요. 실제 사용할 금액만 다시 알려 주세요."
     elif q in YES | NO:
         if step == "assets":
             if q in YES:
                 return prompt(state, "held")
-            state.set("kind", "적금")
-            return prompt(state, "monthly")
+            return prompt(state, "monthly", "그럼 앞으로 조금씩 모으는 쪽을 살펴볼까요?")
         if step:
             return prompt(state, step)
         return None
@@ -257,8 +259,6 @@ def advance(state, question):
         elif "monthly" in change.amounts:
             state.set("kind", "적금")
     mode = state.get("kind")
-    if "held" in change.amounts and len(change.amounts) == 1 and not step and not change.mode:
-        return prompt(state, "method")
     if not mode:
         return prompt(state, "method")
     if mode in ("병행", "예금") and not state.get("lump"):
