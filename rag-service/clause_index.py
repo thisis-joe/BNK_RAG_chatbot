@@ -49,6 +49,7 @@ HEADINGS = {
     "특판": ("특판이벤트",),
     "전환가입": ("전환가입", "상품전환"),
     "전환신규": ("전환신규",),
+    "연계가입": ("연계가입",),
     "예금과목": ("예금과목",),
     "상품유형": ("상품유형",),
     "거래방식": ("거래방식",),
@@ -67,6 +68,9 @@ HEADINGS = {
     "자격상실": ("자격상실",),
     "발전기금": ("발전기금출연",),
     "잔액증명서": ("잔액증명서",),
+    "위험등급": ("판매사부여위험등급",),
+    "원금비보장": ("원금비보장",),
+    "특별수수료우대": ("특별수수료우대서비스",),
     "거래제한": ("거래제한사항", "거래제한", "제한사항", "거래제한및상품특성"),
     "기타제한사항": ("기타제한사항",),
     "가입가능시간": ("가입가능시간",),
@@ -89,6 +93,7 @@ BOUNDARIES = set("""
 위법계약해지권 위법계약 자료열람요구권 자료열람 유의사항 부가서비스 기타사항 담보제공
 계좌분할 우대서비스 기타서비스 해외송금항목및한도 소득공제 비과세
 계좌부활 청년우대형주택청약종합저축전환 세금우대관련
+수수료및보수 해지시불이익 투자위험등급의미
 가입기간ㆍ이율 가입기간및고시이자율 계약기간중중도해지수수료 만기일 예금만기 이자소득
 월납입한도변경 가능기간 상품개요및특징 신청및가입 지원금적립
 최저가입금액 최고가입금액 기본이자율 이자율 자동저축 신용정보원정보교환
@@ -175,9 +180,18 @@ def _spans(positions, start, end):
         if left <= start < end <= right:
             yield Span(row, offset + start - left, offset + end - left)
             return
-    for left, right, row, offset in positions:
+    for i, (left, right, row, offset) in enumerate(positions):
         if left <= start < right:
             stop = min(right, end)
+            if stop < end and i + 1 < len(positions):
+                # Move the seam inside the overlap to a line boundary. Do
+                # not duplicate the shared text or cut through a numbered item.
+                shared = max(start, positions[i+1][0])
+                overlap = row.content[offset + shared - left:offset + stop - left]
+                marker = re.search(r"\n(?=[ \t]*(?:[①-⑳]|\d+[.)]|※|\(?주\d*\)))", overlap)
+                split = marker.start() if marker else overlap.rfind("\n")
+                if split >= 0 and shared + split > start:
+                    stop = shared + split + 1
             yield Span(row, offset + start - left, offset + stop - left)
             start = stop
 
@@ -243,8 +257,9 @@ def _cuts(text, previous=""):
             value = start + line[0].index("●") + 1
         elif plain.startswith(("계좌의만기가휴일", "만기가휴일", "만기일이휴일")) and previous not in {"재예치", "자동만기해지"}:
             label, topic, value = "", "휴일 만기", start
-        elif raw.lstrip("▶■\uf071") == "상품특징":
-            label = topic = "상품특징"
+        elif plain in {"상품특징", "특별수수료우대서비스"} or raw == "\uf071상품특징":
+            label = raw.lstrip("▶■\uf071")
+            topic = TOPIC[label]
         elif (raw.startswith(("본상품설명서는", "<이자계산예시", "<계산예시"))
               or previous in {"양도", "잔액증명서", "전환가입"} and raw.startswith(("▶", "\uf071"))
               and not raw[1:].startswith(("단,", "다만", "예외", "※"))):
@@ -306,6 +321,14 @@ def _cuts(text, previous=""):
                 continue
         if previous == "수수료" and label in {"수수료", "우대서비스", "수수료면제"}:
             continue
+        if (previous == "수수료" and label == "전환가입" and "신규가입" in labels[max(0, i-4):i]
+                and "면제기간" in labels[max(0, i-6):i]):
+            continue  # parallel rows of the exemption period table
+        if topic == "우대금리" and before in {"예ㆍ적금", "예·적금"}:
+            start = lines[i-1].start()
+        if (topic == "연계가입" and i-3 > skip and labels[i-2] == "→"
+                and all(s.endswith(("계좌", "적금", "통장", "예금")) for s in (labels[i-3], before))):
+            start = lines[i-3].start()
         if previous == "특별중도해지" and label == "적용이율":
             continue
         if previous in {"최고금리", "최고이율"} and topic in {"기본금리", "우대금리", "가입기간"} and (
@@ -339,8 +362,25 @@ def _continuation(row, prefix):
             return line.start()
         if row.topic == "예금자보호" and first.startswith("보호됩니다"):
             return line.start()
-        if row.topic == "수수료" and first.startswith(("▣수수료", "①", "②")):
+        if row.topic in {"수수료", "특별수수료우대"}:
+            if first.startswith(("▣수수료", "①", "②", "□제공기간", "■제공기간", "□면제기간", "■면제기간")):
+                return line.start()
+            numbered = re.match(r"\((\d{1,2})\)", first)
+            previous = re.findall(r"(?m)^\s*\((\d{1,2})\)", row.value)
+            if numbered and previous and int(numbered[1]) == int(previous[-1]) + 1:
+                return line.start()
+        if (row.topic == "우대금리" and key(row.value).endswith("으") and first.startswith("면")
+                and "%" in first and re.search(r"(?m)^\s*※.*우대", prefix)):
             return line.start()
+        if row.topic == "전환신규" and "[예시]" in prefix:
+            # A sentence can be split before a worked example. Require the
+            # enumerated rule to resume in order before the next field.
+            steps = "가나다라마바사아자차카타파하"
+            prior = re.findall(rf"(?m)^\s*([{steps}])\.", row.value)
+            if prior and prior[-1] != steps[-1]:
+                following = steps[steps.index(prior[-1])+1]
+                if re.search(rf"(?m)^\s*{following}\.\s*전환", prefix):
+                    return line.start()
         if re.match(r"[가나다라마바사아자차카타파하]\.", first) and re.search(r"(?m)^\s*[가나다라마바사아자차카타파하]\.", row.value):
             return line.start()
         break
@@ -348,10 +388,31 @@ def _continuation(row, prefix):
 
 
 def _extend(row, text, positions, start, end):
+    end = start + len(re.sub(r"\n\s*구\s*분\s*\n\s*내\s*용$", "", text[start:end]).rstrip())
+    if end <= start:
+        return row
     if row.topic == "예금자보호":
         end = start + len(re.sub(r"\n\s*3$", "", text[start:end]).rstrip())
     return Clause(row.topic, row.label, row.value + "\n" + text[start:end].strip(),
                   row.spans + tuple(_spans(positions, start, end)))
+
+
+def _fee_follows(value, continuation):
+    """Require a new table component, not just the same fee heading."""
+    opening = key(value).lstrip("■□▪￭")
+    following = key(continuation).lstrip("■□▪￭")
+    if following.startswith("②"):
+        return "①" in opening
+    if following.startswith("▣수수료면제방법"):
+        return "면제대상수수료" in opening and "수수료면제방법" not in opening
+    if following.startswith("제공기간및제공중단"):
+        return "제공조건" in opening and "제공기간및제공중단" not in opening
+    if following.startswith(("수수료항목", "수수료우대서비스", "면제항목")):
+        return (opening.startswith("제공조건") and "면제항목" not in opening
+                and "면제횟수" not in opening and ("면제항목" in following or "면제횟수" in following))
+    if following.startswith(("수수료면제기간", "제공기간", "면제기간")):
+        return ("면제항목" in opening or "면제횟수" in opening) and "제공기간" not in opening
+    return False
 
 
 def _pdf(pages):
@@ -391,11 +452,14 @@ def _pdf(pages):
                 if (cuts and pending.topic in TABLES | {"수수료"} and cuts[0].topic == pending.topic
                         and (not prefix.strip() or start is not None or PAGE_NUMBER.fullmatch(key(prefix)))):
                     end = cuts[1].start if len(cuts) > 1 else len(text)
-                    pending = _extend(pending, text, positions, cuts[0].start, len(text[:end].rstrip()))
-                    cuts.pop(0)
-                    if not cuts:
-                        last = number
-                        continue
+                    repeated = cuts[0]
+                    continuation = text[repeated.value_start:end]
+                    if pending.topic != "수수료" or _fee_follows(pending.value, continuation):
+                        pending = _extend(pending, text, positions, repeated.start, len(text[:end].rstrip()))
+                        cuts.pop(0)
+                        if not cuts:
+                            last = number
+                            continue
             yield pending
             pending = None
         for i, cut in enumerate(cuts):
@@ -406,7 +470,7 @@ def _pdf(pages):
             block = text[cut.start:end].rstrip()
             block = re.sub(r"\n\s*구\s*분\s*\n\s*내\s*용$", "", block).rstrip()
             if not final and cuts[i+1].label in {"거래조건", "유의사항", "상품개요및특징"}:
-                block = re.sub(r"\n\s*[123]$", "", block).rstrip()
+                block = re.sub(r"\n\s*[1-9]$", "", block).rstrip()
             if cut.topic == "예금자보호":
                 block = re.sub(r"\n\s*3$", "", block).rstrip()
             end = cut.start + len(block)
@@ -421,6 +485,19 @@ def _pdf(pages):
         yield pending
 
 
+def _table_pair(first, second):
+    """Only adjacent, complementary parts of one labelled table may combine."""
+    if first.label != second.label:
+        return False
+    left, right = first.spans[-1], second.spans[0]
+    if (left.row.id != right.row.id or left.end > right.start
+            or key(left.row.content[left.end:right.start]) not in {"", "구분내용"}):
+        return False
+    if first.topic == "지원금":
+        return (not first.value or first.value.startswith("※")) and key(second.value).startswith("이란?")
+    return first.topic == "수수료" and _fee_follows(first.value, second.value)
+
+
 def _combine(rows):
     """Merge complementary rows without resolving conflicting values by order."""
     first = rows[0]
@@ -429,6 +506,10 @@ def _combine(rows):
         return None
     if len({key(row.value) for row in rows}) == 1:
         return first if first.value else None
+    if len(rows) > 1 and all(_table_pair(a, b) for a, b in zip(rows, rows[1:])):
+        parts = [row for row in rows if row.value]
+        value = "\n".join([parts[0].value, *(r.label + " " + r.value for r in parts[1:])])
+        return replace(parts[0], value=value, spans=tuple(s for r in parts for s in r.spans))
     if len(rows) != 2:
         return None
     second = rows[1]

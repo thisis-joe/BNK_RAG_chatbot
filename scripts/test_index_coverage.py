@@ -85,3 +85,75 @@ class FieldTests(unittest.TestCase):
                       "가입가능 채널 영업점, 모바일\n계약의 해지\n창구")
         self.assertEqual(fields["가입방법"].value, "영업점, 모바일")
         self.assertEqual(fields["상품특징"].value, "가. 자유 적립")
+
+
+class TableTests(unittest.TestCase):
+    conditions = "수수료\n우대서비스\n■ 제공조건\n① 자동납부 3건 주1)\n(주1) 해지 건은 제외"
+    benefits = "수수료 우대서비스\n■ 수수료 우대서비스\n면제항목\n면제횟수\n이체\n월 7회"
+    duration = "수수료 우대서비스\n■ 수수료 면제기간\n구분\n면제기간\n신규가입\n한 달\n전환가입\n두 달"
+
+    def test_criteria_benefits_and_period_share_notes_but_keep_offsets(self):
+        for blocks in [(self.conditions, self.benefits, self.duration),
+                       (self.conditions + "\n구 분\n내 용\n" + self.benefits, self.duration)]:
+            fields = rows(*blocks, "□ 제공기간\n다음달부터\n이자계산방법\n단리")
+            fee = fields["수수료"]
+            self.assertIn("해지 건은 제외", fee.value)
+            self.assertIn("월 7회", fee.value)
+            self.assertIn("전환가입\n두 달", fee.value)
+            self.assertIn("다음달부터", fee.value)
+            self.assertNotIn("전환가입", fields)
+            self.assertNotIn("단리", fee.value)
+            for s in fee.spans:
+                self.assertEqual(s.text, s.row.content[s.start:s.end])
+                self.assertNotIn("이자계산", s.text)
+
+    def test_repeated_criteria_or_intervening_field_cannot_be_merged(self):
+        conflict = self.conditions.replace("3건", "9건")
+        for blocks in [(self.conditions, conflict), (self.conditions + "\n" + conflict,),
+                       (self.conditions + "\n적용세율\n일반\n" + self.benefits,)]:
+            self.assertNotIn("수수료", rows(*blocks))
+        gap = catalog(sheet(self.conditions), sheet(self.benefits, 3))[PRODUCT]
+        self.assertNotIn("수수료", gap)
+
+    def test_independent_special_service_does_not_expand_general_fees(self):
+        fields = rows(self.conditions + "\n" + self.benefits + "\n■ 특별 수수료 우대서비스\n(1) 최초 가입",
+                      "2/3\n(2) 추가 혜택\n※ 한 번만\n계약의 해지\n방문")
+        self.assertNotIn("최초 가입", fields["수수료"].value)
+        self.assertTrue(all(s.row.id == 101 for s in fields["수수료"].spans))
+        self.assertEqual(fields["특별수수료우대"].value, "(1) 최초 가입\n(2) 추가 혜택\n※ 한 번만")
+
+    def test_group_heading_is_not_a_standalone_citation(self):
+        fields = rows("지원금\n구분\n내용\n지원금\n이란?\n장려금\n지급시기\n익월\n※ 예외\n5\n유의사항")
+        self.assertEqual(len(fields["지원금"].spans), 1)
+        self.assertTrue(fields["지원금"].spans[0].text.endswith("※ 예외"))
+
+    def test_split_example_and_common_rate_exception(self):
+        fields = rows("우대이율\n납부 이력이 있으\n1\n거래조건",
+                      "면 연 0.4% 적용\n※ 해지 시 우대이율 제외\n최고이율\n연 3%")
+        rate = fields["우대금리"]
+        self.assertEqual(len(rate.spans), 2)
+        self.assertIn("해지 시 우대이율 제외", rate.value)
+        self.assertNotIn("최고이율", rate.spans[1].text)
+        self.assertEqual(len(rows("우대이율\n연 1%", "다른 안내\n※ 우대 없음")["우대금리"].spans), 1)
+
+    def test_worked_example_needs_resuming_enumeration(self):
+        first = "이자지급\n만기\n전환신규\n가. 종전 기록은 유지"
+        second = "2/2\n됩니다.\n[예시]\n회차 인정\n나. 전환일 변경\n소득공제\n별도 신청"
+        fields = rows(first, second)
+        self.assertEqual(fields["이자지급"].value, "만기")
+        self.assertTrue(fields["전환신규"].value.endswith("나. 전환일 변경"))
+        self.assertNotIn("인정", rows(first, second.replace("나.", "다."))["전환신규"].value)
+
+    def test_overlap_seam_preserves_numbered_note_without_repetition(self):
+        body = "입금제한\n" + "".join(f"{i}월 입금 조건\n" for i in range(1, 13))
+        body += "※ 공통 제한\n" + "추가 설명 문구 " * 18 + "\n3. 초과금은 반드시 별도 계좌로 수령합니다."
+        end = body.index("별도")
+        row = catalog(sheet(body[:end]), sheet(body[end-180:], part=2))[PRODUCT]["입금제한"]
+        self.assertEqual("".join(s.text for s in row.spans), body)
+        self.assertIn("초과금은 반드시 별도 계좌", row.spans[-1].text)
+
+    def test_risk_grade_stops_before_general_scale(self):
+        fields = rows("원금 비보장\n손실 위험\n수수료 및 보수\n없음\n판매사\n부여\n위험등급\n"
+                      "4등급\n투자위험\n등급의미\n1등급 ~ 6등급")
+        self.assertEqual(fields["원금비보장"].value, "손실 위험")
+        self.assertEqual(fields["위험등급"].value, "4등급")
