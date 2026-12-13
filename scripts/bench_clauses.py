@@ -140,6 +140,7 @@ def run_scope(docs, rows, cases, embeddings, clause_vectors, queries):
     page_matrix = page_search.fit_transform(app.build_search_corpus(docs))
     unit_matrix = unit_search.fit_transform(row_texts)
     series = [row for _, row in docs.iterrows()]
+    previous_boosts = {}
     for case in cases:
         question, doc, topic = case["question"], case["document"], case["topic"]
         start = perf_counter()
@@ -154,15 +155,22 @@ def run_scope(docs, rows, cases, embeddings, clause_vectors, queries):
         units = np.array([r.topic == topic and any(s.row.id == doc for s in r.spans)
                           and contains("".join(s.text for s in r.spans), case["anchors"]) for r in rows])
         explicit = app.condition_terms(question)
-        boosts = np.array([app.rerank_score(row, 0., focus) for row in series])
+        named = focus["products"]
+        allowed = docs.product_name.isin(named).to_numpy() if named else np.ones(len(docs), dtype=bool)
+        if question not in previous_boosts:
+            previous_boosts[question] = np.array([
+                app.rerank_score(row, 0., focus) if allowed[i] else 0. for i, row in enumerate(series)])
+        boosts = previous_boosts[question]
         hits = np.zeros(len(docs))
         if explicit and docs.product_name.nunique() == 1:
             hits = np.array([sum(t in app.normalize_key(app.strip_import_metadata(body)) for t in explicit)
                              for body in docs.content])
-        named = focus["products"]
-        allowed = docs.product_name.isin(named).to_numpy() if named else np.ones(len(docs), dtype=bool)
         exact = np.array([r.product in named for r in rows])
-        result = {}
+        # Protect explicit products before the cold-start cut, without using
+        # the annotated topic or inferring a product for anonymous follow-ups.
+        rescue = np.argsort(unit_lex + 2 * exact)[::-1][:48]
+        protected = app.combine_retrieval_scores(unit_lex[rescue], unit_dense[rescue]) + 2 * exact[rescue]
+        result = dict(protected=ranks(protected, [unit_ids[i] for i in rescue], units[rescue]))
         for cap in [False, True]:
             candidates = np.argsort(lexical)[::-1][:48] if cap and len(docs) > 48 else np.arange(len(docs))
             shortlist = np.argsort(unit_lex)[::-1][:48] if cap and len(rows) > 48 else np.arange(len(rows))
@@ -195,13 +203,15 @@ def run_scope(docs, rows, cases, embeddings, clause_vectors, queries):
 
 
 def summarize(results):
-    counts = defaultdict(lambda: np.zeros(7, dtype=int))
+    counts = defaultdict(lambda: np.zeros(8, dtype=int))
     for row in results:
-        for limit, ranking in row["ranks"].items():
+        for limit in ("full", "cap48"):
+            ranking = row["ranks"][limit]
             hits = [int((ranking[m]["rank"] or 9999) <= 5) for m in ("tfidf", "e5", "current", "clause")]
             counts[row["bank"], row["scope"], row["named"], limit] += [
-                *hits, ranking["input"], ranking["shortlist"][1], 1]
-    print("bank scope named limit tfidf e5 current clause input clause_pool N")
+                *hits, ranking["input"], ranking["shortlist"][1],
+                (row["ranks"]["protected"]["rank"] or 9999) <= 5, 1]
+    print("bank scope named limit tfidf e5 current clause input clause_pool protected N")
     for group, values in sorted(counts.items()):
         print(*group, *values)
 
