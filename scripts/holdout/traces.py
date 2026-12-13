@@ -59,6 +59,9 @@ def join(folder, log):
                 # query. Do not use final citations or the expected document IDs.
                 replay = top(catalogs[bank], names, fields) if names and fields else []
                 ranked = obs.get("bank_top5", [])
+                if obs.get("fine"):
+                    # This branch already ran the full-product search without lookup_conditions.
+                    replay = ranked
                 if obs.get("direct"):
                     # The rule bypasses ranking. Run the bank-wide probe for D.
                     ranked = top(catalogs[bank], names, fields)
