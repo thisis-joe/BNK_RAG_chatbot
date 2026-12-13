@@ -7,6 +7,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+if os.getenv("BNK_EVAL_CORPUS", "first") == "replacement":
+    ROOT = ROOT / "replacement"
+elif os.getenv("BNK_EVAL_CORPUS", "first") != "first":
+    raise ValueError("unknown corpus")
 BANKS = ("BNK부산은행", "BNK경남은행")
 COUNTS = dict(talk=10, revise=10, terms=12, compare=10, limits=10, isolation=8)
 
