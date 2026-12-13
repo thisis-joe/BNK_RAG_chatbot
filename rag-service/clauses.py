@@ -268,9 +268,13 @@ def _value(topic, rows, slots):
         if trade and re.search("우대(?:이율|금리)", key(trade.value)):
             evidence.append(trade)
             return "거래 채널에 따른 우대 조건도 있어요. 답변근거에서 적용 조건을 함께 확인해 주세요.", evidence, False
-        text = _bonus(text)
-        if not text:
+        bonus = _bonus(text)
+        if not bonus:
             return _reference(evidence)
+        if bonus != text:
+            # A ceiling cannot answer a specific customer's individual benefit.
+            return "개별 항목의 적용 여부와 우대 폭은 확정할 수 없어요. " + bonus, evidence, False
+        text = bonus
     elif topic in {"만기후이율", "이자지급"}:
         text = text.removeprefix("및 산출근거 ").removeprefix("및 / ").lstrip("/ ")
     elif topic == "중도해지":

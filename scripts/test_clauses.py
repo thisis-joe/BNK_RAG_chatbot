@@ -146,6 +146,8 @@ class AnswerTests(unittest.TestCase):
         self.assertIn("중도해지 시에는 제공되지", out["answer"])
         self.assertNotIn("3.00%", out["answer"])
         self.assertIn("쿠폰", out["citations"][0]["snippet"])
+        self.assertEqual(out["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertIn("개별 항목", out["answer"])
 
     def test_ambiguous_cells_and_truncated_exceptions(self):
         docs = [page("계약기간\n1개월~36개월\n기본이율\n(연%, 세전)\n"
