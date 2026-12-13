@@ -67,7 +67,7 @@ function rememberChatTurn(role, content) {
         return;
     }
     chatHistory.push({role, content: String(content).slice(0, 1200)});
-    chatHistory = chatHistory.slice(-12);
+    chatHistory = chatHistory.slice(-10);
 }
 
 function focusChatInput() {
@@ -106,55 +106,53 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
-function formatAnswerLine(line) {
-    const hiddenLabels = ["출처:", "근거 문서:", "사용 가능한 출처 파일 제목:"];
-    for (const label of hiddenLabels) {
-        if (line.startsWith(label)) {
-            return "";
-        }
-    }
-
-    const removableLabels = ["핵심 답변:", "확인 내용:", "추가 확인 필요:", "답변:"];
-    for (const label of removableLabels) {
-        if (line.startsWith(label)) {
-            return escapeHtml(line.slice(label.length).trim());
-        }
-    }
-
-    return escapeHtml(line);
-}
-
-function renderAnswer(answer) {
-    const lines = String(answer ?? "")
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean);
+function renderAnswer(answer, citations = []) {
+    const excerpts = new Set(citations.flatMap(c => c.snippet.split("\n")).filter(text => text.length >= 120));
+    const metadata = /^(?:- )?(?:출처|근거 문서|사용 가능한 출처 파일 제목|점수|상태 코드|status|score)\s*[:：=]/i;
+    const statusCode = /^\[?(?:OK|DIRECT|CLARIFY|INSUFFICIENT_EVIDENCE|NO_MATCH|NO_DOCUMENTS|RECOMMENDATION|LLM_FALLBACK|FALLBACK|RESET)\]?$/;
+    const lines = String(answer ?? "").split(/\n+/)
+        .map(line => line.trim().replace(/^(핵심 답변|확인 내용|추가 확인 필요|답변)\s*[:：]\s*/, ""))
+        .filter(line => line && !metadata.test(line) && !statusCode.test(line))
+        .filter(line => !/^\[(?:출처파일|SHA256|상품명|페이지)\]/.test(line))
+        .filter(line => !excerpts.has(line.replace(/^- /, "")))
+        .filter((line, i, all) => line !== all[i - 1]);
 
     let html = "";
     let inList = false;
-    for (const line of lines) {
-        if (line.startsWith("- ")) {
-            if (!inList) {
-                html += "<ul>";
-                inList = true;
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        // Only align explicitly columnar comparisons. Never infer missing values.
+        if (line.startsWith("|") && /^\|(?:\s*:?-{3,}:?\s*\|){3}$/.test(lines[i + 1])) {
+            const rows = [];
+            let end = i;
+            while (end < lines.length && /^\|[^|]*\|[^|]*\|[^|]*\|$/.test(lines[end])) {
+                rows.push(lines[end++].slice(1, -1).split("|").map(cell => escapeHtml(cell.trim())));
             }
+            if (rows.length >= 3) {
+                if (inList) html += "</ul>";
+                inList = false;
+                html += '<table aria-label="상품 비교"><thead><tr><th scope="col">'
+                    + rows[0].join('</th><th scope="col">') + '</th></tr></thead><tbody>';
+                for (const [field, left, right] of rows.slice(2)) {
+                    html += `<tr><th scope="row">${field}</th><td>${left}</td><td>${right}</td></tr>`;
+                }
+                html += "</tbody></table>";
+                i = end - 1;
+                continue;
+            }
+        }
+        if (line.startsWith("- ")) {
+            if (!inList) html += "<ul>";
+            inList = true;
             html += `<li>${escapeHtml(line.slice(2).trim())}</li>`;
-            continue;
-        }
-
-        if (inList) {
-            html += "</ul>";
+        } else {
+            if (inList) html += "</ul>";
             inList = false;
-        }
-        const formattedLine = formatAnswerLine(line);
-        if (formattedLine) {
-            html += `<p>${formattedLine}</p>`;
+            html += `<p>${escapeHtml(line)}</p>`;
         }
     }
-
-    if (inList) {
-        html += "</ul>";
-    }
+    if (inList) html += "</ul>";
+    if (!html) html = citations.length ? "아래 답변근거에서 원문을 확인해 주세요." : "답변을 확인할 수 없어요.";
     return `<div class="answer-text">${html}</div>`;
 }
 
@@ -194,28 +192,38 @@ function appendUser(text) {
     scrollMessagesToBottom();
 }
 
-function renderCitations(citations) {
-    if (!citations || citations.length === 0) {
-        return "";
+function renderEvidence(citations, bank) {
+    if (!citations.length) return "";
+    const files = new Map();
+    for (const {documentId, title, snippet, sourceUrl} of citations) {
+        // Spring appends the verified page to the title without changing the citation schema.
+        const filename = title.replace(/ · \d+쪽$/, "");
+        const page = title.slice(filename.length).replace(/^ · /, "");
+        const key = JSON.stringify([filename, sourceUrl]);
+        if (!files.has(key)) files.set(key, {filename, documentId, pages: new Map()});
+        const {pages} = files.get(key);
+        if (!pages.has(page)) pages.set(page, new Set());
+        for (const part of snippet.split("\n")) pages.get(page).add(part);
     }
 
-    const cards = citations.map((citation) => {
-        const downloadUrl = citation.documentId
-            ? `/api/documents/${encodeURIComponent(citation.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
-            : "";
-        const link = downloadUrl
-            ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
-            : "";
-        return `
-            <div class="citation-card">
-                <span>자료</span>
-                <strong>${escapeHtml(citation.title)}</strong>
-                ${link}
+    const cards = Array.from(files.values(), ({filename, documentId, pages}) => {
+        const url = `/api/documents/${encodeURIComponent(documentId)}/download?bank=${encodeURIComponent(bank)}`;
+        const passages = Array.from(pages, ([page, parts]) => `
+            <div class="evidence-page">
+                <span>${escapeHtml(page)}</span>
+                <div>${Array.from(parts, part => `<blockquote>${escapeHtml(part)}</blockquote>`).join("")}</div>
             </div>
+        `).join("");
+        return `
+            <section>
+                <strong>${escapeHtml(filename)}</strong>
+                ${passages}
+                <a href="${escapeHtml(url)}" download>PDF 원문 다운로드</a>
+            </section>
         `;
     }).join("");
 
-    return `<div class="citation-list">${cards}</div>`;
+    return `<details class="evidence-panel"><summary>답변근거</summary>${cards}</details>`;
 }
 
 function renderFeedbackActions(historyId) {
@@ -229,74 +237,6 @@ function renderFeedbackActions(historyId) {
             <span class="feedback-status" aria-live="polite"></span>
         </div>
     `;
-}
-
-function renderEvidenceAction(historyId, citations = []) {
-    if (!historyId || !citations || citations.length === 0) {
-        return "";
-    }
-    return `
-        <div class="evidence-actions" data-history-id="${escapeHtml(historyId)}">
-            <button class="evidence-toggle" type="button" aria-expanded="false">답변근거</button>
-            <span class="evidence-status" aria-live="polite"></span>
-        </div>
-    `;
-}
-
-function renderEvidencePanel(evidence) {
-    const items = evidence.evidences || [];
-    const itemHtml = items.map((item) => {
-        const score = Number.isFinite(Number(item.score))
-            ? Number(item.score).toFixed(3)
-            : "-";
-        const downloadUrl = item.documentId
-            ? `/api/documents/${encodeURIComponent(item.documentId)}/download?bank=${encodeURIComponent(selectedBank)}`
-            : "";
-        const link = downloadUrl
-            ? `<a href="${escapeHtml(downloadUrl)}" download>다운로드</a>`
-            : "";
-        return `
-            <li>
-                <div class="evidence-item-head">
-                    <strong>${item.rank}. ${escapeHtml(item.title)}</strong>
-                    <span>score ${escapeHtml(score)}</span>
-                </div>
-                <p>${escapeHtml(item.snippet || "발췌문이 없습니다.")}</p>
-                ${link}
-            </li>
-        `;
-    }).join("");
-
-    return `
-        <div class="evidence-panel">
-            <p>${escapeHtml(evidence.summary)}</p>
-            ${items.length ? `<ol>${itemHtml}</ol>` : ""}
-        </div>
-    `;
-}
-
-async function toggleEvidence(actions) {
-    const button = actions.querySelector(".evidence-toggle");
-    const status = actions.querySelector(".evidence-status");
-    const existing = actions.querySelector(".evidence-panel");
-    if (existing) {
-        existing.remove();
-        button.setAttribute("aria-expanded", "false");
-        return;
-    }
-
-    button.disabled = true;
-    status.textContent = "불러오는 중";
-    try {
-        const evidence = await requestJson(`/api/histories/${actions.dataset.historyId}/evidence`);
-        actions.insertAdjacentHTML("beforeend", renderEvidencePanel(evidence));
-        button.setAttribute("aria-expanded", "true");
-        status.textContent = "";
-    } catch (error) {
-        status.textContent = "실패";
-    } finally {
-        button.disabled = false;
-    }
 }
 
 function showRepresentativeQuestions() {
@@ -411,11 +351,12 @@ async function ask(question) {
                 question,
                 bank: selectedBank,
                 sessionId,
-                history: chatHistory.slice(-10)
+                history: chatHistory
             })
         });
         if (sessionId !== chatSessionId) return;
-        if (result.citations?.some(citation => citation.institution !== selectedBank)) {
+        if (!Array.isArray(result.citations) || result.citations.some(citation =>
+            citation.institution !== selectedBank || !citation.documentId || !citation.title || !citation.snippet)) {
             loading.querySelector(".bot-bubble").textContent = "선택한 은행의 근거를 확인할 수 없어 답변을 표시하지 않았습니다.";
             return;
         }
@@ -424,20 +365,17 @@ async function ask(question) {
             return;
         }
         loading.querySelector(".bot-bubble").innerHTML = `
-            ${renderAnswer(result.answer)}
-            ${renderCitations(result.citations)}
-            ${renderEvidenceAction(result.historyId, result.citations)}
+            ${renderAnswer(result.answer, result.citations)}
+            ${renderEvidence(result.citations, selectedBank)}
             ${renderFeedbackActions(result.historyId)}
         `;
         if (result.status !== "FALLBACK") {
             rememberChatTurn("user", question);
             rememberChatTurn("assistant", result.answer);
         }
-        loading.querySelectorAll(".evidence-actions").forEach((actions) => {
-            actions.querySelector(".evidence-toggle").addEventListener("click", async () => {
-                await toggleEvidence(actions);
-                if (sessionId === chatSessionId) scrollMessagesToBottom();
-            });
+        const evidence = loading.querySelector(".evidence-panel");
+        evidence?.addEventListener("toggle", () => {
+            if (evidence.open && sessionId === chatSessionId) evidence.scrollIntoView({block: "nearest"});
         });
         loading.querySelectorAll(".feedback-actions button").forEach((button) => {
             button.addEventListener("click", async () => {
@@ -467,7 +405,7 @@ async function ask(question) {
             form.querySelector(".chat-send").disabled = false;
         }
     }
-    scrollMessagesToBottom();
+    loading.scrollIntoView({block: "nearest"});
 }
 
 updateChatViewport();
