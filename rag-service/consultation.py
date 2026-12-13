@@ -115,6 +115,18 @@ def save(state, result, names, topics, docs, origin):
     names = result.pop("products", names)
     if not checked(result, state.bank, docs, names):
         return conversation.insufficient()
+    # Do not implicitly turn the next single-product question into a comparison.
+    # Keep only a potential pair, separately from the visible numbered candidates.
+    if origin not in ("ordinal", "context"):
+        active = state.get("active")
+        prior = state.get("candidates", [])
+        recent = None
+        if origin == "user" and len(names) == 1 and prior == [active] and result["citations"]:
+            if active == names[0]:
+                recent = state.get("recent_pair")
+            elif state.last and state.last.get("citations"):
+                recent = [active, names[0]]
+        state.set("recent_pair", recent, "context")
     state.set("active", names[0] if len(names) == 1 else None, origin)
     if origin not in ("ordinal", "context"):
         state.set("candidates", names, origin)
@@ -164,8 +176,22 @@ def respond(state, question, docs, lookup, answer):
     limits = boundaries(text)
     if limits and not names and (not topics(text) or has(text, ("실시간", "잔여", "남은한도"))):
         return limit_answer(limits, state.bank)
-    partner = state.get("pending") == "compare_partner"
+    replacing = scope.replacement or bool(names and text.startswith(("아니", "말고", "대신", "정정")))
+    if replacing:
+        state.set("recent_pair", None)
+    partner = state.get("pending") == "compare_partner" and not replacing
     comparing = has(text, ("비교", "차이", "그거랑", "그것과", "거기랑", "앞상품과", "이거랑", "그상품과", "아까거랑"))
+    both = has(text, ("두상품", "둘다", "둘중", "둘을", "둘이", "양쪽", "나란히", "어느쪽"))
+    order = has(text, ("첫번째상품", "두번째상품", "처음물어본", "앞상품", "뒤상품"))
+    recent = state.get("recent_pair")
+    resumed = bool(not names and recent and (both or order) and not partner)
+    if resumed:
+        if not set(recent).issubset(set(docs.product_name)):
+            state.clear_product()
+            return message("지금 공시에서는 앞서 본 두 상품을 모두 확인할 수 없어요. 상품명을 다시 알려 주시겠어요?")
+        previous = recent
+        state.set("candidates", previous, "context")
+        state.set("recent_pair", None)
     added = False
     example = None
     if partner and not names and state.get("active") and ("적금" in text) != ("예금" in text):
@@ -194,7 +220,7 @@ def respond(state, question, docs, lookup, answer):
     ordinal = next((i for i, words in enumerate((("첫번째", "첫째", "처음거", "1번", "앞에거"),
                                                 ("두번째", "둘째", "2번", "뒤에거", "두번쨰")))
                     if has(text, words)), None)
-    origin = "user"
+    origin = "replacement" if replacing else "user"
     if not names and (selected := reference(text, previous)):
         names, origin = selected, "ordinal"
     if ordinal is not None and not names:
@@ -227,6 +253,7 @@ def respond(state, question, docs, lookup, answer):
         if names:
             state.set("active", names[0] if len(names) == 1 else None, origin)
             state.set("candidates", names, origin)
+            state.set("recent_pair", None)
             state.set("topics", ["가입금액"], "interpretation")
             state.last = None
         state.set("pending", "amount_unit", "server")
@@ -240,7 +267,7 @@ def respond(state, question, docs, lookup, answer):
     elif slots.get("kind") == "예금":
         slots.pop("monthly", None)
     compare = len(names) == 2 or has(text, ("비교", "두상품", "차이"))
-    if not names and len(previous) > 1 and has(text, ("둘다", "두개", "각각", "둘중", "나란히")):
+    if not names and len(previous) > 1 and (both or has(text, ("두개", "각각"))):
         compare = True
     planning = state.get("pending") in ("monthly_budget", "term") and bool(slots.get("monthly") or slots.get("lump"))
     refine = state.get("intent") == "탐색" and any(
@@ -280,7 +307,7 @@ def respond(state, question, docs, lookup, answer):
         origin = "suggestion"
     slots.update(compare=compare, explore=explore)
     labels = contextual_topics(text, quantities, topics(text), state, compare)
-    if added and not labels and state.get("topics"):
+    if (added or resumed and compare) and not labels and state.get("topics"):
         labels = list(state.get("topics"))
     # Correcting a number updates the plan without replacing the requested conditions.
     if (origin == "context" and state.get("topics") and not topics(text)
@@ -412,7 +439,7 @@ def respond(state, question, docs, lookup, answer):
     if origin == "feature" and result["citations"]:
         result["answer"] = ("설명서에서 질문과 관련된 상품을 찾았어요.\n" + result["answer"]
                             + "\n현재 판매 여부와 실제 가입 가능 여부는 은행에 확인해 주세요.")
-    if origin in ("user", "feature") or explore:
+    if origin in ("user", "feature", "replacement") or explore:
         state.set("menu", None)
     if limits:
         result = limit_answer(limits, state.bank, result)

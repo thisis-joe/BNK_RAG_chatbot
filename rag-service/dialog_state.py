@@ -38,7 +38,7 @@ class Consultation:
 
     def clear_product(self):
         """An unresolved contract makes references unsafe, not the customer's own plan."""
-        for key in ("active", "candidates", "topics", "evidence", "seen", "preference", "menu",
+        for key in ("active", "candidates", "recent_pair", "topics", "evidence", "seen", "preference", "menu",
                     "intent", "pending", "unitless", "uncertain"):
             self.facts.pop(key, None)
         self.last = None

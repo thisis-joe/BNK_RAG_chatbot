@@ -13,8 +13,8 @@ def reference(text, previous):
     """Return a single unambiguous reference. Partial names only match visible candidates."""
     if len(previous) < 2:
         return []
-    for i, words in enumerate((("첫번째", "첫째", "전자인", "앞에거", "앞쪽", "첫상품", "처음말한", "처음적은"),
-                               ("두번째", "둘째", "후자인", "뒤에거", "뒤쪽", "두번째상품", "나중에말한"))):
+    for i, words in enumerate((("첫번째", "첫째", "전자인", "앞에거", "앞쪽", "첫상품", "처음말한", "처음적은", "처음물어본", "앞상품"),
+                               ("두번째", "둘째", "후자인", "뒤에거", "뒤쪽", "두번째상품", "나중에말한", "뒤상품"))):
         if mentioned(text, words):
             return [previous[i]]
     hits = []
