@@ -151,7 +151,8 @@ def _cells(lines, annual):
             labels, header = lines[:stop], lines[stop]
             del lines[:stop + 1]
             for label in labels:
-                yield label, _rate(lines.pop(0), annual or header == "연이율")
+                cell = lines.pop(0)
+                yield label, _rate(cell, annual or (header == "연이율" and cell.endswith("%")))
         return
     # Two adjacent blocks of (term, rate) are extracted in reading order.
     if lines[:4] == ["구분", "기본이율"] * 2:
@@ -185,7 +186,9 @@ def _table(text):
     annual = False
     basis = ""
     while lines:
-        if lines[0] in UNITS | {"(연,세전)", "기본이율"}:
+        if lines[0] == "기본이율":
+            lines.pop(0)
+        elif lines[0] in UNITS | {"(연,세전)"}:
             if lines[0] == "(연,세전)" and any(re.fullmatch(r"연?" + RATE, s) for s in lines):
                 raise ValueError("missing percent unit")
             annual = True

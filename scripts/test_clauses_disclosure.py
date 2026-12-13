@@ -91,6 +91,7 @@ class DisclosureTests(unittest.TestCase):
 
     def test_rate_units_notes_and_missing_cells(self):
         for value in ["7개월\n연 1.8%p", "7개월\n1.8%", "7개월\n연 1.8%\n9개월\n2.4",
+                      "기본이율\n7개월\n1.8", "계약기간\n7개월\n연이율\n1.8",
                       "7개월\n연 1.8%\n※ 신규 고시 후 7개월 제외",
                       "(연%, 세전)\n계약기간\n7개월\n9개월\n기본이율\n1.8",
                       "만기일시지급식\n기본이율\n월이자지급식\n기본이율\n7개월\n연 1.8%\n9개월\n연 2.4%"]:
