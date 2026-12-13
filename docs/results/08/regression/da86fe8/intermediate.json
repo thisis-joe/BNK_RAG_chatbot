@@ -1,0 +1,66 @@
+{
+  "BNK부산은행": {
+    "dialogues": 26,
+    "failed": 15,
+    "failing": [
+      "menu-yes",
+      "menu-no",
+      "menu-choice",
+      "menu-source",
+      "ko-four-roles",
+      "en-four-roles",
+      "ko-other",
+      "en-other",
+      "mixed-owner",
+      "en-negative",
+      "en-correction",
+      "compound",
+      "currency-mixed",
+      "en-parallel",
+      "complaint"
+    ],
+    "turns": 98,
+    "failed_turns": 33,
+    "mock_calls": 4,
+    "injected_calls": 1,
+    "isolation": {
+      "wrong-bank": true,
+      "wrong-tab": true,
+      "empty": true,
+      "same-tab": true
+    }
+  },
+  "BNK경남은행": {
+    "dialogues": 26,
+    "failed": 15,
+    "failing": [
+      "menu-yes",
+      "menu-no",
+      "menu-choice",
+      "menu-source",
+      "ko-four-roles",
+      "en-four-roles",
+      "ko-other",
+      "en-other",
+      "mixed-owner",
+      "en-negative",
+      "en-correction",
+      "compound",
+      "currency-mixed",
+      "en-parallel",
+      "complaint"
+    ],
+    "turns": 98,
+    "failed_turns": 33,
+    "mock_calls": 4,
+    "injected_calls": 1,
+    "isolation": {
+      "wrong-bank": true,
+      "wrong-tab": true,
+      "empty": true,
+      "same-tab": true
+    }
+  },
+  "cases_hash": "e073b371e95cf79ba330f173294347b8acfce8017e05a6a78f12a1e99aee944f",
+  "snapshot": "f018295"
+}

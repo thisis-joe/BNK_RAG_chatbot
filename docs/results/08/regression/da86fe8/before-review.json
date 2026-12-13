@@ -1,0 +1,34 @@
+{
+  "BNK부산은행": {
+    "dialogues": 26,
+    "failed": 0,
+    "failing": [],
+    "turns": 98,
+    "failed_turns": 0,
+    "mock_calls": 1,
+    "injected_calls": 1,
+    "isolation": {
+      "wrong-bank": true,
+      "wrong-tab": true,
+      "empty": true,
+      "same-tab": true
+    }
+  },
+  "BNK경남은행": {
+    "dialogues": 26,
+    "failed": 0,
+    "failing": [],
+    "turns": 98,
+    "failed_turns": 0,
+    "mock_calls": 1,
+    "injected_calls": 1,
+    "isolation": {
+      "wrong-bank": true,
+      "wrong-tab": true,
+      "empty": true,
+      "same-tab": true
+    }
+  },
+  "cases_hash": "e073b371e95cf79ba330f173294347b8acfce8017e05a6a78f12a1e99aee944f",
+  "snapshot": "f3a3ff0"
+}

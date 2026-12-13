@@ -1,0 +1,103 @@
+{
+  "revision": "da86fe8",
+  "cases": 88,
+  "panels": 92,
+  "total": {
+    "turns": 312,
+    "statuses": {
+      "DIRECT": 54,
+      "OK": 129,
+      "INSUFFICIENT_EVIDENCE": 67,
+      "CLARIFY": 60,
+      "RESET": 2
+    },
+    "cited_turns": 165,
+    "repeated_table": 0,
+    "asks_for_product": 4,
+    "asks_for_condition": 5,
+    "elapsed_ms": {
+      "n": 312,
+      "median": 27.0,
+      "p95": 58,
+      "max": 1213
+    }
+  },
+  "groups": {
+    "첫 방문": {
+      "turns": 58,
+      "statuses": {
+        "DIRECT": 24,
+        "OK": 18,
+        "INSUFFICIENT_EVIDENCE": 4,
+        "CLARIFY": 12
+      },
+      "cited_turns": 22,
+      "repeated_table": 0,
+      "asks_for_product": 0,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 58,
+        "median": 7.0,
+        "p95": 88,
+        "max": 1213
+      }
+    },
+    "저축 계획": {
+      "turns": 96,
+      "statuses": {
+        "CLARIFY": 26,
+        "OK": 50,
+        "INSUFFICIENT_EVIDENCE": 12,
+        "DIRECT": 8
+      },
+      "cited_turns": 60,
+      "repeated_table": 0,
+      "asks_for_product": 0,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 96,
+        "median": 29.0,
+        "p95": 56,
+        "max": 74
+      }
+    },
+    "상품 상담": {
+      "turns": 76,
+      "statuses": {
+        "CLARIFY": 18,
+        "INSUFFICIENT_EVIDENCE": 30,
+        "OK": 28
+      },
+      "cited_turns": 45,
+      "repeated_table": 0,
+      "asks_for_product": 2,
+      "asks_for_condition": 5,
+      "elapsed_ms": {
+        "n": 76,
+        "median": 30.0,
+        "p95": 63,
+        "max": 174
+      }
+    },
+    "평가자": {
+      "turns": 82,
+      "statuses": {
+        "OK": 33,
+        "INSUFFICIENT_EVIDENCE": 21,
+        "DIRECT": 22,
+        "RESET": 2,
+        "CLARIFY": 4
+      },
+      "cited_turns": 38,
+      "repeated_table": 0,
+      "asks_for_product": 2,
+      "asks_for_condition": 0,
+      "elapsed_ms": {
+        "n": 82,
+        "median": 22.0,
+        "p95": 62,
+        "max": 79
+      }
+    }
+  }
+}
