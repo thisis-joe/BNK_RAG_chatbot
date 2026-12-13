@@ -1,4 +1,5 @@
 """Aggregate the public controlled measurements. Do not treat latency as quality."""
+import argparse
 import json
 import math
 from pathlib import Path
@@ -58,6 +59,8 @@ def probes(name):
 def soak(name):
     log = rows(name)
     samples = [r for r in log if 'elapsed' in r]
+    if not samples or samples[0]["elapsed"] != 0 or samples[-1]["elapsed"] < 1800:
+        raise ValueError("incomplete 30 minute observation")
     swap = [r['used_swap_mib'] for r in samples]
     pids = tuple(samples[0]['rss_kib'])
     if any(tuple(r['rss_kib']) != pids for r in samples):
@@ -72,7 +75,7 @@ def soak(name):
                                                    for start in range(0,1800,300)]))
 
 
-if __name__ == '__main__':
+def original():
     report = dict(baseline=dev('baseline','baseline-trace'), first=dev('dev-4b','dev-trace'),
                   warm_first=warm('speed-4b'), warm_final=warm('speed-v2-4b'), soak=soak('soak'),
                   traffic=Counter(r.get('status','error') for r in rows('soak-traffic') if 'request' in r))
@@ -81,4 +84,20 @@ if __name__ == '__main__':
         report[filename] = dev(filename,filename+'-trace')
         if name != 'no-direct':
             report['probes-'+name] = probes('probes-v2-'+name)
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return report
+
+
+def safety():
+    report = dict(warm=warm("speed-v3-4b"), soak=soak("soak-v3"),
+                  traffic=Counter(r.get("status", "error") for r in rows("soak-v3-traffic") if "request" in r))
+    for name in ("4b", "8b", "no-direct"):
+        filename = "dev-v3-" + name
+        report[filename] = dev(filename, filename + "-trace")
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--safety", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(safety() if args.safety else original(), ensure_ascii=False, indent=2))
