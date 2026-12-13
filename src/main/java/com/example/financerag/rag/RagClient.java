@@ -35,7 +35,7 @@ public class RagClient {
             RagAnswerResponse response = restClient.post()
                     .uri("/ask")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(new RagApiRequest(question, bank, request.getSessionId(), request.getHistory()))
+                    .body(RagApiRequest.from(request))
                     .retrieve()
                     .body(RagAnswerResponse.class);
 
@@ -47,8 +47,11 @@ public class RagClient {
                     || ("RESET".equals(response.status()) && !response.citations().isEmpty())) {
                 throw new IllegalArgumentException("상담 응답 형식 또는 범위 불일치");
             }
-            return new RagAnswerResponse(null, question, response.answer(),
-                    verifier.verify(bank, response.citations()), response.status());
+            var citations = verifier.verify(bank, response.citations());
+            String nextState = request.getTabState() != null && !"FALLBACK".equals(response.status())
+                    && !"RESET".equals(response.status()) && response.tabState() != null && !response.tabState().isBlank()
+                    ? response.tabState() : null;
+            return new RagAnswerResponse(null, question, response.answer(), citations, response.status(), nextState);
         } catch (RuntimeException e) {
             // No claim-to-citation mapping is available to safely keep part of an invalid response.
             log.warn("RAG response unavailable or unverified ({})", e.getClass().getSimpleName());

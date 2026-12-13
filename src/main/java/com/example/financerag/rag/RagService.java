@@ -36,6 +36,9 @@ public class RagService {
     public RagAnswerResponse ask(RagQuestionRequest request) {
         String question = request.getQuestion();
         RagAnswerResponse response = ragClient.ask(request);
+        if (request.getTabState() != null) {
+            return response;
+        }
         QueryHistory history = historyRepository.save(new QueryHistory(
                 question,
                 response.answer(),
