@@ -3,6 +3,8 @@ import unittest
 import pandas as pd
 
 from clause_index import SOURCE, index
+from clause_terms import amount_fits
+from clauses import answer
 
 K, B = "BNK경남은행", "BNK부산은행"
 
@@ -50,3 +52,81 @@ class IndexTests(unittest.TestCase):
     def test_conflicting_rows_cannot_be_selected(self):
         docs = pd.DataFrame([page("분할해지\n불가"), page("분할해지\n가능", 2)])
         self.assertNotIn("일부 인출", index(K, docs)["정기예금"])
+
+
+class AnswerTests(unittest.TestCase):
+    def ask(self, docs, topics, products=("정기예금",), **slots):
+        out = answer(K, pd.DataFrame(docs), list(products), topics, slots, "아무 표현")
+        if out:
+            for c in out["citations"]:
+                self.assertTrue(any(r["institution"] == K and r["id"] == c["documentId"]
+                                    and r["product_name"] == c["productName"]
+                                    and r["title"] == c["title"] and c["snippet"] in r["content"] for r in docs))
+        return out
+
+    def test_compound_partial_order_and_bank(self):
+        a = page("가입대상\n제한없음\n가입금액\n최소 100원 이상\n분할해지\n만기일 전일까지 2회 이내 가능")
+        b = page("가입대상\n개인\n분할인출\n불 가", name="정기적금")
+        docs = [a, b, page("가입금액\n500원", name="정기적금", bank=B)]
+        result = self.ask(docs, ["일부 인출", "가입금액"], ["정기적금", "정기예금"])
+        self.assertEqual(result["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertEqual(result["products"], ["정기적금", "정기예금"])
+        self.assertIn("정기적금 · 불가", result["answer"])
+        self.assertIn("정기예금 · 만기일 전일까지 2회 이내 가능", result["answer"])
+        self.assertIn("정기적금 · 공시에서 확인하지 못했어요", result["answer"])
+        self.assertNotIn("500원", result["answer"])
+        self.assertEqual(len(result["citations"]), 3)
+        self.assertIsNone(self.ask(docs, ["가입대상"], []))
+        self.assertIsNone(self.ask(docs, []))
+        self.assertEqual(self.ask([a], ["가입대상", "서류"])["status"], "INSUFFICIENT_EVIDENCE")
+
+    def test_holiday_keeps_exception_and_new_account_separate(self):
+        body = ("거래방법\n▣ 신규 : 영업점\n▣ 해지 : 모바일뱅킹\n계약의 해지\n"
+                "▣ 계좌의 만기가 휴일인 경우 만기해지로 적용\n(단, 계약기간 1개월은 중도해지로 적용)\n휴면예금 및")
+        out = self.ask([page(body)], ["가입방법", "휴일 만기"])
+        self.assertEqual(out["status"], "OK")
+        self.assertIn("1개월은 중도해지", out["answer"])
+        self.assertNotIn("휴면", out["answer"])
+        self.assertNotIn("모바일", out["answer"])
+
+    def test_rate_columns_notes_and_missing_term(self):
+        body = ("가입기간\n1개월 이상 5년 이내\n기본이율\n(연%, 세전)\n계약기간\n만기지급식\n월이자지급식\n"
+                "1개월 이상\n2.10\n2.00\n12개월 이상\n2.50\n2.40\n※ 3년 초과 시 재산정\n우대금리\n급여 이체 시 연 0.2%p")
+        out = self.ask([page(body)], ["기본금리", "우대금리"], months=12)
+        self.assertIn("만기 연 2.50%, 월이자 연 2.40%", out["answer"])
+        self.assertIn("3년 초과 시 재산정", out["answer"])
+        self.assertIn("급여 이체 시 연 0.2%p", out["answer"])
+        self.assertEqual(out["status"], "OK")
+        self.assertNotIn("2.50", self.ask([page(body)], ["기본금리"], months=61)["answer"])
+        self.assertEqual(self.ask([page(body)], ["기본금리"])["answer"].count("?"), 1)
+        broken = body.replace("\n2.40", "")
+        self.assertEqual(self.ask([page(broken)], ["기본금리"], months=12)["status"], "INSUFFICIENT_EVIDENCE")
+
+    def test_transposed_table_and_contradictory_minimum(self):
+        body = ("▶ 상품특징 : 매월 적립하여 6개월 이상 5년 이내에서 만기 선택\n가입기간\n1개월 이상, 5년 이내\n"
+                "기본이율\n(연%, 세전)\n계약기간\n1개월 이상 ~\n6개월 미만\n6개월 이상 ~\n1년 미만\n연이율\n1.65%\n2.15%")
+        docs = [page(body)]
+        out = self.ask(docs, ["기본금리"], months=3)
+        self.assertNotIn("1.65%", out["answer"])
+        self.assertEqual(out["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertIn("6개월 이상", out["answer"])
+        self.assertEqual(len(out["citations"]), 2)
+        self.assertIn("2.15%", self.ask(docs, ["기본금리"], months=6)["answer"])
+
+    def test_limits(self):
+        self.assertFalse(amount_fits("월 100원 이상 (총 적립한도는 최고 1억원)", 10000000, 12))
+        self.assertTrue(amount_fits("최소 1천원 이상 (최고 가입금액 제한없음)", 1000, 6))
+        self.assertFalse(amount_fits("월 1만원 이상 50만원 이하 (만원 단위)", 10500, 6))
+        self.assertFalse(amount_fits("일 1천원 ~ 10만원 이하", 3000, 6))
+        self.assertTrue(amount_fits("고객당 1백만원 ~ 5억원 이하", 1000000, 6))
+
+    def test_explore_never_pads_and_ignores_ambiguous_age(self):
+        body = "가입대상\n개인\n가입금액\n월 1만원 이상 50만원 이하 (만원 단위)\n계약기간\n6개월, 12개월"
+        docs = [page(body, name="자유적금"), page(body.replace("개인", "만 18세 이하 실명의 개인"), name="학생적금"),
+                page(body, name="정기예금"), page(body, name="타행적금", bank=B)]
+        out = self.ask(docs, [], [], monthly=200000, months=6, age="10대", compare=True)
+        self.assertEqual(out["products"], ["자유적금"])
+        self.assertIn("하나", out["answer"])
+        self.assertEqual(len(self.ask(docs, [], [], monthly=200000, months=6, age="만 17세", explore=True)["products"]), 2)
+        for slots in [dict(monthly=2000), dict(monthly=200000, months=7), dict(lump=1, monthly=200000)]:
+            self.assertFalse(self.ask(docs, [], [], explore=True, **slots)["products"])

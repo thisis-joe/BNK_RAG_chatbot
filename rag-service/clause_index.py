@@ -111,6 +111,8 @@ def _spans(positions, start, end):
 
 def _heading(line):
     label = key(line)
+    if "▣" in label and not label.startswith("▣"):
+        label = label.split("▣", 1)[0]
     if label in TOPIC:
         return label, TOPIC[label]
     if label in BOUNDARIES or label.startswith("☞") and "고객의이해" in label:
@@ -151,6 +153,8 @@ def _page(text, positions):
             value = block.lstrip(" ▶▣")
         elif topic == "상품특징" and re.match(r"^\s*[▶▣■]", block):
             value = re.split("[:：]", block, maxsplit=1)[-1]
+        elif "▣" in block.splitlines()[0]:
+            value = block.partition("▣")[2]
         else:
             value = block.partition("\n")[2]
         yield Clause(topic, label, value.strip(), tuple(_spans(positions, start, start + len(block))))
