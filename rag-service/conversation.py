@@ -1,6 +1,9 @@
 """Plan from dialog, then answer from the current bank's retrieved pages."""
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
 import json
+import os
 import re
+from threading import BoundedSemaphore
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -24,6 +27,31 @@ class Reply(BaseModel):
 def infer(schema, instruction, data, limit):
     raw = local_models.complete(instruction, json.dumps(data, ensure_ascii=False), limit, schema.model_json_schema())
     return schema.model_validate_json(raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip())
+
+
+_classifier_slot = BoundedSemaphore(1)
+_classifier = ThreadPoolExecutor(max_workers=1, thread_name_prefix="local-classification")
+
+
+def classify_with_budget(schema, instruction, data, limit):
+    """Optional preview budget. Never queue tab requests behind a slow local inference."""
+    milliseconds = int(os.getenv("RAG_CLASSIFY_TIMEOUT_MS", "0"))
+    if milliseconds <= 0:
+        return infer(schema, instruction, data, limit)
+    if not _classifier_slot.acquire(blocking=False):
+        return None
+    try:
+        # Pass a detached classification payload, never the mutable consultation.
+        future = _classifier.submit(infer, schema, instruction, data, limit)
+    except Exception:
+        _classifier_slot.release()
+        raise
+    future.add_done_callback(lambda _: _classifier_slot.release())
+    try:
+        return future.result(timeout=milliseconds / 1000)
+    except TimeoutError:
+        # An in-flight native call can finish, but its result cannot change a later turn.
+        return None
 
 
 def plan(bank, question, history):

@@ -38,8 +38,8 @@ class Consultation:
 
     def clear_product(self):
         """An unresolved contract makes references unsafe, not the customer's own plan."""
-        for key in ("active", "candidates", "topics", "evidence", "seen", "preference", "menu",
-                    "intent", "pending", "unitless", "uncertain"):
+        for key in ("active", "candidates", "recent_pair", "topics", "evidence", "seen", "preference", "menu",
+                    "intent", "pending", "unitless", "uncertain", "delay_months"):
             self.facts.pop(key, None)
         self.last = None
 
@@ -151,19 +151,67 @@ def separate_amounts(state, text):
         prefix = text[end:m.start()]
         role = ROLE_PATTERN.search(plain(prefix))
         result.append(prefix)
-        if not role:
-            result.append(m[0])
-        else:
+        label = AMOUNT_ROLES[role[1]] if role else None
+        if not label and plain(text[m.end():]).startswith(("이목표", "을목표", "목표")):
+            label = "목표"
+        if label:
             amount = Decimal(m[1]) * SCALE[m[2]]
             if amount == int(amount):
-                label = AMOUNT_ROLES[role[1]]
-                if label == "목표":
-                    state.set("savings_goal", int(amount))
-                else:
-                    state.set(label, int(amount))
+                state.set("savings_goal" if label == "목표" else label, int(amount))
             result.append(" ")
+        else:
+            result.append(m[0])
         end = m.end()
     return "".join(result) + text[end:]
+
+
+TERM = re.compile(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))")
+
+
+def update_term(state, text):
+    terms = []
+    last_end = 0
+    for match in TERM.finditer(text):
+        # A duration belongs to its local predicate. Missed instalments do
+        # not change the customer's chosen contract or its rate period.
+        before, after = plain(text[last_end:match.start()]), plain(text[match.end():])
+        months = int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0)
+        if (before.endswith(("연체", "미납", "납입지연")) or
+                after.removeprefix("동안").lstrip("을이나째").startswith(("밀렸", "밀리", "연체", "미납", "못냈", "못넣"))):
+            state.set("delay_months", months)
+            last_end = match.end()
+            continue
+        if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
+            terms.clear()
+        last_end = match.end()
+        terms.append(months)
+    if terms:
+        ambiguous = len(set(terms)) > 1
+        if state.get("months") and state.get("months") != terms[0]:
+            state.set("prior_months", state.get("months"))
+        state.set("months", None if ambiguous else terms[0])
+        state.set("ambiguous_term", True if ambiguous else None)
+
+
+_AGE = re.compile(r"(?<!\d)(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?")
+_RELATIVE = r"(?:자녀|아이|아들|딸|동생|부모님|어머니|아버지|배우자)"
+
+
+def remember_age(state, text):
+    """Keep quoted eligibility limits and a relative's age out of the customer's facts."""
+    ages = list(_AGE.finditer(text))
+    for match in reversed(ages):
+        before, after = plain(text[:match.start()]), plain(text[match.end():])
+        if after.startswith(("이상", "이하", "미만", "초과", "부터", "까지", "기준", "제한", "도", "라면", "이면")):
+            continue
+        if re.search(_RELATIVE + r"(?:의?나이)?(?:가|이|는|은|도)?(?:올해|지금|아직)?$", before) or re.match(_RELATIVE, after):
+            continue
+        state.set("age", match[0].strip().replace("살", "세"))
+        return
+    if not ages and (state.get("age") or state.get("intent") == "가입상담" or "가입대상" in state.get("topics", [])):
+        exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
+        if exact and exact[1] in _COUNTS and not re.search(_RELATIVE, text):
+            state.set("age", "만 " + _COUNTS[exact[1]] + "세")
 
 
 def update_conditions(state, question):
@@ -172,27 +220,8 @@ def update_conditions(state, question):
     text = re.sub(r"한\s*달에", "매달 ", text)
     if state.get("uncertain") and state.get("unitless") and re.fullmatch(r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", plain(text)):
         text = str(state.get("unitless")) + plain(text)
-    age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
-    if age:
-        state.set("age", age[-1].strip().replace("살", "세"))
-    elif state.get("age") or state.get("intent") == "가입상담":
-        # Bare native counts need both an age context and an explicit 만.
-        exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
-        if exact and exact[1] in _COUNTS:
-            state.set("age", "만 " + _COUNTS[exact[1]] + "세")
-    terms = []
-    last_end = 0
-    for match in re.finditer(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))", text):
-        if re.search(r"말고|아니라|대신|정정|취소", text[last_end:match.start()]):
-            terms.clear()
-        last_end = match.end()
-        terms.append(int(match[1]) if match[3] else int(match[1]) * 12 + int(match[2] or 0))
-    if terms:
-        ambiguous = len(set(terms)) > 1
-        if state.get("months") and state.get("months") != terms[0]:
-            state.set("prior_months", state.get("months"))
-        state.set("months", None if ambiguous else terms[0])
-        state.set("ambiguous_term", True if ambiguous else None)
+    remember_age(state, text)
+    update_term(state, text)
     kind = None
     if re.search(r"매달|매월|한\s*달에|(?<!개)월\s*\d|적금|다달이|씩\s*모", text):
         kind = "적금"

@@ -105,3 +105,22 @@ class SessionTest(unittest.TestCase):
         update_conditions(s, "10대예요")
         update_conditions(s, "아직 만 열여덟이에요")
         self.assertEqual(s.get("age"), "만 18세")
+
+    def test_age_limit_or_someone_elses_age_does_not_change_my_age(self):
+        state = Consultation("K", turn=1)
+        update_conditions(state, "저는 만 26살입니다")
+        for text in ("만 35세 이하만 가능한가요?", "만 15세부터라고요?", "미성년자도 되나요?",
+                     "만 22세 이상 40세 미만이라는데", "우리 아이는 만 8살이에요", "만 17세 자녀 계좌라면요?"):
+            with self.subTest(question=text):
+                update_conditions(state, text)
+                self.assertEqual(state.get("age"), "만 26세")
+        update_conditions(state, "아니 제가 만 25살이고 아이는 3살이에요")
+        self.assertEqual(state.get("age"), "만 25세")
+
+    def test_spoken_age_in_previous_eligibility_context(self):
+        state = Consultation("K", turn=1)
+        state.set("topics", ["가입대상"])
+        update_conditions(state, "정정할게요. 만 스물다섯이에요")
+        self.assertEqual(state.get("age"), "만 25세")
+        update_conditions(state, "만 서른 이하라는 말인가요?")
+        self.assertEqual(state.get("age"), "만 25세")

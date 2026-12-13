@@ -12,6 +12,7 @@ class Resolution:
     products: tuple[str, ...]
     remainder: str
     clarify: bool = False
+    replacement: bool = False
 
 
 FAMILIES = {"정기예금", "정기적금", "보통예금", "저축예금", "자유적금", "당좌예금", "입출금통장", "적금", "예금", "통장"}
@@ -135,6 +136,9 @@ def resolve(question, docs, previous=()):
         for k in range(positions[start], positions[end-1] + 1):
             remainder[k] = " "
     if len(names) == len(mentions) == 2:
+        connector = text[mentions[0][1]:mentions[1][0]]
+        if connector in ("말고", "대신", "아니고", "아니라", "이아니라", "가아니라", "은말고", "는말고"):
+            return Resolution((names[1],), "".join(remainder), replacement=True)
         related = dependent_mention(text, mentions)
         if related is not None:
             # The other product is a condition, e.g. a linked account.

@@ -12,17 +12,30 @@ REQUEST = ("그거", "그건", "이거", "그걸", "이걸", "그상품", "아�
 STYLE = ("쉽게", "쉬운", "천천히", "짧게", "간단", "길면", "어려운", "풀어", "전문용어", "반말", "사투리", "오타")
 
 
+def session_command(text):
+    """Handle session controls before a pending form or a remembered fact can win."""
+    def mentions(terms):
+        return any(term in text for term in terms)
+
+    scope = mentions(("상담", "대화", "채팅", "조건", "앞내용", "지금까지", "전부", "기록", "이전", "싹", "새손님", "기억"))
+    change = mentions(("비우", "비워", "지워", "지우", "삭제", "잊어", "잊고", "잊지", "리셋", "초기화", "새로시작", "새로할", "처음부터시작", "다시시작"))
+    asking = mentions(("언제", "어떻게", "어디", "방법", "버튼", "되나요", "되면", "지워지", "삭제되", "하나요",
+                       "하는지", "하면", "할때", "한후", "초기화전", "지우기전", "지우면", "지워져", "잊으면", "초기화후"))
+    negated = any(verb + ending in text for verb in ("지우", "잊", "비우", "하", "시키", "되")
+                  for ending in ("지마", "지말", "지않"))
+    if scope and change and (negated or mentions(("안지워", "안잊", "안해도", "초기화말고"))):
+        return "DIRECT", "지금까지 말씀하신 조건을 유지할게요."
+    if asking and mentions(("상담", "대화", "채팅", "기억")) and (change or mentions(("보관", "저장", "사라"))):
+        return "DIRECT", "이 화면의 상담 내용은 이 탭에서만 이어져요. 탭을 닫거나 ‘상담 종료’를 누르면 다음 상담으로 이어지지 않아요."
+    if not asking and scope and change and not mentions(("잊어버", "비밀번호", "자동이체삭제", "계좌삭제")):
+        return "RESET", ""
+    return None
+
+
 def guidance(text, has_context):
     def mentions(terms):
         return any(term in text for term in terms)
 
-    asking = mentions(("언제", "어떻게", "어디", "방법", "버튼", "되나요", "되면", "지워지", "삭제되", "하나요", "하는지"))
-    if asking and mentions(("상담기록", "대화기록", "채팅기록", "상담내용", "대화내용")) and mentions(
-            ("보관", "저장", "지워", "삭제", "초기화", "사라")):
-        return "DIRECT", "이 화면의 상담 내용은 이 탭에서만 이어져요. 탭을 닫거나 ‘상담 종료’를 누르면 다음 상담으로 이어지지 않아요."
-    if mentions(("비우", "지워", "잊어", "리셋", "초기화", "새로시작", "새로할", "처음부터")) and mentions(
-            ("상담", "대화", "조건", "앞내용", "지금까지", "전부", "기록", "이전", "싹", "새손님")) and not asking:
-        return "RESET", ""
     if mentions(("긴장", "민망", "불안", "걱정", "답답", "속상", "부담", "막막", "무서", "힘들")) and not mentions(
             ("가입", "해지", "얼마", "추천", "만기", "이율", "금리", "적금", "예금")):
         return "DIRECT", "편하게 말씀하셔도 돼요. 돈을 조금씩 모으고 싶으신가요, 목돈을 맡기고 싶으신가요?"

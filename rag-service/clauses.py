@@ -158,6 +158,8 @@ def _rate_answer(rows, term):
     row = rows["기본금리"]
     text = _clean(row.value)
     if "가입기간" not in rows:
+        if key(text) == "무이자":
+            return "공시상 무이자예요.", [row], True
         # A single quoted demand-deposit rate has no contractual month.
         if term is None and re.fullmatch(r"연\s*\d+(?:\.\d+)?%(?:\s*\([가-힣, ]+\))?", text):
             return "공시 기준 " + text, [row], True

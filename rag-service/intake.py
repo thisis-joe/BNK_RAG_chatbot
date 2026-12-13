@@ -36,6 +36,32 @@ def projection(state):
     return base + (f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요.")
 
 
+def required_payment(state):
+    """Illustrate monthly principal. A calculated payment is never a customer fact."""
+    goal, months = state.get("savings_goal"), state.get("months")
+    if state.get("kind") == "적금" and goal and months and not state.get("ambiguous_term"):
+        amount = (goal + months - 1) // months
+        return f"이자를 빼고 {months}개월 동안 {goal:,}원을 모으려면 매달 {amount:,}원씩 넣으면 돼요."
+
+
+def goal_step(state):
+    """Only ask for a missing field of the current savings plan."""
+    goal = state.get("savings_goal")
+    if state.get("uncertain"):
+        state.set("pending", "amount_unit", "server")
+        return "CLARIFY", f"목표는 {goal:,}원으로 기억할게요. 매달 넣을 금액을 원 단위로 알려 주세요."
+    if not state.get("monthly"):
+        state.set("pending", "monthly_budget", "server")
+        lead = required_payment(state) or f"목표는 {goal:,}원이에요."
+        return "CLARIFY", lead + " 매달 얼마까지 모을 수 있으세요?"
+    if not state.get("months"):
+        state.set("pending", "term", "server")
+        return "CLARIFY", f"말씀하신 조건은 {summary(state)}이에요. 몇 개월 동안 모으실 건가요?"
+    if state.get("pending") in ("goal_type", "term", "monthly_budget", "lump_budget"):
+        state.set("pending", None)
+    return "DIRECT", f"목표는 {goal:,}원이에요. " + projection(state)
+
+
 def clarify_revision(state, question):
     """Resolve a correction mentioning only an amount when two roles are plausible."""
     text = plain(question)
@@ -86,10 +112,21 @@ def recall_plan(state, text):
         return None
     if any(ch.isdigit() for ch in text) or any(word in text for word in ("비교", "추천", "가능한", "가입", "맞는", "금리", "한도", "적합", "어떤상품")):
         return None
+    if (any(word in text for word in ("몇살", "몇세", "나이", "연령"))
+            and any(word in text for word in ("몇살", "몇세", "말한", "기억", "라고했", "라했", "아시", "알아"))
+            and any(word in text for word in ("내가", "내나이", "제나이", "말한", "기억", "라고했", "라했"))
+            and not any(word in text for word in ("부터", "까지", "제한", "대상", "우대", "기준", "개설", "자격"))):
+        age = state.get("age")
+        return "DIRECT", f"앞서 {age}라고 말씀하셨어요." if age else "이 상담에서 아직 나이를 말씀하지 않으셨어요."
     if any(word in text for word in ("내조건", "얼마로바꿨", "얼마라했", "말한조건", "내가말한금액", "얼마라고했",
                                      "몇달로잡", "조건기억", "내가뭐라고했", "내가말한기간", "내가말한예산")):
         values = summary(state)
         return "DIRECT", f"지금 기억한 조건은 {values}이에요." if values else "이 상담에서 아직 확인한 금액이나 기간은 없어요."
+    if (any(word in text for word in ("매달", "매월", "한달에", "월납입"))
+            and any(word in text for word in ("얼마", "필요", "목표"))
+            and not any(word in text for word in ("실적", "카드", "우대", "급여", "월급", "이자", "인출", "예금", "적금", "통장"))):
+        if payment := required_payment(state):
+            return "DIRECT", payment
     if any(word in text for word in ("얼마부족", "얼마모자", "얼마남았")) and state.get("savings_goal"):
         estimate = projection(state)
         if estimate:
@@ -162,6 +199,8 @@ def next_step(state, question):
         return None
     amount = state.get("monthly" if mode == "적금" else "lump")
     if not amount:
+        if mode == "적금" and state.get("savings_goal"):
+            return goal_step(state)
         state.set("pending", "monthly_budget" if mode == "적금" else "lump_budget", "server")
         return "CLARIFY", "매달 얼마 정도를 모으고 싶으세요?" if mode == "적금" else "지금 맡길 수 있는 목돈은 얼마인가요?"
     if not state.get("months") and not state.get("ambiguous_term") and not mentions("추천", "찾아", "골라"):
