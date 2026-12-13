@@ -259,6 +259,12 @@ main {
     line-height: 1;
 }
 
+.chatbot-actions {
+    display: flex;
+    gap: 8px;
+    white-space: nowrap;
+}
+
 .chatbot-close {
     min-height: 44px;
     border: 0;
@@ -919,6 +925,22 @@ main {
 }
 
 @media (max-width: 380px) {
+    .chatbot-header {
+        padding-inline: 10px;
+    }
+
+    .chatbot-title {
+        padding-inline: 8px;
+    }
+
+    .chat-icon {
+        display: none;
+    }
+
+    .chatbot-actions {
+        gap: 0;
+    }
+
     .chat-messages {
         padding-inline: 14px;
     }

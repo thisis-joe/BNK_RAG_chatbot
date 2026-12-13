@@ -33,24 +33,45 @@ function element(tagName) {
     };
 }
 
-function chat(crypto = webcrypto, {mobile = false, replay = false} = {}) {
+const chatKey = "bnk.tabChat.v1";
+
+function storage(initial = null) {
+    const entries = new Map([[chatKey, initial]]);
+    return {
+        getItem(key) { return entries.get(key) ?? null; },
+        setItem(key, value) { entries.set(key, value); },
+        removeItem(key) { entries.delete(key); },
+        snapshot() { return JSON.parse(this.getItem(chatKey)); }
+    };
+}
+
+function chat(crypto = webcrypto, {
+    mobile = false, replay = false, sessionStorage = storage(), navigation = "navigate",
+    timeOrigin = Date.now(), wasDiscarded = false
+} = {}) {
     const document = {...element(), body: element(), documentElement: element(), createElement: element};
+    document.wasDiscarded = wasDiscarded;
     const requests = [];
+    const window = {
+        ...element(), crypto, matchMedia: () => ({...element(), matches: mobile}), sessionStorage,
+        performance: {timeOrigin, getEntriesByType: () => [{type: navigation}]}
+    };
     const context = vm.createContext({
-        window: {crypto, matchMedia: () => ({...element(), matches: mobile}), addEventListener() {}},
+        window,
         AbortController, document,
         // Intentionally allow aborted requests to finish out of order.
         fetch: (url, {signal, body}) => new Promise(resolve => requests.push({
             url, signal, body: JSON.parse(body),
-            reply: (answer, status = "DIRECT", citations = []) =>
-                resolve({ok: true, json: () => ({answer, status, citations})})
+            reply: (answer, status = "DIRECT", citations = [], tabState = "signed.state", historyId = null) =>
+                resolve({ok: true, json: () => ({answer, status, citations, tabState, historyId})})
         }))
     });
     vm.runInContext(script, context);
     const get = selector => document.querySelector(selector);
     const select = bank => get("#bank-picker").events.click({target: {closest: () => ({dataset: {bank}})}});
     if (!replay) select(bank);
-    return {get, select, requests, ask: context.ask, messages: get("#chat-messages"),
+    const leave = (persisted = false) => window.events.pagehide({persisted});
+    return {get, select, requests, ask: context.ask, messages: get("#chat-messages"), sessionStorage, leave,
         appendUser: context.appendUser, appendBot: context.appendBot,
         send: get("#chat-form").querySelector(".chat-send")};
 }
@@ -83,7 +104,7 @@ test("each keyboard-accessible starter sends the displayed question once in the 
         assert.equal(url, "/api/ask");
         assert.match(body.sessionId, uuid);
         assert.notEqual(body.sessionId, requests[i - 1]?.body.sessionId);
-        assert.deepEqual(body, {question, bank: i === 2 ? otherBank : bank, sessionId: body.sessionId, history: []});
+        assert.deepEqual(body, {question, bank: i === 2 ? otherBank : bank, sessionId: body.sessionId, tabState: ""});
         assert.ok(messages.children[2].innerHTML.includes(question));
         reply("답변");
         await turn;
@@ -103,7 +124,8 @@ test("mobile starters avoid focusing the input and preserve a draft for manual f
     const submit = () => get("#chat-form").events.submit({preventDefault() {}});
     const followUp = submit();
     assert.equal(requests[1].body.question, "조건은요?");
-    assert.deepEqual(requests[1].body.history.map(item => item.content), ["어떤 상품이 있나요?", "상품 안내"]);
+    assert.equal(requests[1].body.tabState, "signed.state");
+    assert.ok(!("history" in requests[1].body));
     requests[1].reply("조건 안내");
     await followUp;
 
@@ -134,7 +156,7 @@ test("natural-language reset keeps the bank and replaces the UUID, history and t
     const reset = ask("처음부터");
     assert.match(requests[0].body.sessionId, uuid);
     assert.equal(requests[1].body.sessionId, requests[0].body.sessionId);
-    assert.deepEqual(requests[1].body.history.map(m => m.content), ["상품", "답변"]);
+    assert.equal(requests[1].body.tabState, "signed.state");
     requests[1].reply("경남은행 상담을 다시 시작합니다.", "RESET");
     await reset;
     assert.equal(send.disabled, false);
@@ -144,7 +166,7 @@ test("natural-language reset keeps the bank and replaces the UUID, history and t
     const next = ask("안녕");
     assert.equal(requests[2].body.bank, bank);
     assert.notEqual(requests[2].body.sessionId, requests[1].body.sessionId);
-    assert.deepEqual(requests[2].body.history, []);
+    assert.equal(requests[2].body.tabState, "");
     requests[2].reply("안녕하세요");
     await next;
 });
@@ -180,7 +202,7 @@ test("new chat rotates the UUID even on LAN previews without randomUUID", async 
     const second = ask("새 질문");
     assert.match(requests[1].body.sessionId, uuid);
     assert.notEqual(requests[0].body.sessionId, requests[1].body.sessionId);
-    assert.deepEqual(requests[1].body.history, []);
+    assert.equal(requests[1].body.tabState, "");
     requests[1].reply("새 답변");
     await second;
 });
@@ -207,7 +229,7 @@ test("only the expandable evidence contains the PDF, exact excerpts and page num
     assert.equal(requests.length, 1);
 });
 
-test("foreign citations and outages stay out of the next request history", async () => {
+test("foreign citations and outages never replace the signed state", async () => {
     const {requests, messages, ask} = chat();
     const first = ask("질문");
     requests[0].reply("다른 은행 답변", "OK", [{institution: "BNK부산은행", documentId: 2, title: "상품", snippet: "다른 출처"}]);
@@ -217,10 +239,49 @@ test("foreign citations and outages stay out of the next request history", async
     requests[1].reply("잠시 후 다시 시도해 주세요.", "FALLBACK");
     await second;
     const third = ask("안녕");
-    assert.deepEqual(requests[2].body.history, []);
+    assert.equal(requests[2].body.tabState, "");
     requests[2].reply("안녕하세요.");
     await third;
     assert.doesNotMatch(messages.children[7].querySelector(".bot-bubble").innerHTML, /답변근거|DIRECT|PDF/);
+});
+
+test("a bank notice, outage or invalid state keeps the last valid token without feedback links", async () => {
+    const {requests, messages, ask} = chat();
+    const first = ask("금액");
+    requests[0].reply("답변", "DIRECT", [], "opaque-1.SIGNED");
+    await first;
+    assert.doesNotMatch(messages.children.at(-1).querySelector(".bot-bubble").innerHTML, /feedback|도움됨|개선 필요/);
+    for (const [status, token] of [["DIRECT", null], ["FALLBACK", "bad"], ["DIRECT", ""], ["OK", 123]]) {
+        const turn = ask("기간은요?");
+        const request = requests.at(-1);
+        assert.equal(request.body.tabState, "opaque-1.SIGNED");
+        request.reply("안내", status, [], token);
+        await turn;
+    }
+    const last = ask("다시");
+    assert.equal(requests.at(-1).body.tabState, "opaque-1.SIGNED");
+    requests.at(-1).reply("답변");
+    await last;
+});
+
+test("end discards the draft and prevents a pending answer from re-opening the chat", async () => {
+    const {requests, messages, ask, get, select} = chat();
+    const turn = ask("첫 질문");
+    get("#chat-input").value = "작성 중";
+    get("#chat-end").events.click();
+    assert.ok(requests[0].signal.aborted);
+    requests[0].reply("늦은 답변");
+    await turn;
+    assert.equal(get("#chat-input").value, "");
+    assert.equal(get("#chatbot-panel").hidden, true);
+    assert.equal(get("#bank-picker").hidden, false);
+    assert.equal(messages.children.length, 0);
+    select(bank);
+    const next = ask("새 질문");
+    assert.notEqual(requests[1].body.sessionId, requests[0].body.sessionId);
+    assert.equal(requests[1].body.tabState, "");
+    requests[1].reply("답변");
+    await next;
 });
 
 test("comparison columns keep the supplied order, escaping and exceptions", async () => {
@@ -232,4 +293,152 @@ test("comparison columns keep the supplied order, escaping and exceptions", asyn
     assert.match(html, /<th scope="col">A<\/th><th scope="col">B<\/th>/);
     assert.match(html, /<th scope="row">기간<\/th><td>6개월<\/td><td>&lt;미확인&gt;<\/td>/);
     assert.match(html, /<\/table><p>단, 예외가 있어요./);
+});
+
+function reload(sessionStorage, options = {}) {
+    return chat(webcrypto, {sessionStorage, replay: true, navigation: "reload", ...options});
+}
+
+async function answeredChat() {
+    const page = chat();
+    const turn = page.ask("<img src=x onerror=alert(1)> 가입 조건");
+    page.requests[0].reply("가입 <조건>", "OK", [{
+        institution: bank, documentId: 17, title: "<svg> · 3쪽", snippet: "<script>내용</script>",
+        sourceUrl: "javascript:alert(1)", score: 0.987
+    }], "opaque.signature");
+    await turn;
+    return page;
+}
+
+test("reload restores the UUID, signed state and escaped transcript with bank-scoped evidence", async () => {
+    const page = await answeredChat();
+    const {sessionStorage} = page;
+    const {sessionId} = page.requests[0].body;
+    assert.equal(sessionStorage.snapshot().sessionId, sessionId);
+    assert.equal(sessionStorage.snapshot().turns.length, 1);
+    assert.doesNotMatch(sessionStorage.getItem(chatKey), /bot-bubble|answer-text|historyId|0\.987/);
+    page.leave();
+    const next = reload(sessionStorage);
+    assert.equal(next.requests.length, 0);
+    assert.equal(next.get("#bank-title").textContent, bank);
+    assert.equal(starters(next.messages).length, 0);
+    assert.match(next.messages.children[2].innerHTML, /&lt;img src=x/);
+    const html = next.messages.children[3].querySelector(".bot-bubble").innerHTML;
+    assert.match(html, /가입 &lt;조건&gt;[\s\S]*&lt;svg&gt;[\s\S]*3쪽[\s\S]*&lt;script&gt;/);
+    assert.doesNotMatch(html, /<svg|<script|javascript:|feedback|opaque/);
+    assert.ok(html.includes("/api/documents/17/download?bank=" + encodeURIComponent(bank)));
+    const follow = next.ask("금액은요?");
+    assert.deepEqual(next.requests[0].body, {bank, question: "금액은요?", sessionId, tabState: "opaque.signature"});
+    next.requests[0].reply("확인해 드릴게요");
+    await follow;
+    assert.equal(sessionStorage.snapshot().turns.length, 2);
+    next.leave();
+    assert.equal(reload(sessionStorage).messages.children.length, 6);
+});
+
+test("reload during a pending request resumes the last completed turn only", async () => {
+    const page = await answeredChat();
+    const pending = page.ask("미완료");
+    page.leave();
+    assert.ok(page.requests[1].signal.aborted);
+    const next = reload(page.sessionStorage);
+    const follow = next.ask("다음 질문");
+    assert.equal(next.requests[0].body.tabState, "opaque.signature");
+    page.requests[1].reply("지연", "RESET");
+    await pending;
+    assert.equal(next.send.disabled, true);
+    next.requests[0].reply("새 답변", "DIRECT", [], "new.signature");
+    await follow;
+    assert.equal(page.sessionStorage.snapshot().tabState, "new.signature");
+    assert.doesNotMatch(page.sessionStorage.getItem(chatKey), /미완료|지연/);
+});
+
+test("new chat, reset, bank change, end and bfcache remove the previous conversation immediately", async () => {
+    for (const action of ["#chat-new", "RESET", "#chatbot-close", "#chat-end", "bfcache"]) {
+        const page = await answeredChat();
+        const {sessionStorage} = page;
+        sessionStorage.setItem("unrelated", "keep");
+        const id = sessionStorage.snapshot().sessionId;
+        if (action === "RESET") {
+            const reset = page.ask("처음부터");
+            page.requests[1].reply("새 상담", "RESET");
+            await reset;
+        } else if (action === "bfcache") {
+            page.leave(true);
+        } else {
+            page.get(action).events.click();
+        }
+        assert.equal(sessionStorage.getItem("unrelated"), "keep");
+        if (action === "#chat-new" || action === "RESET") {
+            const saved = sessionStorage.snapshot();
+            assert.equal(saved.bank, bank);
+            assert.notEqual(saved.sessionId, id);
+            assert.deepEqual(saved.turns, []);
+            assert.equal(saved.tabState, "");
+        } else {
+            assert.equal(sessionStorage.getItem(chatKey), null);
+            assert.equal(page.messages.children.length, 0);
+        }
+        page.leave();
+        assert.doesNotMatch(sessionStorage.getItem(chatKey) ?? "", /opaque|가입/);
+    }
+});
+
+test("copied tabs and new or restored windows discard inherited storage", async () => {
+    const page = await answeredChat();
+    const {sessionStorage} = page;
+    const liveCopy = storage(sessionStorage.getItem(chatKey));
+    assert.equal(reload(liveCopy).messages.children.length, 0);
+    assert.equal(liveCopy.getItem(chatKey), null);
+    assert.equal(sessionStorage.snapshot().turns.length, 1);
+    page.leave();
+    for (const options of [{navigation: "navigate"}, {navigation: "back_forward"},
+        {wasDiscarded: true}, {timeOrigin: Date.now() + 60000}]) {
+        const copy = storage(sessionStorage.getItem(chatKey));
+        assert.equal(reload(copy, options).messages.children.length, 0);
+        assert.equal(copy.getItem(chatKey), null);
+    }
+});
+
+test("invalid, foreign-bank or corrupted snapshots are dropped before any rendering", async () => {
+    const page = await answeredChat();
+    page.leave();
+    const {sessionStorage} = page;
+    for (const mutate of [
+        data => { data.bank = "BNK부산은행"; },
+        data => { data.bank = "<img>"; },
+        data => { data.sessionId = "bad"; },
+        data => { data.tabState = {}; },
+        data => { data.turns[0].answer = "BNK 부산 은행"; },
+        data => { data.turns[0].citations[0].institution = "BNK부산은행"; },
+        data => { data.turns[0].citations[0].documentId = "1/../../"; },
+        data => { data.turns[0].citations.push(null); },
+        data => { data.turns.push(null); }
+    ]) {
+        const snapshot = sessionStorage.snapshot();
+        mutate(snapshot);
+        const copy = storage(JSON.stringify(snapshot));
+        assert.equal(reload(copy).messages.children.length, 0);
+        assert.equal(copy.getItem(chatKey), null);
+    }
+    const corrupted = storage("{incomplete");
+    assert.equal(reload(corrupted).messages.children.length, 0);
+    assert.equal(corrupted.getItem(chatKey), null);
+});
+
+test("denied or full storage never falls back to server history or a stale snapshot", async () => {
+    for (const sessionStorage of [null, storage()]) {
+        const page = chat(webcrypto, {sessionStorage});
+        if (sessionStorage) sessionStorage.setItem = () => { throw new Error("quota"); };
+        const first = page.ask("첫 질문");
+        page.requests[0].reply("답변");
+        await first;
+        if (sessionStorage) assert.equal(sessionStorage.getItem(chatKey), null);
+        const second = page.ask("이어서");
+        assert.equal(page.requests[1].body.tabState, "signed.state");
+        assert.ok(!("history" in page.requests[1].body));
+        page.requests[1].reply("다음 답변");
+        await second;
+        page.get("#chat-end").events.click();
+    }
 });

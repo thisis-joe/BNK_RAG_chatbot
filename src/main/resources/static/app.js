@@ -2,17 +2,22 @@ const picker = document.querySelector("#bank-picker");
 const bankTitle = document.querySelector("#bank-title");
 const panel = document.querySelector("#chatbot-panel");
 const closeButton = document.querySelector("#chatbot-close");
+const endButton = document.querySelector("#chat-end");
 const newButton = document.querySelector("#chat-new");
 const chatDate = document.querySelector("#chat-date");
 const messages = document.querySelector("#chat-messages");
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#chat-input");
 const mobileMedia = window.matchMedia("(max-width: 640px)");
+const chatKey = "bnk.tabChat.v1";
+const banks = ["BNK부산은행", "BNK경남은행"];
+const sessionPattern = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 let pending = false;
 let chatSessionId = null;
 let sessionController = null;
 let selectedBank = null;
-let chatHistory = [];
+let tabState = "";
+let turns = [];
 
 const starterQuestions = [
     "어떤 상품이 있나요?",
@@ -66,14 +71,6 @@ function updateChatViewport() {
 
 function scrollMessagesToBottom() {
     messages.scrollTop = messages.scrollHeight;
-}
-
-function rememberChatTurn(role, content) {
-    if (!content) {
-        return;
-    }
-    chatHistory.push({role, content: String(content).slice(0, 1200)});
-    chatHistory = chatHistory.slice(-10);
 }
 
 function focusChatInput() {
@@ -234,7 +231,7 @@ function renderEvidence(citations, bank) {
 }
 
 function renderFeedbackActions(historyId) {
-    if (!historyId) {
+    if (!Number.isSafeInteger(historyId) || historyId <= 0) {
         return "";
     }
     return `
@@ -293,12 +290,58 @@ function newSessionId() {
     ).join("");
 }
 
-function changeSession(bank, resetAnswer) {
+function forgetChat() {
+    try {
+        window.sessionStorage.removeItem(chatKey);
+    } catch {
+        // Storage can be disabled. Keep the live conversation in memory only.
+    }
+}
+
+function saveChat(leftAt = null) {
+    try {
+        window.sessionStorage.setItem(chatKey, JSON.stringify({
+            bank: selectedBank, sessionId: chatSessionId, tabState, turns, leftAt
+        }));
+    } catch {
+        // Never restore a stale prefix of a conversation after a quota failure.
+        forgetChat();
+    }
+}
+
+function restoreChat() {
+    let saved;
+    try {
+        saved = JSON.parse(window.sessionStorage.getItem(chatKey));
+    } catch {
+        // Ignore corrupted or inaccessible storage.
+    }
+    forgetChat();
+    // A duplicate can inherit sessionStorage, but not a handoff from a still-live page.
+    // A reload starts navigation before pagehide. Allow for timer precision across documents.
+    const timing = window.performance;
+    if (!saved || timing?.getEntriesByType?.("navigation")?.[0]?.type !== "reload" || document.wasDiscarded
+        || !Number.isFinite(saved.leftAt) || !Number.isFinite(timing.timeOrigin) || timing.timeOrigin > saved.leftAt + 1000
+        || !banks.includes(saved.bank) || typeof saved.sessionId !== "string" || !sessionPattern.test(saved.sessionId)
+        || typeof saved.tabState !== "string" || !Array.isArray(saved.turns)
+        || !saved.turns.every(turn => turn?.bank === saved.bank && typeof turn.question === "string"
+            && turn.question.trim() && validAnswer(turn, saved.bank))) return;
+
+    changeSession(saved.bank, null, saved);
+    for (const turn of turns) {
+        appendUser(turn.question);
+        displayAnswer(appendBot(""), turn);
+    }
+    scrollMessagesToBottom();
+}
+
+function changeSession(bank, resetAnswer, saved) {
     sessionController?.abort();
     sessionController = bank ? new AbortController() : null;
-    chatSessionId = bank ? newSessionId() : null;
+    chatSessionId = bank ? (saved?.sessionId ?? newSessionId()) : null;
     selectedBank = bank;
-    chatHistory = [];
+    tabState = saved?.tabState ?? "";
+    turns = saved?.turns ?? [];
     pending = false;
     form.querySelector(".chat-send").disabled = false;
     input.value = "";
@@ -306,10 +349,13 @@ function changeSession(bank, resetAnswer) {
     picker.hidden = Boolean(bank);
     panel.hidden = !bank;
     setChatOpen(Boolean(bank));
+    bankTitle.textContent = bank ?? "";
     if (bank) {
-        bankTitle.textContent = bank;
+        saveChat();
         chatDate.textContent = todayText();
         welcome(resetAnswer);
+    } else {
+        forgetChat();
     }
 }
 
@@ -340,6 +386,7 @@ function welcome(resetAnswer) {
         <div class="welcome-card">
             <p><strong>안녕하세요.</strong></p>
             <p><strong>${escapeHtml(selectedBank)}</strong> 예적금 공시를 바탕으로 답해 드려요.</p>
+            <p>이 탭에서 대화를 이어갈 수 있어요. 상담 종료를 누르면 대화가 삭제돼요.</p>
         </div>
     `);
     showStarterQuestions();
@@ -368,6 +415,47 @@ function welcome(resetAnswer) {
     });
 }
 
+function validAnswer({answer, citations}, bank) {
+    const otherBank = bank === "BNK부산은행" ? /경남(은행|뱅크)|bnk경남/i : /부산(은행|뱅크)|bnk부산/i;
+    return typeof answer === "string" && answer.trim().length > 0 && !otherBank.test(answer.replace(/\s/g, ""))
+        && Array.isArray(citations) && citations.every(c =>
+            c?.institution === bank && Number.isSafeInteger(c.documentId) && c.documentId > 0
+            && (c.sourceUrl == null || typeof c.sourceUrl === "string")
+            && typeof c.title === "string" && c.title.trim() && typeof c.snippet === "string" && c.snippet.trim());
+}
+
+function displayAnswer(row, {answer, citations}, historyId) {
+    const sessionId = chatSessionId;
+    row.querySelector(".bot-bubble").innerHTML = `
+        ${renderAnswer(answer, citations)}
+        ${renderEvidence(citations, selectedBank)}
+        ${renderFeedbackActions(historyId)}
+    `;
+    const evidence = row.querySelector(".evidence-panel");
+    evidence?.addEventListener("toggle", () => {
+        if (evidence.open && sessionId === chatSessionId) evidence.scrollIntoView({block: "nearest"});
+    });
+    row.querySelectorAll(".feedback-actions button").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const actions = button.closest(".feedback-actions");
+            const status = actions.querySelector(".feedback-status");
+            actions.querySelectorAll("button").forEach((item) => {
+                item.disabled = true;
+            });
+            try {
+                await submitFeedback(actions.dataset.historyId, button.dataset.rating);
+                if (sessionId === chatSessionId) status.textContent = "저장됨";
+            } catch (error) {
+                if (sessionId !== chatSessionId) return;
+                status.textContent = "실패";
+                actions.querySelectorAll("button").forEach((item) => {
+                    item.disabled = false;
+                });
+            }
+        });
+    });
+}
+
 async function ask(question) {
     if (!selectedBank || pending) return;
     pending = true;
@@ -384,12 +472,11 @@ async function ask(question) {
                 question,
                 bank: selectedBank,
                 sessionId,
-                history: chatHistory
+                tabState
             })
         });
         if (sessionId !== chatSessionId) return;
-        if (!Array.isArray(result.citations) || result.citations.some(citation =>
-            citation.institution !== selectedBank || !citation.documentId || !citation.title || !citation.snippet)) {
+        if (!validAnswer(result, selectedBank)) {
             loading.querySelector(".bot-bubble").textContent = "선택한 은행의 근거를 확인할 수 없어 답변을 표시하지 않았습니다.";
             return;
         }
@@ -397,38 +484,14 @@ async function ask(question) {
             changeSession(selectedBank, result.answer);
             return;
         }
-        loading.querySelector(".bot-bubble").innerHTML = `
-            ${renderAnswer(result.answer, result.citations)}
-            ${renderEvidence(result.citations, selectedBank)}
-            ${renderFeedbackActions(result.historyId)}
-        `;
-        if (result.status !== "FALLBACK") {
-            rememberChatTurn("user", question);
-            rememberChatTurn("assistant", result.answer);
+        displayAnswer(loading, result, result.historyId);
+        if (result.status !== "FALLBACK" && typeof result.tabState === "string" && result.tabState.trim()) {
+            tabState = result.tabState;
         }
-        const evidence = loading.querySelector(".evidence-panel");
-        evidence?.addEventListener("toggle", () => {
-            if (evidence.open && sessionId === chatSessionId) evidence.scrollIntoView({block: "nearest"});
-        });
-        loading.querySelectorAll(".feedback-actions button").forEach((button) => {
-            button.addEventListener("click", async () => {
-                const actions = button.closest(".feedback-actions");
-                const status = actions.querySelector(".feedback-status");
-                actions.querySelectorAll("button").forEach((item) => {
-                    item.disabled = true;
-                });
-                try {
-                    await submitFeedback(actions.dataset.historyId, button.dataset.rating);
-                    if (sessionId === chatSessionId) status.textContent = "저장됨";
-                } catch (error) {
-                    if (sessionId !== chatSessionId) return;
-                    status.textContent = "실패";
-                    actions.querySelectorAll("button").forEach((item) => {
-                        item.disabled = false;
-                    });
-                }
-            });
-        });
+        const citations = result.citations.map(({institution, documentId, title, snippet, sourceUrl}) =>
+            ({institution, documentId, title, snippet, sourceUrl}));
+        turns.push({bank: selectedBank, question, answer: result.answer, citations});
+        saveChat();
     } catch (error) {
         if (sessionId !== chatSessionId) return;
         loading.querySelector(".bot-bubble").textContent = "답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.";
@@ -459,18 +522,21 @@ if (window.visualViewport) {
 
 picker.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-bank]");
-    if (!button) return;
+    if (!button || !banks.includes(button.dataset.bank)) return;
     changeSession(button.dataset.bank);
 });
 
 newButton.addEventListener("click", () => changeSession(selectedBank));
 
-closeButton.addEventListener("click", () => {
+function endChat() {
     input.blur();
     const previous = picker.querySelector(`[data-bank="${selectedBank}"]`);
     changeSession(null);
-    previous.focus();
-});
+    previous?.focus();
+}
+
+closeButton.addEventListener("click", endChat);
+endButton.addEventListener("click", endChat);
 
 input.addEventListener("focus", () => {
     updateChatViewport();
@@ -488,3 +554,16 @@ form.addEventListener("submit", async (event) => {
     input.value = "";
     await ask(question);
 });
+
+window.addEventListener("pagehide", event => {
+    if (event.persisted) {
+        // A page in the back/forward cache retains its DOM and JavaScript heap.
+        changeSession(null);
+    } else if (chatSessionId) {
+        saveChat(Date.now());
+        sessionController.abort();
+        chatSessionId = null;
+    }
+});
+
+restoreChat();
