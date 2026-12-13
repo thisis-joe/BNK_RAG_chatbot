@@ -31,7 +31,8 @@ def invite(state, action):
         return "RECALL", "source"
     if action == "confused":
         if state.get("pending") in ("monthly_budget", "lump_budget", "saving_method"):
-            return "CLARIFY", "제가 어렵게 물었네요. 지금 가진 돈을 한 번에 맡기실 건지, 앞으로 나눠 모으실 건지만 알려 주세요."
+            state.set("pending", "saving_method", "server")
+            return "CLARIFY", "조금 더 쉽게 여쭤볼게요. 지금 따로 모아 둔 돈이 있으세요?"
         if state.get("active"):
             return "CLARIFY", f"제가 요점을 놓쳤어요. {state.get('active')}에서 궁금한 건 얼마를 넣을지, 언제 찾을 수 있는지 중 어느 쪽인가요?"
         return "CLARIFY", "설명이 복잡했네요. 지금 맡길 돈이 있는지부터 여쭤볼게요. 이미 모아 둔 돈이 있으세요?"
@@ -73,20 +74,26 @@ def interpret(state, question):
     if has("모으", "모아", "모을", "마련", "준비", "저축", "보태", "쓸돈") and not has(
             "매달", "매월", "금액", "원씩", "목돈", "저축목표", "힘들", "어렵", "적금", "예금", "통장", "처음", "조금씩", "앞으로모", "나눠모"):
         purpose = next((label for label, words in (
-            ("가족에게 줄 돈", ("가족", "부모님", "아이", "자녀", "용돈", "선물")),
             ("여행 경비", ("여행", "휴가")), ("주거비", ("보증금", "전세", "이사", "내집")),
             ("교육비", ("학비", "등록금", "학원")), ("비상금", ("비상", "갑자기")),
             ("결혼 자금", ("결혼", "혼수")), ("노후 자금", ("노후", "은퇴")),
+            ("용돈", ("용돈",)), ("선물 비용", ("선물",)), ("가족을 위한 돈", ("가족", "부모님", "아이", "자녀")),
         ) if has(*words)), "나중에 쓸 돈")
         state.set("purpose", purpose, "interpretation")
+        if state.get("monthly") and state.get("kind") == "적금":
+            if state.get("months"):
+                total = state.get("monthly") * state.get("months")
+                return "DIRECT", f"{purpose} 준비에 앞서 말씀하신 계획을 적용하면 이자를 뺀 납입 원금은 {total:,}원이에요."
+            state.set("pending", "term", "server")
+            return "CLARIFY", f"{purpose} 준비로 매달 {state.get('monthly'):,}원씩 몇 개월 모으실 건가요?"
         state.set("pending", "saving_method", "server")
-        return "CLARIFY", f"{purpose} 준비를 도와드릴게요. 이미 모아 둔 돈을 맡길 계획이세요, 아니면 앞으로 매달 모으실 건가요?"
+        return "CLARIFY", f"{purpose} 준비를 도와드릴게요. 지금 모아 둔 돈이 있으세요?"
     if state.get("pending") == "saving_method":
-        if has("조금씩", "나눠", "앞으로", "매달", "달마다", "후자", "없어", "아니요"):
+        if has("조금씩", "나눠", "앞으로", "매달", "달마다", "후자", "없어", "아니요") or q in ("아니", "아뇨", "없지"):
             state.set("kind", "적금")
             state.set("pending", "monthly_budget", "server")
             return "CLARIFY", "매달 얼마 정도라면 부담 없이 모을 수 있을까요?"
-        if has("이미", "있어", "맡길", "전자", "목돈", "한번에"):
+        if has("이미", "있어", "맡길", "전자", "목돈", "한번에") or q in ("네", "예", "응", "있지"):
             state.set("kind", "예금")
             state.set("pending", "lump_budget", "server")
             return "CLARIFY", "지금 맡길 금액은 얼마인가요?"

@@ -218,7 +218,7 @@ class ConsultationTests(TestCase):
         preference = self.ask("저는 예금 쪽이 좀 더 끌려요")
         self.assertIn("정기예금", preference.answer)
         self.assertNotIn("|", preference.answer)
-        self.assertIn("여행 경비", self.ask("내년 여행 자금을 마련하고 싶거든요").answer)
+        self.assertIn("여행 경비", self.ask("내년 가족 여행 자금을 마련하고 싶거든요").answer)
         self.assertNotIn("|", self.ask("설명을 이해 못했어요. 무슨 말이에요?").answer)
         self.assertIn("매달", self.ask("조금씩 모을래요").answer)
         self.assertIn("210,000", self.ask("21만원").answer)
