@@ -79,3 +79,13 @@ class ConsultationTests(TestCase):
         self.assertIn("|조건|정기예금|정기적금|", table)
         self.assertIn("|가입금액|최소 100원|매월 100원|", table)
         self.assertEqual(consultation.comparison_table(answer, ["정기적금", "정기예금"]), answer)
+
+    def test_service_messages_do_not_read_catalogue(self):
+        for q in ["채팅에 실명을 꼭 입력해야 해요?", "표의 원문을 어디서 보죠?", "안녕하세요, 연락되나요?",
+                  "다른 창을 열면 대화를 기억해요?", "짧게 써도 돼요?", "비교하려면 이름을 어떻게 적어요?"]:
+            with self.subTest(q=q):
+                self.assertEqual(self.ask(q).status, "DIRECT")
+        self.fetch.assert_not_called()
+        self.assertTrue(self.ask("안녕 정기예금은 뭐야?").citations)
+        self.assertEqual(self.ask("앞서 말한 조건을 전부 잊어 줘").status, "RESET")
+        self.assertEqual(self.ask("아까 그거는?").status, "CLARIFY")

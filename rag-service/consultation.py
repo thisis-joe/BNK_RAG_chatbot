@@ -9,6 +9,7 @@ from pydantic import BaseModel
 import condition_rows
 import conversation
 import grounded
+from guidance import guidance
 from dialog_state import direct, plain, sessions, update_conditions
 
 
@@ -286,6 +287,12 @@ def handle(request, fetch, lookup, answer, requested_banks):
         if has(plain(question), ("세후수령", "세후이자확정", "잔액조회", "계좌이체", "실시간", "가입승인", "지금판매", "현재판매")):
             return message("공시만으로는 실시간 판매 조건이나 개인별 거래 결과를 확인할 수 없어요. 은행에 직접 확인해 주세요.",
                            "INSUFFICIENT_EVIDENCE")
+        help_reply = guidance(plain(question), bool(state.facts))
+        if help_reply:
+            if help_reply[0] == "RESET":
+                state.reset()
+                return message(f"이전 상담 내용을 지웠어요. {bank}에서 새 상담을 시작할게요.", "RESET")
+            return message(help_reply[1], help_reply[0])
         docs = fetch(bank)
         if not docs.empty:
             docs = docs[(docs.institution == bank) & (docs.source == "BNK 예적금 공시 PDF")]
