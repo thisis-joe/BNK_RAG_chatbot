@@ -62,6 +62,67 @@ class RagClientTest {
     }
 
     @Test
+    void sendsOnlyTheOpaqueTabStateAndReturnsItAfterVerification() throws Exception {
+        request.setHistory(List.of(new RagChatMessage("user", "전송 금지")));
+        for (String state : List.of("", "opaque.signature")) {
+            request.setTabState(state);
+            python.reset();
+            var response = new RagAnswerResponse(99L, request.getQuestion(), "답변",
+                    List.of(cite("6개월")), "OK", "next.signature");
+            python.expect(requestTo("/ask"))
+                    .andExpect(jsonPath("$.question").value(request.getQuestion()))
+                    .andExpect(jsonPath("$.sessionId").value(request.getSessionId()))
+                    .andExpect(jsonPath("$.bank").value(BANK))
+                    .andExpect(jsonPath("$.tabState").value(state))
+                    .andExpect(jsonPath("$.history").doesNotHaveJsonPath())
+                    .andRespond(withSuccess(mapper.writeValueAsString(response), MediaType.APPLICATION_JSON));
+            var answer = client.ask(request);
+            assertThat(answer.historyId()).isNull();
+            assertThat(answer.tabState()).isEqualTo("next.signature");
+            assertThat(answer.citations().getFirst().title()).startsWith(BANK);
+            python.verify();
+        }
+    }
+
+    @Test
+    void localBankNoticeAndUnavailableServiceDoNotEchoUnverifiedState() {
+        request.setTabState("client-supplied");
+        request.setQuestion(OTHER + " 예금");
+        var notice = client.ask(request);
+        assertThat(notice.status()).isEqualTo("DIRECT");
+        assertThat(notice.tabState()).isNull();
+        request.setQuestion("조건은?");
+        python.expect(requestTo("/ask")).andRespond(withServerError());
+        var outage = client.ask(request);
+        assertWithheld(outage);
+        assertThat(outage.tabState()).isNull();
+        python.verify();
+    }
+
+    @Test
+    void neverPublishesStateFromRejectedAnswersOutagesResetsOrLegacyRequests() throws Exception {
+        for (var response : List.of(
+                new RagAnswerResponse(null, "조건은?", "답변", List.of(cite("12개월")), "OK", "bad"),
+                new RagAnswerResponse(null, "조건은?", OTHER, List.of(), "DIRECT", "bad"),
+                new RagAnswerResponse(null, "조건은?", "장애", List.of(), "FALLBACK", "bad"),
+                new RagAnswerResponse(null, "조건은?", "새 상담", List.of(), "RESET", "bad"),
+                new RagAnswerResponse(null, "이전 질문", "답변", List.of(), "DIRECT", "bad"))) {
+            request.setTabState("old");
+            python.reset();
+            python.expect(requestTo("/ask")).andRespond(withSuccess(mapper.writeValueAsString(response), MediaType.APPLICATION_JSON));
+            assertThat(client.ask(request).tabState()).isNull();
+            python.verify();
+        }
+        python.reset();
+        request.setTabState(null);
+        var legacy = new RagAnswerResponse(null, request.getQuestion(), "답변", List.of(), "DIRECT", "unexpected");
+        python.expect(requestTo("/ask")).andExpect(jsonPath("$.tabState").doesNotHaveJsonPath())
+                .andRespond(withSuccess(mapper.writeValueAsString(legacy), MediaType.APPLICATION_JSON));
+        assertThat(client.ask(request).tabState()).isNull();
+        python.verify();
+    }
+
+    @Test
     void forwardsSessionAndHistoryEvenWhenResetIsRequested() throws Exception {
         request.setQuestion("다시 시작하자");
         request.setHistory(List.of(new RagChatMessage("user", "이전 질문")));

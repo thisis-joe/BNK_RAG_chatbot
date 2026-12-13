@@ -1,5 +1,8 @@
 package com.example.financerag.rag;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
@@ -18,7 +21,24 @@ public class RagQuestionRequest {
             message = "상담 세션 ID는 UUID 형식이어야 합니다.")
     private String sessionId;
 
+    @JsonDeserialize(using = TabStateDeserializer.class)
+    private String tabState;
+
     private List<RagChatMessage> history = List.of();
+
+    @AssertTrue(message = "탭 상담에는 sessionId가 필요합니다.")
+    @JsonIgnore
+    public boolean isSessionIdPresentForTab() {
+        return tabState == null || sessionId != null;
+    }
+
+    public String getTabState() {
+        return tabState;
+    }
+
+    public void setTabState(String tabState) {
+        this.tabState = tabState;
+    }
 
     public String getBank() {
         return bank;
