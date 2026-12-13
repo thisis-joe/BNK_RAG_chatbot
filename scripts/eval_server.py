@@ -1,0 +1,70 @@
+"""Local synthetic test server only. Never attach to a public listener."""
+import functools
+import hashlib
+import json
+import os
+from pathlib import Path
+import time
+from contextvars import ContextVar
+
+import uvicorn
+import app
+import local_models
+
+trace = ContextVar("trace", default=None)
+
+
+def measure(module, name):
+    original = getattr(module, name)
+
+    @functools.wraps(original)
+    def timed(*args, **kwargs):
+        record = trace.get()
+        if record is None:
+            return original(*args, **kwargs)
+        start = time.perf_counter()
+        try:
+            result = original(*args, **kwargs)
+            if name == "complete":
+                record["calls"].append(list(args[3]["properties"]))
+            if name in ("plan_search", "retrieve_documents"):
+                for key in ("plan", "retrieval", "contexts"):
+                    if key in result:
+                        record[key] = result[key]
+            if name == "fetch_documents":
+                record["banks"] = sorted(result.institution.unique()) if not result.empty else []
+            return result
+        finally:
+            record["ms"][name] = record["ms"].get(name, 0) + round(1000 * (time.perf_counter() - start))
+    setattr(module, name, timed)
+
+
+for step in ("load_documents", "fetch_documents", "plan_search", "retrieve_documents", "generate_answer"):
+    measure(app, step)
+measure(local_models, "complete")
+app.compiled_graph = app.build_langgraph()
+server = app.app
+
+
+def fingerprint(session, question):
+    return hashlib.sha256(f"{session or ''}\n{question}".encode()).hexdigest()
+
+
+@server.middleware("http")
+async def log_test_request(request, call_next):
+    if request.url.path != "/ask":
+        return await call_next(request)
+    data = await request.json()
+    record = dict(key=fingerprint(data.get("sessionId"), data["question"]), ms={}, calls=[])
+    token = trace.set(record)
+    try:
+        return await call_next(request)
+    finally:
+        trace.reset(token)
+        with Path(os.environ["EVAL_TRACE"]).open("a") as out:
+            print(json.dumps(record, ensure_ascii=False), file=out)
+
+
+if __name__ == "__main__":
+    assert os.environ["BNK_SYNC_ENABLED"] == "false"
+    uvicorn.run(server, host="127.0.0.1", port=int(os.getenv("EVAL_PORT", "18182")))
