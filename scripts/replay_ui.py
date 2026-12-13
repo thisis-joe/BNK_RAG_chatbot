@@ -81,6 +81,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--revision", required=True)
     parser.add_argument("--holdout", type=Path)
+    parser.add_argument("--current", type=Path, default=PUBLIC / "dev-v2-4b.jsonl")
     args = parser.parse_args()
     if args.holdout:
         from holdout.corpus import load
@@ -100,7 +101,7 @@ def main():
         build(groups, args.holdout / "screens.html", args.revision)
     else:
         original = lines(PUBLIC / "baseline.jsonl")
-        latest = lines(PUBLIC / "dev-4b.jsonl")
+        latest = lines(args.current)
         groups = [("before", "수정 전 · 처음 세 질문", original[:3]), ("current", "수정 후 · 처음 세 질문", latest[:3])]
         for key in dict.fromkeys(r["case"] for r in latest):
             rows = [r for r in latest if r["case"] == key]
