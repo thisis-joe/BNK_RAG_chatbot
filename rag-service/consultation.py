@@ -14,8 +14,9 @@ import intake
 import tab_state
 import grounded
 import fine_passages
+import evidence_search
 from product_scope import resolve
-from guidance import boundaries, guidance, limit_answer
+from guidance import boundaries, guidance, input_help, limit_answer
 from followup import reference, contextual_topics
 from clause_index import HEADINGS
 from dialog_state import direct, plain, sessions, update_conditions, normalized_units
@@ -127,16 +128,23 @@ def save(state, result, names, topics, docs, origin):
     return result
 
 
-def detail(state, docs, names, question, origin, limits):
+def detail(state, docs, names, question, origin, limits, remainder):
     """Return the complete matching passage only for an explicitly resolved product."""
     if len(names) != 1:
         return None
-    matches = fine_passages.find(state.bank, docs, names[0], question)
-    if not matches:
-        return None
-    clause = matches[0]
-    result = dict(answer=f"{names[0]} 설명서의 관련 문구예요.\n{clause.value}",
-                  status="OK", citations=[span.citation() for span in clause.spans])
+    matches = [] if evidence_search.requests_terms(remainder) else fine_passages.find(state.bank, docs, names[0], question)
+    if matches:
+        clause = matches[0]
+        intro, status = "설명서의 관련 문구예요.", "OK"
+    else:
+        ranked = evidence_search.search(state.bank, docs, remainder, names)
+        clause = evidence_search.related(ranked, names[0], remainder)
+        if not clause:
+            return None
+        intro = "공시에서 관련 문구를 찾았어요. 말씀하신 상황에 그대로 적용되는지는 확인이 필요해요."
+        status = "INSUFFICIENT_EVIDENCE"
+    result = dict(answer=f"{names[0]} {intro}\n{clause.value}",
+                  status=status, citations=[span.citation() for span in clause.spans])
     if limits:
         result = limit_answer(limits, state.bank, result)
     state.set("intent", "조건조회", "interpretation")
@@ -197,6 +205,18 @@ def respond(state, question, docs, lookup, answer):
         pick = re.fullmatch(r"([12])(?:번)?(?:이요|요|으로|할게요|보여줘)?", text)
         if pick and int(pick[1]) <= len(previous):
             names, origin = [previous[int(pick[1]) - 1]], "ordinal"
+    # Feature descriptions can identify an unnamed product, or distinguish
+    # two visible options. Do not use this route for an unknown proper name.
+    family_words = [w for w in ("예금", "적금", "통장") if w in text]
+    family_hint = family_words[0] if len(family_words) == 1 else ""
+    by_feature = not names and len(previous) == 2 and has(text, ("쪽", "걸로", "그중", "있는거"))
+    looking = (not names and not by_feature and family_hint and not comparing
+               and has(text, ("있어", "있니", "있나", "찾", "추천", "이름", "뭐", "어떤", "알아보", "골라")))
+    if by_feature or looking:
+        features = evidence_search.feature_rows(state.bank, docs, question, family_hint, previous if by_feature else ())
+        if len(features) == 1:
+            names = [features[0].product]
+            origin = "ordinal" if by_feature else "feature"
     quantities = scope.remainder
     if origin == "ordinal" and state.get("intent") == "목록" and re.fullmatch(r"[12]", text):
         quantities = ""
@@ -227,6 +247,12 @@ def respond(state, question, docs, lookup, answer):
         state.facts.get(f) and state.facts[f].turn == state.turn for f in ("months", "monthly", "lump"))
     explicit_search = has(text, ("추천", "골라", "찾아줘", "찾아주세요", "찾고싶", "적합한", "어떤상품"))
     unknown = re.search(r"[가-힣A-Za-z0-9]{2,}(?:예금|적금|통장|부금|저금통|계좌)", quantities)
+    # An account used for a transfer, payout or linkage can qualify the
+    # existing contract. An unrecognized product name still needs clarification.
+    if previous and unknown and unknown[0].endswith(("계좌", "통장")) and (
+            unknown[0] in {"연결계좌", "출금계좌", "입금계좌", "결제계좌", "지급계좌", "자동이체계좌"}
+            or has(text, ("연결계좌", "통장보유", "통장소지", "통장가입여부"))):
+        unknown = None
     if not names and unknown and not explicit_search and not has(text, ("매달", "매월", "목돈", "저축", "몇계좌", "한계좌", "입출금")):
         state.clear_product()
         return message("말씀하신 상품을 정확히 확인하지 못했어요. 공시에 적힌 전체 이름을 알려주세요.")
@@ -284,8 +310,14 @@ def respond(state, question, docs, lookup, answer):
             return intake.recall(state, "source")
         status, reply = continuation.invite(state, action if action != "evidence" else "unknown")
         return message(reply, status)
+    if origin == "feature":
+        labels = ["상품특징", *[label for label in labels if label != "상품특징"]]
     if origin == "ordinal" and state.get("intent") == "목록" and not labels:
         labels = ["가입금액", "가입기간"]
+    if origin == "ordinal" and by_feature and not labels:
+        labels = ["상품특징"]
+        if features and has(text, ("몇번", "언제", "몇회", "횟수", "주기")):
+            labels = ["우대금리"] if "금리" in features[0].value or "이율" in features[0].value else labels
     if origin == "ordinal" and not labels:
         labels = ["가입대상"] if has(text, ("가입할래", "가입하고", "들고싶")) else state.get("topics", [])
     holiday_interest = (origin == "context" and "휴일 만기" in state.get("topics", [])
@@ -294,7 +326,13 @@ def respond(state, question, docs, lookup, answer):
         text, ("전영업일", "전날", "앞당", "전이요", "전자", "지나", "지난", "다음", "후자", "뒤에", "후에"))
     if holiday_date or holiday_interest:
         labels = ["휴일 만기"]
-    if len(names) == 1 and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
+    if len(names) == 1 and evidence_search.requests_terms(text):
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
+        if found:
+            return found
+        return save(state, message("요청하신 약관이나 특약에서 해당 조항을 확인하기 어려워요. 상품설명서로도 확인하려면 ‘설명서의 가입기간’처럼 묻고 싶은 항목을 알려 주세요.", "INSUFFICIENT_EVIDENCE"),
+                    names, labels, docs, origin)
+    if len(names) == 1 and origin != "feature" and not compare and not (holiday_interest or holiday_date) and os.getenv("RAG_DIRECT_ROWS", "1") == "1":
         result = lookup({"bank": state.bank}, docs[docs.product_name == names[0]], question,
                         [dict(role="user", content=names[0])])
         if result:
@@ -316,7 +354,7 @@ def respond(state, question, docs, lookup, answer):
             labels.append("가입대상")
     searched_detail = not labels and not compare and not explore and len(names) == 1
     if searched_detail:
-        found = detail(state, docs, names, question, origin, limits)
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
         if found:
             return found
         if limits:
@@ -343,7 +381,7 @@ def respond(state, question, docs, lookup, answer):
         return conversation.insufficient()
     if (not searched_detail and not result["citations"] and len(names) == len(labels) == 1 and not alone and not age_now
             and not enrollment and labels[0] not in ("기본금리", "만기후이율", "예금자보호")):
-        found = detail(state, docs, names, question, origin, limits)
+        found = detail(state, docs, names, question, origin, limits, scope.remainder)
         if found:
             return found
     if len(result.get("products", [])) == 2:
@@ -371,7 +409,10 @@ def respond(state, question, docs, lookup, answer):
     if labels == ["서류"] and not result["citations"]:
         result = dict(result, status="INSUFFICIENT_EVIDENCE",
                       answer=f"{'와 '.join(names)} 개설에 필요한 서류를 공시에서 확인하지 못했어요. 방문 전에 {state.bank}에 필요한 서류를 확인해 주세요.")
-    if origin == "user" or explore:
+    if origin == "feature" and result["citations"]:
+        result["answer"] = ("설명서에서 질문과 관련된 상품을 찾았어요.\n" + result["answer"]
+                            + "\n현재 판매 여부와 실제 가입 가능 여부는 은행에 확인해 주세요.")
+    if origin in ("user", "feature") or explore:
         state.set("menu", None)
     if limits:
         result = limit_answer(limits, state.bank, result)
@@ -463,7 +504,8 @@ def turn(state, question, fetch, lookup, answer, requested_banks):
             r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", text):
         question = str(state.get("unitless")) + question
         text = plain(question)
-    navigation = (intake.recall_plan(state, text) or continuation.interpret(state, question)
+    navigation = (intake.clarify_revision(state, question) or intake.recall_plan(state, text) or input_help(text)
+                  or continuation.interpret(state, question)
                   or discovery.navigation(state, question))
     if navigation and navigation[0] == "PREFER":
         selected = navigation[1]

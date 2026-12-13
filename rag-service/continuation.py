@@ -62,6 +62,8 @@ def interpret(state, question):
         return None
     if has("준비물", "서류", "신분증", "증빙", "지참"):
         return None
+    if has("종합저축", "청약저축", "생계형저축", "우대저축", "특약", "약관"):
+        return None
     saving = has("모으", "모아", "모을", "마련", "준비", "저축", "보태", "쓸돈")
     if saving and not has("가입", "해지", "조건", "통장", "금리", "무슨목적", "아니라", "말고"):
         specific = next((label for label, words in (

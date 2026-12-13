@@ -7,21 +7,31 @@ import re
 from clause_index import BOUNDARIES, SOURCE, TOPIC, Clause, _join_chunks, _spans, key
 
 
-def _pages(bank, docs, product):
+def _pages(bank, docs, product, *, supplement=False):
     """Require one version and the same page/part convention as clause_index."""
     if not product or docs.empty or bank not in {"BNK부산은행", "BNK경남은행"}:
         return
     selected = docs[(docs.institution == bank) & (docs.source == SOURCE) & (docs.product_name == product)]
+    return validated_pages(selected.itertuples(index=False), product, supplement)
+
+
+def validated_pages(rows, product, supplement=False):
     pages, versions = defaultdict(list), set()
-    for row in selected.itertuples(index=False):
+    for row in rows:
         if not isinstance(row.title, str):
             return
-        if "약관" in row.title or "특약" in row.title:
+        if ("약관" in row.title or "특약" in row.title) != supplement:
             continue
+        if supplement and not re.fullmatch(re.escape(f"{row.institution} {product}") + r" (?:특약|약관) p\d+-\d+", row.title):
+            return
         if not isinstance(row.content, str):
             return
         page = re.search(r" p(\d+)-(\d+)$", row.title)
         number, part = (int(page[1]), int(page[2])) if page else (int(row.id), 1)
+        if supplement:
+            filename = row.title.removeprefix(row.institution + " ").rsplit(" p", 1)[0] + ".pdf"
+            if row.content.partition("\n")[0] != f"[출처파일] {filename}":
+                return
         if row.content.startswith("[출처파일]"):
             meta, sep, _ = row.content.partition("\n\n")
             digest = re.search(r"(?m)^\[SHA256\] ([0-9a-f]{64})$", meta)
@@ -32,7 +42,7 @@ def _pages(bank, docs, product):
         else:
             versions.add(getattr(row, "source_url", None))
         pages[number].append((part, row))
-    if len(versions) != 1:
+    if len(versions) != 1 or (supplement and min(pages) != 1):
         return
     previous = None
     result = []
@@ -143,10 +153,10 @@ def _parts(label, block):
         return
 
 
-def _complete(label, value):
+def _complete(label, value, limit=330):
     flat = key(value)
     body = flat.removeprefix(label).strip("▣▶■※☞")
-    if not body or len(value) > 330 or flat.endswith((
+    if not body or len(value) > limit or flat.endswith((
             "단,", "다만", "※", "~", "및", "또는", ":", ",", "경우에는", "구분내용", "구분주요내용",
             "다음과같은", "한하여", "하며", "주)", "다음과같습니다.", "대상은", "참조바랍니다.")):
         return False
@@ -159,7 +169,7 @@ def _complete(label, value):
     return len(body) >= 4 or body in {"불가", "가능", "없음"}
 
 
-def _passages(pages):
+def _passages(pages, sections=_sections, *, limit=330):
     # Maintain a page-local map to the original DB offsets, even for a note
     # continuing across a page break or the overlap between two DB chunks.
     chunks, offsets, cursor = [], [], 0
@@ -169,15 +179,16 @@ def _passages(pages):
         offsets.append((cursor, end, prefix, positions))
         cursor = end + 1
     text = "\n".join(chunks)
-    for label, left, right in _sections(text):
+    for label, left, right in sections(text):
         block = text[left:right].rstrip()
-        if label in {"상품개요및특징", "거래조건"} or not label and "상품설명서" in block:
+        if sections is _sections and (label in {"상품개요및특징", "거래조건"} or not label and "상품설명서" in block):
             continue
-        for begin, stop in _parts(label, block):
+        whole = len(_clean(block)) <= limit
+        for begin, stop in ([(0, len(block))] if whole else _parts(label, block)):
             start = left + begin
             end = start + len(block[begin:stop].rstrip())
             value = _clean(text[start:end])
-            if not _complete(label, value):
+            if not _complete(label, value, limit):
                 continue
             spans = tuple(span for lo, hi, prefix, positions in offsets if lo < end and start < hi
                           for span in _spans(positions, prefix + max(start - lo, 0), prefix + min(end, hi) - lo))
@@ -230,6 +241,8 @@ _FIELDS = {_normalize(h) for h in _HEADINGS if len(h) >= 4} | {
 
 def _query(question, product, bank):
     for name in (product, bank, bank.removeprefix("BNK")):
+        if not name:
+            continue
         question = re.sub(r"\s*".join(map(re.escape, key(name))), " ", question, flags=re.I)
     terms, focus = set(), set()
     words = _WORDS.findall(question.lower())

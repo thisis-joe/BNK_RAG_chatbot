@@ -39,7 +39,7 @@ def guidance(text, has_context):
         return "DIRECT", "금액은 ‘20만원’처럼 숫자와 원 단위를 함께 적어 주세요. 기간은 ‘6개월’이나 ‘1년’처럼 적으면 돼요."
     if mentions(FINANCIAL) or re.search(r"\d+(?:만?원|달|년|세|대|살|천|만)", text):
         return None
-    if mentions(("수고", "고맙", "감사", "고마", "그만할", "이만", "다음에", "마칠", "종료할", "덕분")) and not mentions(REQUEST):
+    if mentions(("수고", "고맙", "감사", "고마", "그만할", "이만", "다음에봐", "다음에올", "마칠", "종료할", "덕분")) and not mentions(REQUEST):
         return "DIRECT", "도움이 필요하시면 언제든 다시 말씀해 주세요. 좋은 하루 보내세요!"
     if mentions(("잘못", "정정", "수정", "고쳐", "바꾸")) and mentions(("어떻게", "방법", "하려면")):
         return "DIRECT", "바꿀 항목과 새 값을 말씀해 주세요. 금액은 원 단위로, 기간은 개월이나 연 단위로 적어 주세요."
@@ -76,3 +76,18 @@ def limit_answer(reasons, bank, result=None):
         return dict(answer=note, status="INSUFFICIENT_EVIDENCE", citations=[])
     return dict(result, answer=result["answer"] + "\n" + note,
                 status="LLM_FALLBACK" if result["status"] == "LLM_FALLBACK" else "INSUFFICIENT_EVIDENCE")
+
+
+def input_help(text):
+    """Help people formulate a question without starting a product search."""
+    if any(w in text for w in ("가입", "해지", "추천", "납입", "이자", "금리", "우대", "예금", "적금", "통장", "개월", "원씩")):
+        return None
+    if any(w in text for w in ("받아쓰기", "음성", "말로입력", "구두점", "문장부호", "오타")) and any(
+            w in text for w in ("입력", "무시", "틀려", "잘못", "붙", "빼고", "읽어", "알아들", "알아볼", "고쳐")):
+        return "DIRECT", ("편하게 말씀해 주세요. 상품명과 금액은 입력된 글자를 기준으로 읽어요. "
+                          "다르게 적혔다면 ‘금액은 매달 20만원으로 수정해 줘’처럼 바꿀 부분만 알려 주세요.")
+    if "상품" in text and any(w in text for w in ("이름", "상품명", "조건", "특징")) and any(
+            w in text for w in ("뭘적", "어떻게적", "어떻게물", "말해야", "말하면", "어떤정보", "어떤단서", "뭐라고", "뭘알려")):
+        return "DIRECT", ("상품 이름을 몰라도 돼요. 매달 넣을지 한 번에 맡길지, 금액과 기간을 알려 주세요. "
+                          "특징만 기억나면 ‘아파트 관리비 혜택이 있는 통장 있어요?’처럼 물어보셔도 돼요.")
+    return None

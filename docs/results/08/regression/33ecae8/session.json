@@ -1,0 +1,9 @@
+{
+  "banks": 2,
+  "turns_per_bank": 19,
+  "rejected_rebindings": 4,
+  "recalled_at_turn": 17,
+  "reset_at_turn": 18,
+  "history_delta": 0,
+  "no_store": true
+}

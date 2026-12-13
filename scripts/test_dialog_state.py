@@ -78,3 +78,30 @@ class SessionTest(unittest.TestCase):
         self.assertFalse(s.get("ambiguous_term"))
         update_conditions(s, "1년 즉 12개월")
         self.assertEqual(s.get("months"), 12)
+
+    def test_amount_roles_do_not_replace_the_plan(self):
+        from intake import summary
+        s = Consultation("K", turn=1)
+        update_conditions(s, "매달 17만원씩 1년")
+        s.turn += 1
+        update_conditions(s, "평잔은 500만원, 카드 실적 43만원이에요")
+        self.assertEqual(s.get("monthly"), 170000)
+        self.assertIsNone(s.get("lump"))
+        self.assertEqual(s.get("평균 잔액"), 5000000)
+        self.assertEqual(s.get("카드 실적"), 430000)
+        s.turn += 1
+        update_conditions(s, "월급은 300만원이고 월 20만원씩 모으려고요. 목표는 240만원")
+        self.assertEqual(s.get("monthly"), 200000)
+        self.assertEqual(s.get("savings_goal"), 2400000)
+        self.assertIn("월급 3,000,000원", summary(s))
+        self.assertEqual(s.facts["카드 실적"].turn, 2)
+        s.reset()
+        self.assertEqual(summary(s), "")
+
+    def test_spoken_age_needs_context(self):
+        s = Consultation("K", turn=1)
+        update_conditions(s, "만 열여덟이에요")
+        self.assertIsNone(s.get("age"))
+        update_conditions(s, "10대예요")
+        update_conditions(s, "아직 만 열여덟이에요")
+        self.assertEqual(s.get("age"), "만 18세")

@@ -27,6 +27,14 @@ class ConsultationTests(TestCase):
     def ask(self, text, bank=K, history=()):
         return app.ask(app.AskRequest(bank=bank, question=text, sessionId=self.key, history=history))
 
+    def test_input_help_does_not_open_the_catalog(self):
+        for q in ("받아쓰기로 입력했는데 오타가 나면?", "상품 이름 없을 때 뭘 알려 주면 돼요?"):
+            self.assertEqual(self.ask(q).status, "DIRECT")
+        self.fetch.assert_not_called()
+        self.assertTrue(self.ask("오타였어요. 정기예금 가입기간을 알려줘").citations)
+        with patch.object(consultation, "classify", return_value=[]):
+            self.assertNotEqual(self.ask("그 다음에 바꾸는 건요?").status, "DIRECT")
+
     def test_no_search_and_no_client_memory(self):
         for q in ("안녕", "고마워", "사용법", "안녕하세요! 어떤 도움을 받을 수 있나요?", "돈 모으기 너무 힘들다"):
             result = self.ask(q)
@@ -72,6 +80,14 @@ class ConsultationTests(TestCase):
         self.assertEqual(consultation.topics("만기후이율이얼마야"), ["만기후이율"])
         self.assertEqual(consultation.topics("납입을늦게하면"), ["납입 지연"])
         self.assertEqual(consultation.topics("누구나들수있어"), ["가입대상"])
+
+    def test_benefit_and_operation_are_distinct_questions(self):
+        from dialog_state import Consultation, plain
+        def labels(q):
+            return consultation.contextual_topics(plain(q), q, consultation.topics(plain(q)), Consultation(K), False)
+        self.assertEqual(labels("기본이랑 가산은?"), ["기본금리", "우대금리"])
+        self.assertEqual(labels("자동이체 우대는?"), ["우대금리"])
+        self.assertIn("자동이체", labels("자동이체 등록방법과 우대 조건은?"))
 
     def test_assignment_in_comparison(self):
         answer = "가입금액\n정기예금 · 최소 100원\n정기적금 · 매월 100원"

@@ -1,7 +1,9 @@
 """Obtain just the missing part of a savings plan, and explain the current selection."""
 import re
 
-from dialog_state import normalized_units, plain, update_conditions
+from decimal import Decimal
+
+from dialog_state import AMOUNT, SCALE, AMOUNT_ROLES, normalized_units, plain, update_conditions
 
 
 def summary(state):
@@ -10,6 +12,9 @@ def summary(state):
         parts.append(state.get("purpose"))
     if state.get("age"):
         parts.append(state.get("age"))
+    for label in dict.fromkeys(AMOUNT_ROLES.values()):
+        if state.get(label) is not None:
+            parts.append(f"{label} {state.get(label):,}원")
     if state.get("savings_goal") and state.get("kind") != "예금":
         parts.append(f"목표 {state.get('savings_goal'):,}원")
     if state.get("monthly") and state.get("kind") != "예금":
@@ -29,6 +34,51 @@ def projection(state):
     total = monthly * months
     base = f"매달 {monthly:,}원씩 {months}개월이면 이자를 제외한 원금은 {total:,}원이에요. "
     return base + (f"목표까지 {goal-total:,}원이 더 필요해요." if total < goal else "원금만으로 목표 금액에 도달해요.")
+
+
+def clarify_revision(state, question):
+    """Resolve a correction mentioning only an amount when two roles are plausible."""
+    text = plain(question)
+    pending = state.get("revision")
+    if pending:
+        state.set("revision", None)
+        if text in ("취소", "아니", "그대로", "그대로둘게", "바꾸지마"):
+            return "DIRECT", "기존 금액을 그대로 둘게요."
+        role = re.sub(r"(?:이요|요|이에요|예요|말이야|으로)$", "", text)
+        for label, field in pending["options"].items():
+            if role in (plain(label), "매달" if field == "monthly" else plain(label)):
+                state.set(field, pending["value"])
+                return "DIRECT", f"{label} 금액을 {pending['value']:,}원으로 바꿨어요. 지금 조건은 {summary(state)}이에요."
+    if not any(word in text for word in ("아니", "정정", "바꿔", "수정", "고쳐", "잘못")):
+        return None
+    options = {}
+    if state.get("monthly") and state.get("kind") != "예금":
+        options["월 납입액"] = "monthly"
+    if state.get("lump") and state.get("kind") != "적금":
+        options["목돈"] = "lump"
+    for label in dict.fromkeys(AMOUNT_ROLES.values()):
+        if state.get(label) is not None:
+            options[label] = label
+    if len(options) < 2:
+        return None
+    normalized = normalized_units(question)
+    amounts = list(AMOUNT.finditer(normalized))
+    if len(amounts) != 1:
+        return None
+    rest = plain(AMOUNT.sub("", normalized))
+    # Any other content can name a role or change the task.
+    tokens = ("잘못말했어요", "정정할게요", "아니요", "아니", "수정", "정정", "바꿔", "고쳐",
+              "할게요", "해주세요", "해줘", "줘", "으로", "로", "요", "이에요", "예요")
+    for token in tokens:
+        rest = rest.replace(token, "")
+    if rest:
+        return None
+    m = amounts[0]
+    amount = Decimal(m[1]) * SCALE[m[2]]
+    if amount != int(amount):
+        return None
+    state.set("revision", dict(options=options, value=int(amount)))
+    return "CLARIFY", f"{', '.join(options)} 중 어떤 금액을 {int(amount):,}원으로 바꿀까요?"
 
 
 def recall_plan(state, text):
@@ -134,7 +184,8 @@ def recall(state, kind):
         labels = []
         for c in citations:
             page = re.search(r" p(\d+)-\d+$", c["title"])
-            location = c["productName"] + (f" 설명서 {page[1]}쪽" if page else " 설명서")
+            kind = next((w for w in ("특약", "약관") if w in c["title"]), "설명서")
+            location = c["productName"] + " " + kind + (f" {page[1]}쪽" if page else "")
             if location not in labels:
                 labels.append(location)
         answer = state.bank + "의 " + ", ".join(labels) + "에서 확인했어요. 아래 ‘답변근거’를 펼치면 인용문과 PDF가 있어요."

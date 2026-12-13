@@ -135,15 +135,51 @@ def normalized_units(text):
     return _COUNT_WORD.sub(lambda m: _COUNTS[m[1]], text)
 
 
+# Evidence thresholds and the customer's actual budget have different uses.
+AMOUNT_ROLES = {"평균잔액": "평균 잔액", "평잔": "평균 잔액", "카드실적": "카드 실적",
+                "카드이용액": "카드 실적", "카드사용액": "카드 실적", "연봉": "연봉",
+                "월급": "월급", "월소득": "월 소득", "연소득": "연 소득", "목표금액": "목표",
+                "목표액": "목표", "목표": "목표"}
+ROLE_PATTERN = re.compile("(" + "|".join(AMOUNT_ROLES) + r")(?:은|는|이|가|을|를|으로|로|이[고면]|으로는)?(?:월)?$")
+
+
+def separate_amounts(state, text):
+    """Exclude explicitly labelled amounts before inferring a savings plan."""
+    end = 0
+    result = []
+    for m in AMOUNT.finditer(text):
+        prefix = text[end:m.start()]
+        role = ROLE_PATTERN.search(plain(prefix))
+        result.append(prefix)
+        if not role:
+            result.append(m[0])
+        else:
+            amount = Decimal(m[1]) * SCALE[m[2]]
+            if amount == int(amount):
+                label = AMOUNT_ROLES[role[1]]
+                if label == "목표":
+                    state.set("savings_goal", int(amount))
+                else:
+                    state.set(label, int(amount))
+            result.append(" ")
+        end = m.end()
+    return "".join(result) + text[end:]
+
+
 def update_conditions(state, question):
     """Read explicit quantities only. Never take numbers from model text."""
-    text = normalized_units(question)
+    text = separate_amounts(state, normalized_units(question))
     text = re.sub(r"한\s*달에", "매달 ", text)
     if state.get("uncertain") and state.get("unitless") and re.fullmatch(r"(?:원|만원|천원)(?:단위)?(?:이야|야|예요|이에요|요|입니다)?", plain(text)):
         text = str(state.get("unitless")) + plain(text)
     age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
     if age:
         state.set("age", age[-1].strip().replace("살", "세"))
+    elif state.get("age") or state.get("intent") == "가입상담":
+        # Bare native counts need both an age context and an explicit 만.
+        exact = re.search(r"(?:^|\s)만\s*([가-힣]+?)(?:이에요|예요|입니다|이요|요)?[.!? ]*$", text)
+        if exact and exact[1] in _COUNTS:
+            state.set("age", "만 " + _COUNTS[exact[1]] + "세")
     terms = []
     last_end = 0
     for match in re.finditer(r"(?<![\d.])(\d{1,3})\s*(?:년(?!생|도)(?:\s*(\d{1,2})\s*(?:개월|달))?|(개월|달))", text):

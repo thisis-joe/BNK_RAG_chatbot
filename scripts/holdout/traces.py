@@ -64,6 +64,10 @@ def join(folder, log):
                     # Older logs labeled product-restricted hits as bank-wide.
                     product_top5 = obs.get("product_top5", ranked)
                     ranked = replay = None
+                if obs.get("lexical"):
+                    # The no-direct path uses the same bank-wide lexical query.
+                    # Replaying a structured topic probe here changes the query.
+                    ranked = replay = obs.get("lexical_top5", [])
                 if obs.get("direct"):
                     # The rule bypasses ranking. Run the bank-wide probe for D.
                     ranked = top(catalogs[bank], names, fields)

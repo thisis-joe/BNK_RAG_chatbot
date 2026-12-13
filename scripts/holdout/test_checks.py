@@ -26,6 +26,18 @@ class ChecksTest(unittest.TestCase):
                         sessionId=self.trace["sessionId"], downloads={"7": "digest"}, ms=9,
                         response=dict(status="OK", answer="13만원", citations=[self.citation]))
 
+    def test_replay_does_not_credit_restricted_or_unused_search(self):
+        from evidence_replay import ranked_metrics
+        def stats(**kwargs):
+            return ranked_metrics(self.turn, {"x": self.fact}, dict(self.trace, **kwargs), {"7": BANKS[0]})
+        self.assertEqual(stats()["bank_top5"], 1)
+        self.assertEqual(stats(fine=True)["bank_top5"], 0)
+        self.assertEqual(stats(direct=True)["cited_outside_top5"], 1)
+        self.assertEqual(stats(excerpts=[])["ranked_not_cited"], 1)
+        self.assertEqual(stats(lexical=True, lexical_top5=[])["bank_top5"], 0)
+        with self.assertRaises(ValueError):
+            stats(bank_top5=[dict(self.citation, institution=BANKS[1])])
+
     def inspect(self):
         return inspect_turn(self.case, self.turn, self.row, {"x": self.fact},
                             {"7": BANKS[0]}, "", self.trace)
