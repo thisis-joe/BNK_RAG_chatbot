@@ -132,7 +132,7 @@ def detail(state, docs, names, question, origin, limits, remainder):
     """Return the complete matching passage only for an explicitly resolved product."""
     if len(names) != 1:
         return None
-    matches = [] if has(remainder, ("특약", "약관")) else fine_passages.find(state.bank, docs, names[0], question)
+    matches = [] if evidence_search.requests_terms(remainder) else fine_passages.find(state.bank, docs, names[0], question)
     if matches:
         clause = matches[0]
         intro, status = "설명서의 관련 문구예요.", "OK"
@@ -308,7 +308,7 @@ def respond(state, question, docs, lookup, answer):
         text, ("전영업일", "전날", "앞당", "전이요", "전자", "지나", "지난", "다음", "후자", "뒤에", "후에"))
     if holiday_date or holiday_interest:
         labels = ["휴일 만기"]
-    if len(names) == 1 and has(text, ("특약", "약관")):
+    if len(names) == 1 and evidence_search.requests_terms(text):
         found = detail(state, docs, names, question, origin, limits, scope.remainder)
         if found:
             return found

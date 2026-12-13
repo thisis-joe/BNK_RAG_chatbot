@@ -79,6 +79,11 @@ class Hit:
     terms: frozenset
 
 
+def requests_terms(question):
+    # "약관에 따르면" selects a source. "특약 신청" can be a feature in the disclosure.
+    return bool(re.search(r"(?:약관|특약)(?:상|에|의|대로|기준|원문|제\d|을보|문구|내용)", key(question)))
+
+
 def search(bank, docs, question, names=()):
     """Score throughout the bank before restricting the answer to a confirmed product."""
     if bank not in {"BNK부산은행", "BNK경남은행"} or docs.empty:
@@ -135,7 +140,7 @@ def related(ranked, product, question):
         return None
     if first.entry.supplement and any(s in question for s in ("상품설명서", "설명서에서")):
         return None
-    if not first.entry.supplement and any(s in question for s in ("약관", "특약")):
+    if not first.entry.supplement and requests_terms(question):
         return None
     if len(own) > 1 and own[1].score == first.score and own[1].entry.text != first.entry.text:
         return None

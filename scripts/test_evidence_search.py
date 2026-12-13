@@ -2,7 +2,7 @@ import unittest
 import pandas as pd
 
 from clause_index import SOURCE, key
-from evidence_search import search, related
+from evidence_search import search, related, requests_terms
 
 BANK = "BNK경남은행"
 NAME = "희망예금"
@@ -54,6 +54,11 @@ class RetrievalTests(unittest.TestCase):
         body = "제 1조 혜택\n미술관 방문 인증을 신청합니다.\n단, " + "예약한 경우 " * 100 + "에만 가능합니다."
         self.assertFalse(search(BANK, pd.DataFrame([page(body)]), "미술관 방문", [NAME]))
         self.assertFalse(search(BANK, pd.DataFrame([page("제 1조 혜택\n납입원금은 환급합니다.")]), "입원", [NAME]))
+
+    def test_terms_as_a_feature_not_a_source(self):
+        self.assertFalse(requests_terms("자동 연장 특약 신청은 언제 해요?"))
+        self.assertTrue(requests_terms("약관에 따르면 어떤가요?"))
+        self.assertTrue(requests_terms("특약 기준 몇 회인가요?"))
 
     def test_explicit_supplement_and_followup_source(self):
         import consultation
