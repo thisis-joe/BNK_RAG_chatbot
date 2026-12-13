@@ -13,6 +13,7 @@ import local_models
 import consultation
 import grounded
 import fine_passages
+import evidence_search
 import clauses
 import clause_index
 
@@ -58,6 +59,15 @@ def measure(module, name):
                 record["product_top5"] = passages(result)[:5]
                 record["candidate_ids"] = list(dict.fromkeys(int(s.row.id) for row in result for s in row.spans))
                 record["query_products"], record["query_topics"] = [args[2]], [result[0].topic]
+            if name == "search" and result:
+                rows = [hit.entry.clause for hit in result]
+                record["lexical_top5"] = passages(rows[:5])[:5]
+                ids = record.setdefault("candidate_ids", [])
+                record["candidate_ids"] = list(dict.fromkeys(ids + [int(s.row.id) for row in rows for s in row.spans]))
+            if name == "related" and result:
+                record["lexical"] = True
+                record["query_products"] = [result.product]
+                record["query_topics"] = [result.topic]
             if name == "answer":
                 record.update(products=args[2], topics=args[3], slots=args[4])
             if name == "generate":
@@ -94,6 +104,8 @@ measure(consultation, "classify")
 measure(consultation, "save")
 measure(grounded, "generate")
 measure(fine_passages, "find")
+measure(evidence_search, "search")
+measure(evidence_search, "related")
 measure(clauses, "answer")
 measure(app, "lookup_conditions")
 app.compiled_graph = app.build_langgraph()
