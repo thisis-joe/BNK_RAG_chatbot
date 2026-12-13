@@ -37,3 +37,24 @@ class ClaimTests(unittest.TestCase):
         self.assertEqual(grounded.generate("정기예금", "가입기간", "1개월 ~ 12개월 (월 단위)", "기간?"),
                          infer.return_value.answer)
         self.assertIsNone(grounded.generate("정기적금", "가입기간", "1개월 ~ 12개월 (월 단위)", "기간?"))
+
+    @patch("grounded.infer")
+    def test_two_distinct_values_must_follow_visible_table_order(self, infer):
+        result = dict(status="OK", citations=[{}, {}],
+                      answer="|조건|가|나|\n|---|---|---|\n|가입기간|12개월|18개월 (월 단위)|")
+        for sentence in ("가입기간은 각각 ‘18개월 (월 단위)’, ‘12개월’입니다.",
+                         "가입기간은 각각 ‘12개월’, ‘18개월’입니다.",
+                         "가입기간은 각각 ‘12개월’, ‘18개월 (월 단위)’ 이상입니다."):
+            infer.return_value = grounded.Sentence(answer=sentence)
+            self.assertEqual(grounded.realize(result, ["가", "나"], ["가입기간"], "얼마나?"), result)
+        infer.return_value = grounded.Sentence(answer="가입 기간은 각각 ‘12개월’, ‘18개월 (월 단위)’입니다.")
+        output = grounded.realize(result, ["가", "나"], ["가입기간"], "얼마나?")
+        self.assertIn("가, 나 순으로 가입 기간은 각각", output["answer"])
+        self.assertTrue(output["answer"].endswith(result["answer"]))
+
+    @patch("grounded.infer")
+    def test_never_describe_absent_fields_as_equal(self, infer):
+        output = dict(status="INSUFFICIENT_EVIDENCE", citations=[{}],
+                      answer="|조건|가|나|\n|---|---|---|\n|가입기간|12개월|공시에서 확인하지 못했어요.|")
+        self.assertEqual(grounded.realize(output, ["가", "나"], ["가입기간"], "기간?"), output)
+        infer.assert_not_called()
