@@ -12,6 +12,10 @@ Spring `POST /api/ask`와 Python `POST /ask` 모두 `bank`에 `BNK부산은행` 
 {"bank":"BNK경남은행","question":"정기예금 가입기간은?"}
 ```
 
+같은 은행에서 상담을 이어가려면 첫 요청부터 `sessionId`에 동일한 UUID를 전달합니다. 화면은 이를 자동으로 처리합니다. 은행 변경과 새 상담에서는 UUID를 새로 만듭니다. 로컬 08 경로는 ID가 없으면 한 번의 질문만 처리합니다.
+
+현재 로컬 상담은 **검증 중**입니다. 일반 대화는 공시를 조회하지 않도록 분기하고, 상품 질문은 선택한 은행의 설명서 조항을 찾아 답합니다. ‘답변근거’에서 문서·쪽수·인용문과 PDF를 확인하세요. 실시간 판매 상태나 개별 가입 승인을 확정할 수 없습니다. [08 검증 결과와 실행·복구 절차](docs/08-local-model-results.md)를 먼저 확인하세요.
+
 ## 예적금 공시 자동 갱신
 
 Python RAG 서버가 실행 중이면 매일 **한국 시간 02:00**에 별도 프로세스로 두 은행의 PDF를 확인한다. 서버가 꺼져 있던 시간의 작업은 자동으로 보충하지 않는다. 여러 서버를 운영할 때는 같은 MySQL과 PDF 저장소를 사용하고 스케줄러 한 곳만 활성화한다. 자동 실행을 끄려면 서버 시작 전에 `BNK_SYNC_ENABLED=false`로 설정한다.
@@ -38,7 +42,7 @@ PYTHONPATH=rag-service:scripts python -m unittest discover -s scripts
 - Spring Boot MVC: 정적 챗봇 화면, RAG REST API, 질문 기록 저장
 - Spring Data JPA: 질문 이력과 답변 피드백 저장
 - MySQL: 상품설명 자료와 질문 기록 저장
-- Python FastAPI: 대화 맥락 재해석, 질문 유형 분류, MySQL 문서 기반 하이브리드 검색, LangGraph 워크플로, Qwen3 기반 로컬 상담 및 근거 검증
+- Python FastAPI는 08 로컬 모드에서 세션 상태, 공시 조항 검색, Qwen3 문장 생성·검증을 담당합니다. 기존 LangGraph 혼합 검색 경로는 별도로 유지합니다.
 - Frontend: `index.html`, `style.css`, `app.js` 정적 파일 3개
 - Deployment: Vercel 정적 프론트 + Cloudflare Tunnel API 연결
 
