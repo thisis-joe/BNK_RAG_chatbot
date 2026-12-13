@@ -1,0 +1,140 @@
+"""Single-worker, bounded session memory. No history is restored from query logs."""
+from collections import OrderedDict
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from decimal import Decimal
+import re
+from threading import Lock
+from time import monotonic
+
+
+@dataclass(frozen=True)
+class Fact:
+    value: object
+    turn: int
+    origin: str
+
+
+@dataclass
+class Consultation:
+    bank: str
+    turn: int = 0
+    facts: dict[str, Fact] = field(default_factory=dict)
+    last: dict | None = None
+
+    def get(self, name, default=None):
+        return self.facts[name].value if name in self.facts else default
+
+    def set(self, name, value, origin="user"):
+        if value is None:
+            self.facts.pop(name, None)
+        else:
+            self.facts[name] = Fact(value, self.turn, origin)
+
+    def reset(self):
+        self.facts.clear()
+        self.last = None
+        self.turn = 0
+
+    def conditions(self):
+        return {key: f.value for key, f in self.facts.items()
+                if key in ("age", "monthly", "lump", "months", "kind")}
+
+
+class Sessions:
+    """Serialize only overlapping turns for a key. Switching banks discards both directions."""
+    def __init__(self, capacity=512, ttl=1800):
+        self.items = OrderedDict()
+        self.locks = [Lock() for _ in range(64)]
+        self.guard = Lock()
+        self.ttl = ttl
+        self.capacity = capacity
+
+    @contextmanager
+    def open(self, key, bank):
+        if not key:
+            yield Consultation(bank)
+            return
+        with self.locks[hash(key) % len(self.locks)]:
+            with self.guard:
+                now = monotonic()
+                while self.items and now - next(iter(self.items.values()))[0] > self.ttl:
+                    self.items.popitem(last=False)
+                _, state = self.items.pop(key, (now, None))
+            if state is None or state.bank != bank:
+                state = Consultation(bank)
+            yield state
+            with self.guard:
+                if state.turn:
+                    self.items[key] = (monotonic(), state)
+                while len(self.items) > self.capacity:
+                    self.items.popitem(last=False)
+
+
+sessions = Sessions()
+
+
+def plain(text):
+    return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎ]", "", text.lower())
+
+
+def direct(state, question):
+    """Social utterances can only return a fixed, non-financial response."""
+    q = plain(question)
+    if re.fullmatch(r"(?:됐어|그만|이제|우리)?(?:다시시작|처음부터|새로시작|새상담|새채팅|(?:대화|상담|기록)?초기화)(?:해줘|하자|해주세요|할래|요|시작|다시)?", q):
+        state.reset()
+        return "RESET", f"이전 상담 내용을 지웠어요. {state.bank}에서 새 상담을 시작할게요."
+    greeting = re.match(r"^(?:안녕(?:하세요|하십니까|하세용)?|반가워요?|하이|ㅎㅇ|hello|hi|좋은아침(?:이에요)?)", q)
+    rest = q[greeting.end():] if greeting else q
+    if greeting and rest in ("", "반가워요", "반갑습니다", "챗봇", "상담사님", "친구", "ㅎㅎ"):
+        return "DIRECT", "안녕하세요! 어떤 점이 궁금하세요?"
+    if re.fullmatch(r"(?:네|응|정말|너무|알겠어(?:요)?|덕분에)?(?:고마워|고맙습니다|감사(?:해|합니다)?|도움(?:이)?됐어|수고했어|잘가|안녕히계세요|다음에봐|바이|ㄱㅅ|땡큐|thanks)(?:요|요잘가|ㅎㅎ|용|요수고하세요)?", rest):
+        return "DIRECT", "도움이 됐다니 기뻐요. 편안한 하루 보내세요!"
+    if not any(term in rest for term in ("금리", "가입", "해지", "인출", "기간", "얼마", "통장", "비교해", "원씩")):
+        if any(term in rest for term in ("도움", "도와", "무엇을할", "뭘할", "뭐할", "물어", "쓰는법",
+                                          "사용법", "이용방법", "사용방법", "사용해", "기능", "주요질문", "질문예시",
+                                          "뭐하는", "누구", "어떤질문", "어떤상담", "은행변경", "은행바꾸", "출처", "근거보")):
+            return "DIRECT", ("상품 이름이나 저축 목표를 말씀해 주세요. 예적금 조건을 설명하거나 두 상품을 비교해 드려요. "
+                              "원문은 ‘답변근거’에서, 다른 은행은 ‘은행 변경’에서 확인하세요.")
+        if any(term in rest for term in ("힘들", "힘드", "어렵", "막막", "걱정", "안모", "속상", "답답", "쉽지않")):
+            return "DIRECT", "돈을 모으는 일이 쉽지 않죠. 매달 조금씩 모으실 건가요, 목돈을 맡기실 건가요?"
+    return None
+
+
+AMOUNT = re.compile(r"(?<![\d.])(\d{1,12}(?:\.\d+)?)\s*(억|천만|백만|만|천)?\s*원")
+SCALE = {None: 1, "천": 1000, "만": 10000, "백만": 1000000, "천만": 10000000, "억": 100000000}
+
+
+def update_conditions(state, question):
+    """Read explicit quantities only. Never take numbers from model text."""
+    text = re.sub(r"(?<=\d),(?=\d)", "", question)
+    age = re.findall(r"(?:만\s*)?\d{1,3}\s*(?:세(?!전|금)|살|대(?!출))|미성년자?", text)
+    if age:
+        state.set("age", age[-1].strip())
+    durations = re.findall(r"(\d{1,3})\s*(년(?!생|도)|개월|달)", text)
+    if durations:
+        number, unit = durations[-1]
+        months = int(number) * (12 if unit.startswith("년") else 1)
+        if len(durations) > 1 and durations[-2][1] == "년" and unit != "년":
+            months += int(durations[-2][0]) * 12
+        state.set("months", months)
+    kind = None
+    if re.search(r"매달|매월|한\s*달에|월\s*\d|적금|다달이|씩\s*모", text):
+        kind = "적금"
+    elif re.search(r"목돈|한꺼번에|일시금|한\s*번에|거치식", text):
+        kind = "예금"
+    if kind:
+        state.set("kind", kind)
+    matches = list(AMOUNT.finditer(text))
+    if matches:
+        for m in matches:
+            prefix = text[:m.start()]
+            modes = re.findall(r"매달|매월|월|목돈|일시금|한꺼번에", prefix)
+            monthly = (modes[-1] in ("매달", "매월", "월") if modes else state.get("kind") == "적금")
+            amount = Decimal(m[1]) * SCALE[m[2]]
+            if amount == int(amount):
+                state.set("monthly" if monthly else "lump", int(amount))
+        state.set("uncertain", None)
+    elif re.search(r"(?:매달|매월|월|목돈|아니)\s*\d+(?![\d.]|\s*(?:개월|달|년|세|살|대|%))", text) or re.fullmatch(r"\s*\d+\s*", text):
+        state.set("uncertain", True)
+    return state.get("uncertain", False)
