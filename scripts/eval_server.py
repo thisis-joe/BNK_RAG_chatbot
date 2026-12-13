@@ -55,7 +55,7 @@ def measure(module, name):
                 record["status"] = result["status"]
             if name == "find" and result:
                 record["fine"] = True
-                record["bank_top5"] = passages(result)[:5]
+                record["product_top5"] = passages(result)[:5]
                 record["candidate_ids"] = list(dict.fromkeys(int(s.row.id) for row in result for s in row.spans))
                 record["query_products"], record["query_topics"] = [args[2]], [result[0].topic]
             if name == "answer":

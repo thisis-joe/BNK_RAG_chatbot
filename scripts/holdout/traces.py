@@ -40,6 +40,7 @@ def join(folder, log):
             response = row.get("response", {})
             bank = row["bank"]
             status = response.get("status")
+            product_top5 = None
             if observations[key]:
                 obs = observations[key].popleft()
                 require(obs["bank"] == bank, "trace bank mismatch")
@@ -60,8 +61,9 @@ def join(folder, log):
                 replay = top(catalogs[bank], names, fields) if names and fields else []
                 ranked = obs.get("bank_top5", [])
                 if obs.get("fine"):
-                    # This branch already ran the full-product search without lookup_conditions.
-                    replay = ranked
+                    # Older logs labeled product-restricted hits as bank-wide.
+                    product_top5 = obs.get("product_top5", ranked)
+                    ranked = replay = None
                 if obs.get("direct"):
                     # The rule bypasses ranking. Run the bank-wide probe for D.
                     ranked = top(catalogs[bank], names, fields)
@@ -76,7 +78,7 @@ def join(folder, log):
             print(json.dumps(dict(id=row["id"], turn=row["turn"], bank=bank, sessionId=row["sessionId"],
                                   route=route, stage_ms=stages, llm_calls=calls, search_calls=search,
                                   candidates=candidates, excerpts=excerpts, bank_top5=ranked,
-                                  bank_top5_no_direct=replay), ensure_ascii=False), file=out)
+                                  bank_top5_no_direct=replay, product_top5=product_top5), ensure_ascii=False), file=out)
 
 
 if __name__ == "__main__":

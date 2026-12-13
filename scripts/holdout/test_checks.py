@@ -124,6 +124,16 @@ class ChecksTest(unittest.TestCase):
             for t in c["turns"]:
                 self.assertTrue(all(numbers(n) for n in t["numbers"]))
 
+    def test_product_scoped_observations_are_not_bank_wide_hits(self):
+        self.trace.update(bank_top5=None, bank_top5_no_direct=None, product_top5=[self.citation])
+        check = self.inspect()
+        self.assertFalse(check["trace_complete"])
+        self.assertIsNone(check["hits"]["bank_top5"]["x"])
+        self.assertIsNone(check["hits"]["bank_top5_no_direct"]["x"])
+        self.assertTrue(check["hits"]["product_top5"]["x"])
+        self.trace["product_top5"] = [dict(self.citation, institution=BANKS[1])]
+        self.assertIn("product_top5_scope", self.inspect()["leaks"])
+
 
 if __name__ == "__main__":
     unittest.main()

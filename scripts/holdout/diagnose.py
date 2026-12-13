@@ -43,7 +43,9 @@ def diagnose(folder):
             cited = any(source_match(c, fact) for c in citations)
             clauses = catalog[row['bank']].get(product, {})
             available = any(source_match(s.citation(), fact) for c in clauses.values() for s in c.spans)
-            if hit:
+            if hit is None:
+                stage = "bank_rank_unobserved"
+            elif hit:
                 stage = 'top5_and_cited' if cited else 'top5_not_cited'
             elif cited:
                 stage = 'cited_outside_top5'
