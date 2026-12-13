@@ -102,3 +102,17 @@ class ConsultationTests(TestCase):
         self.assertEqual({c.productName for c in self.ask("그거랑 정기예금 기간 비교").citations},
                          {"정기예금", "정기적금"})
         self.assertNotIn("단독", self.ask("가입대상은 만 33세도 되나요?").answer)
+
+    def test_mixed_question_retains_supported_claim_and_withholds_other(self):
+        r = self.ask("정기예금 가입기간과 현재 판매 여부도 확인해 주세요")
+        self.assertEqual(r.status, "INSUFFICIENT_EVIDENCE")
+        self.assertTrue(r.citations)
+        self.assertIn("5년", r.answer)
+        self.assertIn("판매", r.answer)
+        single = self.ask("제 세후 수령액 확정해 주세요")
+        self.assertEqual((single.status, single.citations), ("INSUFFICIENT_EVIDENCE", []))
+
+    def test_unrelated_model_label_cannot_invent_a_protection_request(self):
+        with patch("consultation.conversation.infer", return_value=consultation.Intent(topic="other")):
+            self.assertEqual(consultation.classify("모호한 표현"), [])
+        self.assertEqual(consultation.topics("예금자보호한도"), ["예금자보호"])

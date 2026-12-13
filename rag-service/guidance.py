@@ -44,3 +44,27 @@ def guidance(text, has_context):
     if mentions(STYLE):
         return "DIRECT", "편한 말로 천천히 적어 주세요. 어려운 용어는 풀어서 짧게 설명해 드릴게요."
     return "DIRECT", "네, 편하게 말씀해 주세요. 상품 이름이나 저축 목표를 먼저 적고, 궁금한 조건을 하나씩 덧붙여도 돼요."
+
+
+# The answer may contain both a disclosed condition and a request for a live operation.
+LIMITS = (
+    (("세후", "실수령", "수령액확정", "이자확정", "이자보장"), "개별 세금과 실제 수령액"),
+    (("실시간", "지금판매", "현재판매", "아직판매", "남은수량", "재고", "몇자리", "대기", "영업시간", "남은한도"),
+     "실시간 판매·잔여 한도나 영업점 현황"),
+    (("잔액조회", "계좌이체", "처리해줘", "해지해줘", "개설해줘", "가입시켜", "대신해줘", "예약해줘", "예약비용"),
+     "개인 계좌 업무나 예약"),
+    (("가입승인", "승인여부", "승인해", "합격여부", "선정여부", "당첨여부", "될지", "됐는지", "되었는지",
+      "반영됐", "처리됐", "인정됐", "무조건", "대신해주", "보장해", "예측", "맞혀"), "개인별 승인·처리 결과나 향후 결과"),
+)
+
+
+def boundaries(text):
+    return list(dict.fromkeys(reason for words, reason in LIMITS if any(w in text for w in words)))
+
+
+def limit_answer(reasons, bank, result=None):
+    note = "공시만으로는 " + ", ".join(reasons) + "에 대해 확답하기 어려워요. " + bank + "에 확인해 주세요."
+    if not result or not result.get("citations"):
+        return dict(answer=note, status="INSUFFICIENT_EVIDENCE", citations=[])
+    return dict(result, answer=result["answer"] + "\n" + note,
+                status="LLM_FALLBACK" if result["status"] == "LLM_FALLBACK" else "INSUFFICIENT_EVIDENCE")
