@@ -37,7 +37,8 @@ REPAIR = ("답답", "헷갈", "모르겠", "이해가안", "못알아", "말했"
 OTHER = ("부모님", "아버지", "어머니", "친구", "남편", "아내", "동생", "자녀", "다른사람", "동료",
          "언니", "누나", "오빠", "형이", "형은", "형제", "여동생", "누님", "엄마", "아빠", "지인",
          "friend", "father", "mother", "sister", "brother", "coworker", "colleague", "wife", "husband")
-UNSAFE = ("가정", "라면", "이라면", "이면", "있다면", "만약", "안돼", "안되", "불가능", "못", "수없", "부담", "아닌", "않아", "아니야",
+CONDITIONAL = ("가정", "라면", "이면", "있다면", "만약")
+UNSAFE = ("안돼", "안되", "불가능", "못", "수없", "부담", "아닌", "않아", "아니야",
           "cant", "cannot", "dont", "would", "impossible", "unable", "unaffordable")
 CONTRACT = ("가입", "이율", "금리", "이자", "우대", "수수료", "해지", "인출", "한도", "정기예금", "정기적금",
             "계좌", "공시", "설명서", "보호", "서류", "비과세", "특약", "자동이체", "실적", "월급", "연봉", "소득", "근거", "출처", "원문", "쪽수")
@@ -169,7 +170,11 @@ def advance(state, question):
     general = not has(q, ("적금", "예금", "통장", "상품명", "계좌", "비교"))
     money = any(c.isdigit() for c in q)
     complex_units = money and (re.search(r"\d\s*(?:[천백십]?조|[천백십억]\s*\d)", question) or has(q, ("million", "billion", "krw", "trillion")))
-    unsafe = has(q, OTHER + UNSAFE) or re.search(r"\b(?:not|if|unless|without)\b", question, re.I)
+    # A conditional term on a selected contract asks the disclosure router
+    # to evaluate that scenario. It must not start a second intake.
+    conditional = has(q, CONDITIONAL) or re.search(r"\b(?:if|unless)\b", question, re.I)
+    excluded = has(q, OTHER + UNSAFE) or re.search(r"\b(?:not|without)\b", question, re.I)
+    unsafe = conditional or excluded
     guarded = money and (unsafe or FOREIGN.search(question))
     if confused and pending in ("monthly_budget", "lump_budget", "term") and not money:
         return prompt(state, pending.removesuffix("_budget"))
@@ -185,7 +190,7 @@ def advance(state, question):
     if product and not step:
         personal = held and "잔고" not in q or mixed or guarded and (
             has(q, ROLES["monthly"] + ROLES["lump"]) or re.search(r"월\d", q))
-        if not personal or ("?" in question and not unsafe):
+        if not personal or (not excluded and (conditional or "?" in question)):
             return None
     explicit_amount = money and (role(q) or re.search(r"월\d", q))
     if not (step or mixed or general and (held or complex_units or guarded and (explicit_amount or not state.last) or

@@ -197,3 +197,11 @@ class SavingFlowTests(TestCase):
                         self.assertEqual(self.state.conditions(), dict(kind="병행", lump=5100000,
                                                                        monthly=320000, months=12))
                         self.assertEqual({c.productName for c in result.citations}, {"정기예금", "정기적금"})
+
+    def test_conditional_term_keeps_the_selected_contract(self):
+        self.ask("정기적금 가입금액은 얼마인가요?")
+        result = self.ask("매달 28만원씩 2년이면요?")
+        self.assertEqual({c.productName for c in result.citations}, {"정기적금"})
+        self.assertEqual(self.state.get("months"), 24)
+        self.ask("매달 41만원은 못 내는데요?")
+        self.assertEqual(self.state.get("monthly"), 280000)
